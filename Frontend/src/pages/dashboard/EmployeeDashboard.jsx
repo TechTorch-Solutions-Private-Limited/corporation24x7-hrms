@@ -404,24 +404,18 @@ function Calendar({
     cells.push({ day: d, status, isToday, label });
   }
 
-  const calStyle = {
-    present: {
-      bg: "bg-[rgba(115,0,66,0.07)]",
-      text: "text-[#730042] font-medium",
-    },
-    absent: { bg: "bg-red-50", text: "text-red-700 font-medium" },
-    halfday: { bg: "bg-amber-50", text: "text-amber-700 font-medium" },
-    late: { bg: "bg-orange-50", text: "text-orange-700 font-medium" },
-    leave: { bg: "bg-indigo-50", text: "text-indigo-700 font-semibold" },
-    checkedin: {
-      bg: "bg-[rgba(29,158,117,0.12)]",
-      text: "text-[#1D9E75] font-semibold",
-    },
-    holiday: { bg: "bg-[#CD166E]", text: "text-white font-semibold" },
-    weekoff: { bg: "bg-slate-200", text: "text-slate-600 font-medium" },
-    future: { bg: "", text: "text-[#d4c8c4]" },
-    pending: { bg: "bg-gray-50", text: "text-gray-400 font-medium" },
-    before_joining: { bg: "", text: "text-[#cfc6c1] opacity-35" },
+  const calStyle={
+    present:{ bg:"bg-[rgba(115,0,66,0.07)]", text:"text-[#730042] font-medium" },
+    absent:{ bg:"bg-red-50", text:"text-red-700 font-medium" },
+    halfday:{ bg:"bg-amber-50", text:"text-amber-700 font-medium" },
+    late:{ bg:"bg-orange-50", text:"text-orange-700 font-medium" },
+    leave:{ bg:"bg-indigo-50", text:"text-indigo-700 font-semibold" },
+    checkedin:{ bg:"bg-[rgba(29,158,117,0.12)]", text:"text-[#1D9E75] font-semibold" },
+    holiday:{ bg:"bg-orange-50", text:"text-orange-700 font-semibold" },
+    weekoff:{ bg:"bg-slate-100", text:"text-slate-500 font-medium" },
+    future:{ bg:"", text:"text-[#d4c8c4]" },
+    pending:{ bg:"bg-gray-50", text:"text-gray-400 font-medium" },
+    before_joining:{ bg:"", text:"text-[#cfc6c1] opacity-35" },
   };
 
   return (
@@ -444,19 +438,8 @@ function Calendar({
           return (
             <div
               key={i}
-              title={
-                cell
-                  ? [
-                      cell.status === "holiday"
-                        ? `Holiday: ${cell.label}`
-                        : cell.label || cell.status.replace(/_/g, " "),
-                      ...(meetingDays.get(cell.day) || []).map(
-                        (m) => `Meeting: ${m.title}`,
-                      ),
-                    ].join(" · ")
-                  : ""
-              }
-              className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday ? "outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]" : ""}`}
+              title={cell ? ([cell.label ? `Holiday: ${cell.label}` : cell.status.replace(/_/g," "), ...(meetingDays.get(cell.day)||[]).map(m=>`Meeting: ${m.title}`)].join(" · ")) : ""}
+              className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday?"outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]":""}`}
             >
               {cell?.day}
               {cell && meetingDays.has(cell.day) && (
@@ -1781,4 +1764,4 @@ export default function EmployeeDashboard() {
       </div>
     </div>
   );
-}
+} 

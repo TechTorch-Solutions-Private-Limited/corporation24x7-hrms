@@ -747,29 +747,17 @@ function Calendar({
   }
 
   const calStyle = {
-    present: {
-      background: "rgba(115,0,66,0.07)",
-      color: "#730042",
-      fontWeight: 500,
-    },
-    absent: { background: "#fce4ec", color: "#b71c1c", fontWeight: 500 },
-    halfday: { background: "#fff8e1", color: "#f57f17", fontWeight: 500 },
-    late: { background: "#fff3e0", color: "#e65100", fontWeight: 500 },
-    leave: { background: "#e8eaf6", color: "#283593", fontWeight: 600 },
-    checkedin: {
-      background: "rgba(29,158,117,0.12)",
-      color: "#1D9E75",
-      fontWeight: 600,
-    },
-    holiday: { background: HOLIDAY_COLOR, color: "#fff", fontWeight: 600 },
-    weekoff: { background: WEEK_OFF_BG, color: "#475569", fontWeight: 500 },
-    future: { color: "#d4c8c4", fontWeight: 400 },
-    pending: { background: "#f8fafc", color: "#94a3b8", fontWeight: 500 },
-    before_joining: {
-      color: "#ede5e0",
-      fontWeight: 400,
-      background: "transparent",
-    },
+    present:        { background: "rgba(115,0,66,0.07)", color: "#730042", fontWeight: 500 },
+    absent:         { background: "#fce4ec", color: "#b71c1c", fontWeight: 500 },
+    halfday:        { background: "#fff8e1", color: "#f57f17", fontWeight: 500 },
+    late:           { background: "#fff3e0", color: "#e65100", fontWeight: 500 },
+    leave:          { background: "#e8eaf6", color: "#283593", fontWeight: 600 },
+    checkedin:      { background: "rgba(29,158,117,0.12)", color: "#1D9E75", fontWeight: 600 },
+    holiday:        { background: "#fdecea", color: "#c2410c", fontWeight: 600 },
+    weekoff:        { background: "#f1f5f9", color: "#64748b", fontWeight: 500 },
+    future:         { color: "#d4c8c4", fontWeight: 400 },
+    pending:        { background: "#f8fafc", color: "#94a3b8", fontWeight: 500 },
+    before_joining: { color: "#ede5e0", fontWeight: 400, background: "transparent" },
   };
 
   return (
@@ -808,22 +796,11 @@ function Calendar({
           <div
             key={i}
             className="md-cal-day"
-            title={
-              cell
-                ? [
-                    cell.status === "holiday"
-                      ? `Holiday: ${cell.label}`
-                      : cell.label || cell.status.replace("_", " "),
-                    ...(meetingDays.get(cell.day) || []).map(
-                      (m) => `Meeting: ${m.title}`,
-                    ),
-                  ].join(" · ")
-                : ""
-            }
+            title={cell ? ([cell.label ? `Holiday: ${cell.label}` : cell.status.replace("_", " "), ...(meetingDays.get(cell.day) || []).map((m) => `Meeting: ${m.title}`)].join(" · ")) : ""}
             style={{
               outline: cell?.isToday ? "1.5px solid #730042" : "none",
               outlineOffset: -1.5,
-              opacity: cell?.status === "before_joining" ? 0.3 : 1,
+              opacity: 1,
               position: "relative",
               ...(cell ? (calStyle[cell.status] ?? {}) : {}),
             }}
@@ -833,20 +810,7 @@ function Calendar({
             ) : (
               cell?.day
             )}
-            {cell && meetingDays.has(cell.day) && (
-              <span
-                style={{
-                  position: "absolute",
-                  bottom: 2,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  width: 4,
-                  height: 4,
-                  borderRadius: "50%",
-                  background: "#730042",
-                }}
-              />
-            )}
+            {cell && meetingDays.has(cell.day) && <span style={{ position:"absolute", bottom:2, left:"50%", transform:"translateX(-50%)", width:4, height:4, borderRadius:"50%", background:"#730042" }} />}
           </div>
         ))}
       </div>
