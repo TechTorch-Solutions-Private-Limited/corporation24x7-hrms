@@ -70,7 +70,17 @@ function resolveMinDurationMinutes(activityType, overrides = {}) {
   return DEFAULT_MIN_DURATION_MINUTES[key] ?? 0;
 }
 
+// Is Field Operations switched on for this organisation?
+const isFieldWorkEnabled = async (organisation_id) => {
+  const SuperAdminModel = require("../Models/superadmin.model");
+  const org = await SuperAdminModel.findById(organisation_id)
+    .select("field_operations")
+    .lean();
+  return org?.field_operations?.enabled === true;
+};
+
 module.exports = {
+  isFieldWorkEnabled,
   FIELD_CHECKPOINT_INTERVAL_MINUTES,
   FIELD_CHECKPOINT_GRACE_PERIOD_MINUTES,
   DEFAULT_MIN_DURATION_MINUTES,

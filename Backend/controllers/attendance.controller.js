@@ -1,3 +1,4 @@
+const { isFieldWorkEnabled } = require("../utils/fieldWorkConstants");
 const Attendance = require("../Models/attendance.model");
 const AdminModel = require("../Models/Admin.model");
 const Shift = require("../Models/shift.model");
@@ -6,11 +7,35 @@ const SuperAdmin = require("../Models/superadmin.model");
 const FieldTeam = require("../Models/fieldTeam.model");
 const FieldAssignment = require("../Models/fieldAssignment.model");
 
-const { calculateStatus, updateSummary } = require("../automatic/monthattendanceupdate");
-const { resolveEmployeeShift, evaluateCheckinWindow, evaluateCheckoutWindow, getShiftThresholds, getForceCheckoutInstant, calculateFaceStatus } = require("../utils/shift.utils");
-const { computeLateStanding, applyLatePenaltyToStatus, refreshLateStanding, lateForgiveMinutes } = require("../utils/Laterule.utils");
-const { isHoliday, isWeekOff, startOfDay, getWeekOffMapForRange } = require("../automatic/weekoffcalendar");
-const { getISTDateParts, istDateFromYMD, toISTKey } = require("../utils/Istdate.utils");
+const {
+  calculateStatus,
+  updateSummary,
+} = require("../automatic/monthattendanceupdate");
+const {
+  resolveEmployeeShift,
+  evaluateCheckinWindow,
+  evaluateCheckoutWindow,
+  getShiftThresholds,
+  getForceCheckoutInstant,
+  calculateFaceStatus,
+} = require("../utils/shift.utils");
+const {
+  computeLateStanding,
+  applyLatePenaltyToStatus,
+  refreshLateStanding,
+  lateForgiveMinutes,
+} = require("../utils/Laterule.utils");
+const {
+  isHoliday,
+  isWeekOff,
+  startOfDay,
+  getWeekOffMapForRange,
+} = require("../automatic/weekoffcalendar");
+const {
+  getISTDateParts,
+  istDateFromYMD,
+  toISTKey,
+} = require("../utils/Istdate.utils");
 
 const getUserId = (user) => user._id || user.id;
 
@@ -29,7 +54,8 @@ const MAX_ACCEPTABLE_ACCURACY_M = 1500;
 // ROLE_CONFIG for the companion-link endpoint.
 const normalizeRole = (role) => {
   if (role === "admin" || role === "senior_admin") return "admin";
-  if (role === "manager" || role === "senior_manager" || role === "official") return "manager";
+  if (role === "manager" || role === "senior_manager" || role === "official")
+    return "manager";
   if (role === "employee") return "employee";
   return role;
 };
@@ -44,12 +70,13 @@ const getOnModel = (role) => {
 const resolveOrganisationId = async (user) => {
   if (user.organisation_id) return user.organisation_id;
   if (normalizeRole(user.role) === "admin") {
-    const admin = await AdminModel.findById(getUserId(user)).select("organisation_id").lean();
+    const admin = await AdminModel.findById(getUserId(user))
+      .select("organisation_id")
+      .lean();
     return admin?.organisation_id || null;
   }
   return null;
 };
-
 
 // Spec §10 — a field employee's presence is recorded through Field Duty, not
 // normal attendance. If this person is on an active Field Team or has an
@@ -61,6 +88,7 @@ const resolveOrganisationId = async (user) => {
 // employees and non-employee roles are unaffected.
 const assertNotFieldEmployee = async (organisation_id, userId) => {
   if (!organisation_id || !userId) return true;
+  if (!(await isFieldWorkEnabled(organisation_id))) return true;
   const [onTeam, onIndividual] = await Promise.all([
     FieldTeam.exists({ organisation_id, members: userId, active: true }),
     FieldAssignment.exists({ organisation_id, employee: userId, active: true }),
@@ -92,7 +120,13 @@ const CHANNEL_STALE_MS = 90_000;
 //     always 0 here, so the only fair signal is the raw duration, judged
 //     as a % of the shift's length (same as calculateFaceStatus already
 //     does elsewhere for Face check-ins/checkouts).
-const resolveSessionStatus = ({ source, activeMinutes, thresholds, elapsedSessionMinutes, shift }) => {
+const resolveSessionStatus = ({
+  source,
+  activeMinutes,
+  thresholds,
+  elapsedSessionMinutes,
+  shift,
+}) => {
   if (source === "face") {
     return calculateFaceStatus(elapsedSessionMinutes, shift);
   }
@@ -106,7 +140,6 @@ const checkin = async (req, res) => {
     const userId = getUserId(user);
     const organisation_id = await resolveOrganisationId(user);
 
-
     // Field employees record presence via Field Duty, not normal attendance.
     const isAllowedAttendance = await assertNotFieldEmployee(
       organisation_id,
@@ -119,11 +152,14 @@ const checkin = async (req, res) => {
         reason: "field_work_assigned",
       });
 
-
     if (!latitude || !longitude)
       return res.status(400).json({ message: "Location required" });
 
-    if (accuracy !== undefined && accuracy !== null && Number(accuracy) > MAX_ACCEPTABLE_ACCURACY_M) {
+    if (
+      accuracy !== undefined &&
+      accuracy !== null &&
+      Number(accuracy) > MAX_ACCEPTABLE_ACCURACY_M
+    ) {
       return res.status(400).json({
         message: `Location isn't accurate enough (±${Math.round(Number(accuracy))}m). Turn on precise/GPS location and disable any VPN, then try again.`,
         reason: "inaccurate_location",
@@ -142,7 +178,12 @@ const checkin = async (req, res) => {
       });
     }
 
-    const weekOffCheck = await isWeekOff(today0, organisation_id, userId, employeeModel);
+    const weekOffCheck = await isWeekOff(
+      today0,
+      organisation_id,
+      userId,
+      employeeModel,
+    );
     if (weekOffCheck.isOff) {
       return res.status(400).json({
         message: "Today is your week off. Check-in is disabled.",
@@ -151,7 +192,10 @@ const checkin = async (req, res) => {
     }
 
     const shift = await resolveEmployeeShift(user, organisation_id);
-    const { allowed, isLate, lateMinutes, tooLate } = evaluateCheckinWindow(shift, new Date());
+    const { allowed, isLate, lateMinutes, tooLate } = evaluateCheckinWindow(
+      shift,
+      new Date(),
+    );
 
     // Same "outside_shift" window as Face Attendance and getCalendarMeta:
     // more than earlyBufferMinutes before shift start, OR more than
@@ -160,7 +204,11 @@ const checkin = async (req, res) => {
       return res.status(400).json({
         message: `Outside Shift. Check-in opens ${shift.earlyBufferMinutes ?? 60} minute(s) before your shift (${shift.startTime}).`,
         reason: "outside_shift",
-        shift: { name: shift.name, startTime: shift.startTime, endTime: shift.endTime },
+        shift: {
+          name: shift.name,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+        },
       });
     }
 
@@ -169,17 +217,30 @@ const checkin = async (req, res) => {
       return res.status(400).json({
         message: `Outside Shift. Your check-in window for ${shift.name} (${shift.startTime} – ${shift.endTime}) closed ${lateCutoff} minute(s) after shift end. Please contact your admin/manager.`,
         reason: "outside_shift",
-        shift: { name: shift.name, startTime: shift.startTime, endTime: shift.endTime },
+        shift: {
+          name: shift.name,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+        },
       });
     }
 
     const today = startOfDay(new Date()); // IST-based day boundary (see automatic/weekoffcalendar.js)
 
-    const attendance = await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id });
+    const attendance = await Attendance.findOne({
+      employee: userId,
+      role: normalizeRole(user.role),
+      date: today,
+      organisation_id,
+    });
 
     // Late rule: which late check-in of the month is this, and does it cross
     // the org's free limit? (Stays false/0 when the rule is off.)
-    const { lateCountInMonth, latePenalty, rule: lateRule } = await computeLateStanding({
+    const {
+      lateCountInMonth,
+      latePenalty,
+      rule: lateRule,
+    } = await computeLateStanding({
       organisation_id,
       employee: userId,
       role: normalizeRole(user.role),
@@ -187,17 +248,23 @@ const checkin = async (req, res) => {
       isLate,
       lateMinutes,
     });
-    const lateNote = !isLate || !lateRule?.enabled
-      ? ""
-      : latePenalty
-        ? (lateCountInMonth
+    const lateNote =
+      !isLate || !lateRule?.enabled
+        ? ""
+        : latePenalty
+          ? lateCountInMonth
             ? ` This is late check-in #${lateCountInMonth} this month (limit ${lateRule.allowedLatePerMonth}), so today will be counted as a Half Day.`
-            : ` You are more than 1 hour late, so today will be counted as a Half Day.`)
-        : ` Late check-in ${lateCountInMonth} of ${lateRule.allowedLatePerMonth} allowed this month.`;
+            : ` You are more than 1 hour late, so today will be counted as a Half Day.`
+          : ` Late check-in ${lateCountInMonth} of ${lateRule.allowedLatePerMonth} allowed this month.`;
 
     if (attendance) {
       if (attendance.checkOut)
-        return res.status(400).json({ message: "You have already completed your attendance for today.", alreadyDone: true });
+        return res
+          .status(400)
+          .json({
+            message: "You have already completed your attendance for today.",
+            alreadyDone: true,
+          });
       if (attendance.source === "agent") {
         attendance.latitude = latitude;
         attendance.longitude = longitude;
@@ -215,19 +282,27 @@ const checkin = async (req, res) => {
         attendance.idleMinutes = 0;
         attendance.lastUpdated = Date.now();
         await attendance.save();
-        return res.json({ message: `Check-in successful${lateNote}`, attendance, isLate, lateCountInMonth, latePenalty });
+        return res.json({
+          message: `Check-in successful${lateNote}`,
+          attendance,
+          isLate,
+          lateCountInMonth,
+          latePenalty,
+        });
       }
       // One channel per day: whichever system checked you in owns the
       // whole day, including checkout. The other channel must not act on
       // this record - it should only report who already checked you in.
       if (attendance.source === "face") {
         return res.status(400).json({
-          message: "Already checked in by Face Attendance. Please use Face Attendance to check out too.",
+          message:
+            "Already checked in by Face Attendance. Please use Face Attendance to check out too.",
           reason: "checked_in_by_face",
         });
       }
       return res.status(400).json({
-        message: "Already checked in by System. Please check out from here as well.",
+        message:
+          "Already checked in by System. Please check out from here as well.",
         reason: "checked_in_by_system",
       });
     }
@@ -260,7 +335,12 @@ const checkin = async (req, res) => {
       // record in the tiny window between our findOne above and this
       // create() - re-fetch instead of failing the check-in.
       if (createErr.code === 11000) {
-        newAttendance = await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id });
+        newAttendance = await Attendance.findOne({
+          employee: userId,
+          role: normalizeRole(user.role),
+          date: today,
+          organisation_id,
+        });
       } else {
         throw createErr;
       }
@@ -269,7 +349,14 @@ const checkin = async (req, res) => {
     const message = isLate
       ? `You are a bit late (by ${Math.round(lateMinutes)} min), but welcome! Check-in successful.${lateNote}`
       : "Check-in successful";
-    res.json({ message, attendance: newAttendance, isLate, lateMinutes, lateCountInMonth, latePenalty });
+    res.json({
+      message,
+      attendance: newAttendance,
+      isLate,
+      lateMinutes,
+      lateCountInMonth,
+      latePenalty,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -287,7 +374,12 @@ const activity = async (req, res) => {
 
     const today = startOfDay(new Date()); // IST-based day boundary (see automatic/weekoffcalendar.js)
 
-    let attendance = await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id });
+    let attendance = await Attendance.findOne({
+      employee: userId,
+      role: normalizeRole(user.role),
+      date: today,
+      organisation_id,
+    });
 
     if (!attendance) {
       // A background agent ping on a holiday/week-off must NOT create an
@@ -302,9 +394,18 @@ const activity = async (req, res) => {
       const holidayCheck = await isHoliday(today, organisation_id);
       const weekOffCheck = holidayCheck.isHoliday
         ? null
-        : await isWeekOff(today, organisation_id, userId, getOnModel(user.role));
+        : await isWeekOff(
+            today,
+            organisation_id,
+            userId,
+            getOnModel(user.role),
+          );
       if (holidayCheck.isHoliday || weekOffCheck?.isOff) {
-        return res.json({ message: "Off day - activity not tracked", activeMinutes: 0, idleMinutes: 0 });
+        return res.json({
+          message: "Off day - activity not tracked",
+          activeMinutes: 0,
+          idleMinutes: 0,
+        });
       }
 
       const shift = await resolveEmployeeShift(user, organisation_id);
@@ -334,11 +435,19 @@ const activity = async (req, res) => {
           // Someone else (manual/face check-in) created today's record a
           // moment ago - fine, today already has a real record; nothing
           // for this background ping to do.
-          return res.json({ message: "Activity started", activeMinutes: 0, idleMinutes: 0 });
+          return res.json({
+            message: "Activity started",
+            activeMinutes: 0,
+            idleMinutes: 0,
+          });
         }
         throw createErr;
       }
-      return res.json({ message: "Activity started", activeMinutes: 0, idleMinutes: 0 });
+      return res.json({
+        message: "Activity started",
+        activeMinutes: 0,
+        idleMinutes: 0,
+      });
     }
 
     if (attendance.checkOut)
@@ -386,9 +495,15 @@ const activity = async (req, res) => {
     let updated = null;
 
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const current = attempt === 0
-        ? attendance
-        : await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id });
+      const current =
+        attempt === 0
+          ? attendance
+          : await Attendance.findOne({
+              employee: userId,
+              role: normalizeRole(user.role),
+              date: today,
+              organisation_id,
+            });
 
       if (!current) break; // record vanished (shouldn't happen); fall through to no-op response
       if (current.checkOut)
@@ -427,16 +542,27 @@ const activity = async (req, res) => {
       if (current.channelPings) {
         for (const [key, ping] of current.channelPings.entries()) {
           if (key === channel || mergedStatus === "active") continue;
-          const isFresh = !!ping?.lastUpdated && now - ping.lastUpdated <= CHANNEL_STALE_MS;
+          const isFresh =
+            !!ping?.lastUpdated && now - ping.lastUpdated <= CHANNEL_STALE_MS;
           if (isFresh && ping.status === "active") mergedStatus = "active";
         }
       }
 
-      const activeInc = current.source === "manual" && mergedStatus === "active" ? elapsedMinutes : 0;
-      const idleInc = current.source === "manual" && mergedStatus === "idle" ? elapsedMinutes : 0;
+      const activeInc =
+        current.source === "manual" && mergedStatus === "active"
+          ? elapsedMinutes
+          : 0;
+      const idleInc =
+        current.source === "manual" && mergedStatus === "idle"
+          ? elapsedMinutes
+          : 0;
 
       updated = await Attendance.findOneAndUpdate(
-        { _id: current._id, lastAccountedAt: prevLastAccountedAt, checkOut: { $exists: false } },
+        {
+          _id: current._id,
+          lastAccountedAt: prevLastAccountedAt,
+          checkOut: { $exists: false },
+        },
         {
           $inc: { activeMinutes: activeInc, idleMinutes: idleInc },
           $set: {
@@ -445,7 +571,7 @@ const activity = async (req, res) => {
             [`channelPings.${channel}`]: { lastUpdated: now, status },
           },
         },
-        { new: true }
+        { new: true },
       );
 
       if (updated) break; // won the race for this slice
@@ -459,7 +585,11 @@ const activity = async (req, res) => {
       // several channels landing within milliseconds of each other,
       // repeatedly). No-op rather than error the client; the next ping
       // 60s later picks up cleanly from whatever the winning channel left.
-      return res.json({ message: "Activity updated", activeMinutes: 0, idleMinutes: 0 });
+      return res.json({
+        message: "Activity updated",
+        activeMinutes: 0,
+        idleMinutes: 0,
+      });
     }
 
     res.json({
@@ -480,20 +610,29 @@ const checkout = async (req, res) => {
 
     const today = startOfDay(new Date()); // IST-based day boundary (see automatic/weekoffcalendar.js)
 
-    const attendance = await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id });
+    const attendance = await Attendance.findOne({
+      employee: userId,
+      role: normalizeRole(user.role),
+      date: today,
+      organisation_id,
+    });
 
     if (!attendance)
       return res.status(404).json({ message: "Please check in first" });
     if (attendance.source === "agent")
-      return res.status(400).json({ message: "Please check in first before checking out" });
+      return res
+        .status(400)
+        .json({ message: "Please check in first before checking out" });
     if (attendance.source === "face")
       return res.status(400).json({
-        message: "You checked in via Face Attendance. Please use Face Attendance to check out too.",
+        message:
+          "You checked in via Face Attendance. Please use Face Attendance to check out too.",
         reason: "checked_in_by_face",
       });
     if (attendance.source === "field")
       return res.status(400).json({
-        message: "You checked in through Field Duty. Please check out from the Field Duty page too.",
+        message:
+          "You checked in through Field Duty. Please check out from the Field Duty page too.",
         reason: "checked_in_by_field_duty",
       });
     if (attendance.checkOut)
@@ -508,7 +647,11 @@ const checkout = async (req, res) => {
     const thresholds = getShiftThresholds(shiftDoc);
 
     const now = new Date();
-    const checkoutWindow = evaluateCheckoutWindow(shiftDoc, now, attendance.checkIn);
+    const checkoutWindow = evaluateCheckoutWindow(
+      shiftDoc,
+      now,
+      attendance.checkIn,
+    );
 
     if (!checkoutWindow.allowed) {
       return res.status(400).json({
@@ -520,7 +663,8 @@ const checkout = async (req, res) => {
 
     // Already counted as Half Day by autoCheckoutAll() while auto check-out was
     // OFF - don't add it to AttendanceSummary a second time on a late checkout.
-    const alreadyCountedAsMissed = attendance.checkoutRemark === "missed_checkout";
+    const alreadyCountedAsMissed =
+      attendance.checkoutRemark === "missed_checkout";
 
     attendance.checkOut = now;
     const elapsedSessionMinutes = attendance.checkIn
@@ -544,7 +688,9 @@ const checkout = async (req, res) => {
     const { remark, isOvertime, overtimeMinutes } = checkoutWindow;
     // Keep the Half Day already counted for a missed check-out so the record
     // and AttendanceSummary (incremental + nightly rebuild) stay consistent.
-    attendance.status = alreadyCountedAsMissed ? "half_day" : applyLatePenaltyToStatus(attendance, status);
+    attendance.status = alreadyCountedAsMissed
+      ? "half_day"
+      : applyLatePenaltyToStatus(attendance, status);
     attendance.checkoutRemark = remark;
     attendance.overtimeMinutes = isOvertime ? overtimeMinutes : 0;
     await attendance.save();
@@ -576,13 +722,27 @@ const getToday = async (req, res) => {
 
     const today = startOfDay(new Date()); // IST-based day boundary (see automatic/weekoffcalendar.js)
 
-    const [onFieldTeam, individualFieldAssignment] = user.role === "employee"
-      ? await Promise.all([
-          FieldTeam.exists({ organisation_id, members: userId, active: true }),
-          FieldAssignment.exists({ organisation_id, employee: userId, active: true }),
-        ])
-      : [null, null];
-    const attendance = await Attendance.findOne({ employee: userId, role: normalizeRole(user.role), date: today, organisation_id }).lean();
+    const [onFieldTeam, individualFieldAssignment] =
+      user.role === "employee" && (await isFieldWorkEnabled(organisation_id))
+        ? await Promise.all([
+            FieldTeam.exists({
+              organisation_id,
+              members: userId,
+              active: true,
+            }),
+            FieldAssignment.exists({
+              organisation_id,
+              employee: userId,
+              active: true,
+            }),
+          ])
+        : [null, null];
+    const attendance = await Attendance.findOne({
+      employee: userId,
+      role: normalizeRole(user.role),
+      date: today,
+      organisation_id,
+    }).lean();
     const fieldDutyOnly = Boolean(
       onFieldTeam ||
       individualFieldAssignment ||
@@ -590,7 +750,12 @@ const getToday = async (req, res) => {
     );
 
     if (!attendance)
-      return res.json({ attendance: null, isCheckedIn: false, isCheckedOut: false, fieldDutyOnly });
+      return res.json({
+        attendance: null,
+        isCheckedIn: false,
+        isCheckedOut: false,
+        fieldDutyOnly,
+      });
 
     res.json({
       attendance: {
@@ -598,7 +763,10 @@ const getToday = async (req, res) => {
         activeMinutes: displayMinutes(attendance.activeMinutes),
         idleMinutes: displayMinutes(attendance.idleMinutes),
       },
-      isCheckedIn: !attendance.checkOut && !!attendance.checkIn && attendance.source !== "agent",
+      isCheckedIn:
+        !attendance.checkOut &&
+        !!attendance.checkIn &&
+        attendance.source !== "agent",
       isCheckedOut: !!attendance.checkOut,
       fieldDutyOnly,
     });
@@ -625,16 +793,25 @@ const autoCheckoutAll = async () => {
       checkOut: { $exists: false },
       // Already handled once while the org had auto check-out OFF.
       checkoutRemark: { $ne: "missed_checkout" },
-    }).select("_id activeMinutes idleMinutes source organisation_id shift employee role date checkIn isLate lateMinutes latePenalty lateCountInMonth").lean();
+    })
+      .select(
+        "_id activeMinutes idleMinutes source organisation_id shift employee role date checkIn isLate lateMinutes latePenalty lateCountInMonth",
+      )
+      .lean();
 
     if (!openSessions.length) return;
 
-    const orgIds = [...new Set(openSessions.map((s) => String(s.organisation_id)))];
+    const orgIds = [
+      ...new Set(openSessions.map((s) => String(s.organisation_id))),
+    ];
     const orgSettings = await SuperAdmin.find({ _id: { $in: orgIds } })
       .select("attendanceSettings")
       .lean();
     const autoCheckoutByOrg = new Map(
-      orgSettings.map((o) => [String(o._id), o.attendanceSettings?.autoCheckoutEnabled !== false])
+      orgSettings.map((o) => [
+        String(o._id),
+        o.attendanceSettings?.autoCheckoutEnabled !== false,
+      ]),
     );
 
     const shiftCache = new Map();
@@ -669,14 +846,21 @@ const autoCheckoutAll = async () => {
         : 0;
       const lateStanding = await refreshLateStanding(a); // fresh monthly late count (see checkout())
       const forgive = lateForgiveMinutes(a, shift, lateStanding);
-      const status = applyLatePenaltyToStatus(a, resolveSessionStatus({
-        source: a.source,
-        activeMinutes: (a.activeMinutes || 0) + forgive,
-        elapsedSessionMinutes: elapsedSessionMinutes + forgive,
-        thresholds,
+      const status = applyLatePenaltyToStatus(
+        a,
+        resolveSessionStatus({
+          source: a.source,
+          activeMinutes: (a.activeMinutes || 0) + forgive,
+          elapsedSessionMinutes: elapsedSessionMinutes + forgive,
+          thresholds,
+          shift,
+        }),
+      );
+      const checkoutWindow = evaluateCheckoutWindow(
         shift,
-      }));
-      const checkoutWindow = evaluateCheckoutWindow(shift, forceCheckoutAt, a.checkIn);
+        forceCheckoutAt,
+        a.checkIn,
+      );
 
       // scanFace() stores durationMinutes into activeMinutes for a manual
       // face checkout (display purposes - face has no real activity
@@ -685,10 +869,15 @@ const autoCheckoutAll = async () => {
       // despite being correctly marked present/half_day from duration.
       // Manual/system activeMinutes is real tracked data - never overwrite it.
       const activeMinutesUpdate =
-        a.source === "face" ? { activeMinutes: Math.round(elapsedSessionMinutes) } : {};
+        a.source === "face"
+          ? { activeMinutes: Math.round(elapsedSessionMinutes) }
+          : {};
 
-      const orgAutoOn = autoCheckoutByOrg.get(String(a.organisation_id)) !== false;
-      console.log(`[AutoCheckout] session=${a._id} org=${a.organisation_id} autoCheckoutEnabled=${orgAutoOn} -> ${orgAutoOn ? "CHECK OUT" : "HALF DAY (no checkout)"}`);
+      const orgAutoOn =
+        autoCheckoutByOrg.get(String(a.organisation_id)) !== false;
+      console.log(
+        `[AutoCheckout] session=${a._id} org=${a.organisation_id} autoCheckoutEnabled=${orgAutoOn} -> ${orgAutoOn ? "CHECK OUT" : "HALF DAY (no checkout)"}`,
+      );
 
       if (!orgAutoOn) {
         // Auto check-out is OFF for this org: do NOT write a checkOut time.
@@ -696,7 +885,11 @@ const autoCheckoutAll = async () => {
         // + "missed_checkout" and the session stays without a checkOut.
         ops.push({
           updateOne: {
-            filter: { _id: a._id, organisation_id: a.organisation_id, checkOut: { $exists: false } },
+            filter: {
+              _id: a._id,
+              organisation_id: a.organisation_id,
+              checkOut: { $exists: false },
+            },
             update: {
               $set: {
                 status: "half_day",
@@ -714,7 +907,11 @@ const autoCheckoutAll = async () => {
 
       ops.push({
         updateOne: {
-          filter: { _id: a._id, organisation_id: a.organisation_id, checkOut: { $exists: false } },
+          filter: {
+            _id: a._id,
+            organisation_id: a.organisation_id,
+            checkOut: { $exists: false },
+          },
           update: {
             $set: {
               checkOut: forceCheckoutAt,
@@ -792,7 +989,9 @@ const getCalendarMeta = async (req, res) => {
     const holidayDocs = await Holiday.find({
       organisation_id,
       date: { $gte: monthStart, $lte: monthEnd },
-    }).sort({ date: 1 }).lean();
+    })
+      .sort({ date: 1 })
+      .lean();
 
     // toKey used to read dt.getFullYear()/getMonth()/getDate() directly -
     // those are LOCAL (server-process-timezone) getters. On a host running
@@ -804,10 +1003,19 @@ const getCalendarMeta = async (req, res) => {
     const pad2 = (n) => String(n).padStart(2, "0");
     const toKey = (d) => toISTKey(d);
 
-    const holidays = holidayDocs.map((h) => ({ date: toKey(h.date), name: h.name }));
+    const holidays = holidayDocs.map((h) => ({
+      date: toKey(h.date),
+      name: h.name,
+    }));
 
     const weekOffDates = [];
-    const weekOffMap = await getWeekOffMapForRange(monthStart, monthEnd, organisation_id, userId, employeeModel);
+    const weekOffMap = await getWeekOffMapForRange(
+      monthStart,
+      monthEnd,
+      organisation_id,
+      userId,
+      employeeModel,
+    );
     for (let d = 1; d <= daysInMonth; d++) {
       const key = `${year}-${pad2(month)}-${pad2(d)}`;
       const result = weekOffMap.get(key);
@@ -818,11 +1026,17 @@ const getCalendarMeta = async (req, res) => {
     const today0 = startOfDay(now);
     const todayKey = toKey(today0);
     const todayHoliday = await isHoliday(today0, organisation_id);
-    const todayWeekOff = (today0 >= monthStart && today0 <= monthEnd)
-      ? (weekOffMap.get(todayKey) ?? { isOff: false, reason: "unconfigured", unconfigured: true })
-      : await isWeekOff(today0, organisation_id, userId, employeeModel);
+    const todayWeekOff =
+      today0 >= monthStart && today0 <= monthEnd
+        ? (weekOffMap.get(todayKey) ?? {
+            isOff: false,
+            reason: "unconfigured",
+            unconfigured: true,
+          })
+        : await isWeekOff(today0, organisation_id, userId, employeeModel);
     const shift = await resolveEmployeeShift(user, organisation_id);
-    const { allowed: withinShiftWindow, tooLate: checkinTooLate } = evaluateCheckinWindow(shift, now);
+    const { allowed: withinShiftWindow, tooLate: checkinTooLate } =
+      evaluateCheckinWindow(shift, now);
 
     // Cross-channel check: if Face Attendance already checked this person
     // in (and they haven't checked out), the System channel must not
@@ -835,26 +1049,39 @@ const getCalendarMeta = async (req, res) => {
       role: normalizeRole(user.role),
       date: today0,
       organisation_id,
-    }).select("source checkOut checkIn").lean();
-    const [onFieldTeam, individualFieldAssignment] = user.role === "employee"
-      ? await Promise.all([
-          FieldTeam.exists({ organisation_id, members: userId, active: true }),
-          FieldAssignment.exists({ organisation_id, employee: userId, active: true }),
-        ])
-      : [null, null];
+    })
+      .select("source checkOut checkIn")
+      .lean();
+    const [onFieldTeam, individualFieldAssignment] =
+      user.role === "employee" && (await isFieldWorkEnabled(organisation_id))
+        ? await Promise.all([
+            FieldTeam.exists({
+              organisation_id,
+              members: userId,
+              active: true,
+            }),
+            FieldAssignment.exists({
+              organisation_id,
+              employee: userId,
+              active: true,
+            }),
+          ])
+        : [null, null];
     const fieldDutyOnly = Boolean(
       onFieldTeam ||
       individualFieldAssignment ||
       (todayAttendance?.source === "field" && !todayAttendance?.checkOut),
     );
-    const checkedInByFace = todayAttendance?.source === "face" && !todayAttendance?.checkOut;
+    const checkedInByFace =
+      todayAttendance?.source === "face" && !todayAttendance?.checkOut;
 
     let disabledReason = null;
     if (fieldDutyOnly) disabledReason = "field_duty_only";
     else if (todayHoliday.isHoliday) disabledReason = "holiday";
     else if (todayWeekOff.isOff) disabledReason = "weekoff";
     else if (checkedInByFace) disabledReason = "checked_in_by_face";
-    else if (!withinShiftWindow || checkinTooLate) disabledReason = "outside_shift";
+    else if (!withinShiftWindow || checkinTooLate)
+      disabledReason = "outside_shift";
 
     res.json({
       success: true,
@@ -876,7 +1103,13 @@ const getCalendarMeta = async (req, res) => {
         withinShiftWindow,
         isVeryLate: checkinTooLate,
         fieldDutyOnly,
-        canCheckIn: !fieldDutyOnly && !todayHoliday.isHoliday && !todayWeekOff.isOff && !checkedInByFace && withinShiftWindow && !checkinTooLate,
+        canCheckIn:
+          !fieldDutyOnly &&
+          !todayHoliday.isHoliday &&
+          !todayWeekOff.isOff &&
+          !checkedInByFace &&
+          withinShiftWindow &&
+          !checkinTooLate,
         disabledReason,
         checkedInByFace,
         faceCheckInTime: checkedInByFace ? todayAttendance.checkIn : null,
@@ -887,4 +1120,12 @@ const getCalendarMeta = async (req, res) => {
   }
 };
 
-module.exports = { checkin, activity, checkout, getToday, autoCheckoutAll, getMyShift, getCalendarMeta };
+module.exports = {
+  checkin,
+  activity,
+  checkout,
+  getToday,
+  autoCheckoutAll,
+  getMyShift,
+  getCalendarMeta,
+};

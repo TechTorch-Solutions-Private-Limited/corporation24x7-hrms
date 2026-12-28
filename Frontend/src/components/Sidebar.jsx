@@ -942,7 +942,7 @@ function LeaveBadgeView({ count, collapsed, active }) {
     <span
       className={`inline-flex items-center justify-center rounded-full text-[10px] font-bold leading-none flex-shrink-0 min-w-[18px] h-[18px] px-1 ${
         collapsed ? "absolute -top-2 -right-2 border-2 border-white" : ""
-      } ${active && !collapsed ? "bg-white text-[#730042]" : "bg-[#EB5757] text-white"}`}
+      } ${active && !collapsed ? "bg-white text-[#730042]" : "bg-[#730042] text-white"}`}
       title={`${count} pending leave request${count === 1 ? "" : "s"}`}
     >
       {count > 99 ? "99+" : count}
@@ -1372,24 +1372,48 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                       ${!active && !allowed ? "text-gray-400 cursor-not-allowed" : ""}
                     `}
                   >
-                    <span className={`text-sm flex-shrink-0 ${!allowed ? "opacity-50" : ""}`}>
+                    <span
+                      className={`text-sm flex-shrink-0 ${!allowed ? "opacity-50" : ""}`}
+                    >
                       {item.icon}
-                      {collapsed && allowed && LEAVE_MENU_PATHS[role] === item.path && (
-                        <LeaveCountBadge role={role} collapsed active={active} />
-                      )}
+                      {collapsed &&
+                        allowed &&
+                        LEAVE_MENU_PATHS[role] === item.path && (
+                          <LeaveCountBadge
+                            role={role}
+                            collapsed
+                            active={active}
+                          />
+                        )}
                     </span>
 
                     {/* Collapsed sidebar has no room for a number, so show a dot */}
                     {collapsed && badge > 0 && (
-                      <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#CD166E]" />
+                      <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#730042]" />
                     )}
 
                     {!collapsed && (
                       <span className="flex-1 flex items-center justify-between text-sm">
-                        <span className={!allowed ? "opacity-50" : ""}>{item.name}</span>
+                        <span className={!allowed ? "opacity-50" : ""}>
+                          {item.name}
+                        </span>
+                        {allowed && LEAVE_MENU_PATHS[role] === item.path && (
+                          <LeaveCountBadge role={role} active={active} />
+                        )}
+                        {badge > 0 && (
+                          <span
+                            className={`min-w-[18px] rounded-full px-1.5 text-center text-[10px] font-bold leading-[18px] ${
+                              active
+                                ? "bg-white text-[#730042]"
+                                : "bg-[#730042] text-white"
+                            }`}
+                          >
+                            {badge > 99 ? "99+" : badge}
+                          </span>
+                        )}
                         {!allowed && planLocked && (
                           <span
-                            className="text-[9px] font-semibold uppercase tracking-wide text-[#CD166E] flex-shrink-0"
+                            className="text-[9px] font-semibold uppercase tracking-wide text-[#730042] flex-shrink-0"
                             title="Upgrade to Advance or Enterprise"
                           >
                             Upgrade

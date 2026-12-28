@@ -33,6 +33,8 @@ import {
   useJobById,
 } from "../../auth/server-state/timesheet/timesheet.hook";
 import { RequestFixModal, MyFixRequests, useTabFromUrl } from "./FixRequest";
+import { dayTotalColor } from "../utils/calendarUtils";
+
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -855,7 +857,13 @@ function WeekGrid({
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {mins > 0 && (
-                    <span className="text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded-md px-1.5 py-0.5">
+                    <span
+                      className={`text-[10px] font-bold rounded-md px-1.5 py-0.5 ${
+                        mins >= 480
+                          ? "text-green-700 bg-green-100"
+                          : "text-red-700 bg-red-100"
+                      }`}
+                    >
                       {fmtDuration(mins)}
                     </span>
                   )}
@@ -960,7 +968,7 @@ function WeekGrid({
                   {DAY_KEYS[i]}/{d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
+                  <div className={`mt-1 text-[9px] sm:text-[10px] rounded px-1 py-0.5 truncate ${dayTotalColor(mins)}`}>
                     {fmtDuration(mins)}
                   </div>
                 ) : null}

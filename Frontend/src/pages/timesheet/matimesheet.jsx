@@ -956,7 +956,13 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
                   {DAY_KEYS[i]}/{d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
+                  <div
+                    className={`mt-1 text-[9px] sm:text-[10px] font-bold rounded px-1 py-0.5 truncate ${
+                      mins >= 480
+                        ? "text-green-700 bg-green-100"
+                        : "text-red-700 bg-red-100"
+                    }`}
+                  >
                     {fmtDuration(mins)}
                   </div>
                 ) : null}

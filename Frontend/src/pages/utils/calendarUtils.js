@@ -33,3 +33,10 @@ export const leaveDayText = (leaveType, isFuture) => {
   if (String(leaveType).startsWith("half_day")) return `Half day · ${name}`;
   return `${isFuture ? "Leave" : "Absent"} · ${name}`;
 };
+
+
+export const Full_DAY_MINUTES = 8 * 60;
+
+export const dayTotalColor = (mins) => 
+  mins >= Full_DAY_MINUTES
+    ? "text-green-700 bg-green-100" : "text-red-700 bg-red-100";
