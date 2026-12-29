@@ -936,16 +936,38 @@ const LEAVE_MENU_PATHS = {
 
 const asList = (x) => (Array.isArray(x) ? x : []);
 
-function LeaveBadgeView({ count, collapsed, active }) {
+function LeaveBadgeView({
+  count,
+  collapsed,
+  active,
+  label = "leave request",
+  title,
+}) {
   if (!count) return null;
+  const shown = count > 99 ? "99+" : count;
+  const tip = title || `${count} pending ${label}${count === 1 ? "" : "s"}`;
+  // collapsed sidebar: small badge over the icon
+  if (collapsed) {
+    return (
+      <span
+        className={`absolute -top-2 -right-2 inline-flex items-center justify-center rounded-full border-2 border-white text-[10px] font-bold leading-none min-w-[18px] h-[18px] px-1 ${
+          active ? "bg-white text-[#730042]" : "bg-[#EB5757] text-white"
+        }`}
+        title={tip}
+      >
+        {shown}
+      </span>
+    );
+  }
+  // expanded sidebar: plain number on the right of the label (Inbox-style counter)
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full text-[10px] font-bold leading-none flex-shrink-0 min-w-[18px] h-[18px] px-1 ${
-        collapsed ? "absolute -top-2 -right-2 border-2 border-white" : ""
-      } ${active && !collapsed ? "bg-white text-[#730042]" : "bg-[#730042] text-white"}`}
-      title={`${count} pending leave request${count === 1 ? "" : "s"}`}
+      className={`ml-auto pl-2 text-[12px] font-medium leading-none tabular-nums flex-shrink-0 ${
+        active ? "text-white/90" : "text-[#4F5BD5]"
+      }`}
+      title={tip}
     >
-      {count > 99 ? "99+" : count}
+      {shown}
     </span>
   );
 }
@@ -982,8 +1004,11 @@ function AdminLeaveBadge(props) {
     ...asList(data?.employeeLeaves?.leaves),
     ...asList(data?.managerLeaves?.leaves),
   ];
-  // leaves this admin already forwarded are still pending, so they are counted too
-  const count = all.filter((l) => actionable.includes(l?.status)).length;
+  // the admin receives every leave of the organisation; count only the ones
+  // waiting for THIS admin to act (actionableByMe)
+  const count = all.filter(
+    (l) => l?.actionableByMe === true && actionable.includes(l?.status),
+  ).length;
   return <LeaveBadgeView count={count} {...props} />;
 }
 
@@ -1052,6 +1077,9 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
   const onTimesheetPage = location.pathname.endsWith("-timesheet");
 
   const timesheetBadge = pendingCount || timesheetUnread;
+  const timesheetBadgeTitle = pendingCount
+    ? `${pendingCount} pending timesheet request${pendingCount === 1 ? "" : "s"}`
+    : `${timesheetUnread} unread timesheet update${timesheetUnread === 1 ? "" : "s"}`;
 
   // Opening a timesheet page marks the updates as seen. Pending work stays.
   useEffect(() => {
@@ -1373,7 +1401,7 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                     `}
                   >
                     <span
-                      className={`text-sm flex-shrink-0 ${!allowed ? "opacity-50" : ""}`}
+                      className={`relative text-sm flex-shrink-0 ${!allowed ? "opacity-50" : ""}`}
                     >
                       {item.icon}
                       {collapsed &&
@@ -1385,12 +1413,15 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                             active={active}
                           />
                         )}
+                      {collapsed && badge > 0 && (
+                        <LeaveBadgeView
+                          count={badge}
+                          collapsed
+                          active={active}
+                          title={timesheetBadgeTitle}
+                        />
+                      )}
                     </span>
-
-                    {/* Collapsed sidebar has no room for a number, so show a dot */}
-                    {collapsed && badge > 0 && (
-                      <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-[#730042]" />
-                    )}
 
                     {!collapsed && (
                       <span className="flex-1 flex items-center justify-between text-sm">
@@ -1401,15 +1432,11 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                           <LeaveCountBadge role={role} active={active} />
                         )}
                         {badge > 0 && (
-                          <span
-                            className={`min-w-[18px] rounded-full px-1.5 text-center text-[10px] font-bold leading-[18px] ${
-                              active
-                                ? "bg-white text-[#730042]"
-                                : "bg-[#730042] text-white"
-                            }`}
-                          >
-                            {badge > 99 ? "99+" : badge}
-                          </span>
+                          <LeaveBadgeView
+                            count={badge}
+                            active={active}
+                            title={timesheetBadgeTitle}
+                          />
                         )}
                         {!allowed && planLocked && (
                           <span

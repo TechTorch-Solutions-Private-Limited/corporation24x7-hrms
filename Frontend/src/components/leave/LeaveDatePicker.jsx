@@ -7,7 +7,8 @@ import { useCalendarMeta } from "../../auth/server-state/attendance/attendance.h
  *  - week starts on Monday
  *  - Saturday, Sunday and company holidays are shown in red and cannot be selected
  *    (holidays come from the same calendar-meta API the attendance calendar uses)
- *  - past dates are selectable (only `min` / `max`, when given, disable dates)
+ *  - dates before `min` / after `max` (when given) are disabled; pass minLeaveStart(leaveType)
+ *    so only Sick Leave can go back up to 7 days
  *  - value / onChange use "YYYY-MM-DD" strings (onChange receives the string, not an event)
  *
  * Props: value, onChange(valueString), min, max, placeholder, className, style, disabled
@@ -36,6 +37,16 @@ const mondayIndex = (y, m, d) => (new Date(y, m, d).getDay() + 6) % 7;
 export const isWeekendStr = (s) => {
   const p = parse(s);
   return !!p && mondayIndex(p.y, p.m, p.d) >= 5;
+};
+// Back-dated leave rule: only Sick Leave (full / half day) may start up to 7 days
+// in the past. Every other leave type starts today or later.
+export const BACKDATE_DAYS_SICK = 7;
+export const isSickType = (type) => type === "sl" || type === "half_day_sl";
+export const minLeaveStart = (type) => {
+  const d = new Date();
+  if (isSickType(type)) d.setDate(d.getDate() - BACKDATE_DAYS_SICK);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 const todayParts = () => {
   const n = new Date();
@@ -301,4 +312,4 @@ export default function LeaveDatePicker({
         )}
     </>
   );
-}   
+}
