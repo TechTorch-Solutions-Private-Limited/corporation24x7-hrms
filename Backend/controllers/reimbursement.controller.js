@@ -4,17 +4,27 @@ const {
   resolveCustomRouting,
   isInPool,
 } = require("../utils/approvalFlow.utils");
-const { resolveDirectReportingManager } = require("../utils/reportingChain.utils");
+const {
+  resolveDirectReportingManager,
+} = require("../utils/reportingChain.utils");
 const { createNotification } = require("../utils/Notification.utils");
 
 const ALLOWED_TYPES = [
+  "Travel & Lodging",
+  "Meals & Entertainment",
+  "Remote & Home Office",
+  "Communications & Tech",
+  "Training & Development",
+  "Relocation",
+  "Health & Wellness",
+  "Office Supplies",
+  "Other",
+  // Old names, kept so existing claims and drafts still work
   "Travel",
   "Food",
   "Medical",
   "Internet",
-  "Office Supplies",
   "Training",
-  "Other",
 ];
 
 const err = (message, statusCode = 400) =>
@@ -119,7 +129,16 @@ const visibleToHandler = (handlerId, handlerModel, legacyModel) => ({
     { currentHandler: handlerId, currentHandlerModel: handlerModel },
     ...(handlerModel === "Admin" ? [{ approverPool: handlerId }] : []),
     ...(legacyModel
-      ? [{ currentHandler: null, approverModel: legacyModel, $or: [{ approverPool: { $exists: false } }, { approverPool: { $size: 0 } }] }]
+      ? [
+          {
+            currentHandler: null,
+            approverModel: legacyModel,
+            $or: [
+              { approverPool: { $exists: false } },
+              { approverPool: { $size: 0 } },
+            ],
+          },
+        ]
       : []),
   ],
 });
@@ -200,7 +219,12 @@ const createClaim = async ({ actor, model, body, files, asDraft }) => {
 
   const approverPool = asDraft ? [] : await resolveApproverPool(actor, model);
   const route = asDraft
-    ? { currentHandler: null, currentHandlerModel: null, approverModel: model === "Admin" || model === "SuperAdmin" ? "SuperAdmin" : "Admin" }
+    ? {
+        currentHandler: null,
+        currentHandlerModel: null,
+        approverModel:
+          model === "Admin" || model === "SuperAdmin" ? "SuperAdmin" : "Admin",
+      }
     : await resolveInitialClaimRoute({ actor, model, approverPool });
 
   const claim = await Reimbursement.create({
@@ -509,13 +533,11 @@ const employeeApply = async (req, res) => {
     files: req.files,
     asDraft: req.body.status === "draft",
   });
-  res
-    .status(201)
-    .json({
-      success: true,
-      message: "Reimbursement claim submitted",
-      reimbursement: claim,
-    });
+  res.status(201).json({
+    success: true,
+    message: "Reimbursement claim submitted",
+    reimbursement: claim,
+  });
 };
 
 const employeeUpdate = async (req, res) => {
@@ -526,13 +548,11 @@ const employeeUpdate = async (req, res) => {
     body: req.body,
     files: req.files,
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim updated",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim updated",
+    reimbursement: claim,
+  });
 };
 
 const employeeDelete = async (req, res) => {
@@ -564,13 +584,11 @@ const managerApply = async (req, res) => {
     files: req.files,
     asDraft: req.body.status === "draft",
   });
-  res
-    .status(201)
-    .json({
-      success: true,
-      message: "Reimbursement claim submitted",
-      reimbursement: claim,
-    });
+  res.status(201).json({
+    success: true,
+    message: "Reimbursement claim submitted",
+    reimbursement: claim,
+  });
 };
 
 const managerUpdate = async (req, res) => {
@@ -581,13 +599,11 @@ const managerUpdate = async (req, res) => {
     body: req.body,
     files: req.files,
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim updated",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim updated",
+    reimbursement: claim,
+  });
 };
 
 const managerDelete = async (req, res) => {
@@ -654,13 +670,11 @@ const managerApprove = async (req, res) => {
     comments: req.body.comments,
     allowedApproverModels: ["Manager"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim approved",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim approved",
+    reimbursement: claim,
+  });
 };
 
 const managerReject = async (req, res) => {
@@ -673,13 +687,11 @@ const managerReject = async (req, res) => {
     reason: req.body.reason,
     allowedApproverModels: ["Manager"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim rejected",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim rejected",
+    reimbursement: claim,
+  });
 };
 
 // ---------------------------------------------------------------------------
@@ -696,13 +708,11 @@ const adminApply = async (req, res) => {
     files: req.files,
     asDraft: req.body.status === "draft",
   });
-  res
-    .status(201)
-    .json({
-      success: true,
-      message: "Reimbursement claim submitted",
-      reimbursement: claim,
-    });
+  res.status(201).json({
+    success: true,
+    message: "Reimbursement claim submitted",
+    reimbursement: claim,
+  });
 };
 
 const adminUpdate = async (req, res) => {
@@ -713,13 +723,11 @@ const adminUpdate = async (req, res) => {
     body: req.body,
     files: req.files,
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim updated",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim updated",
+    reimbursement: claim,
+  });
 };
 
 const adminDelete = async (req, res) => {
@@ -786,13 +794,11 @@ const adminApprove = async (req, res) => {
     comments: req.body.comments,
     allowedApproverModels: ["Admin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim approved",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim approved",
+    reimbursement: claim,
+  });
 };
 
 const adminReject = async (req, res) => {
@@ -805,13 +811,11 @@ const adminReject = async (req, res) => {
     reason: req.body.reason,
     allowedApproverModels: ["Admin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim rejected",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim rejected",
+    reimbursement: claim,
+  });
 };
 
 const adminMarkPaid = async (req, res) => {
@@ -824,13 +828,11 @@ const adminMarkPaid = async (req, res) => {
     financeNotes: req.body.financeNotes,
     allowedApproverModels: ["Admin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim marked as paid",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim marked as paid",
+    reimbursement: claim,
+  });
 };
 
 // ---------------------------------------------------------------------------
@@ -848,13 +850,11 @@ const superadminApply = async (req, res) => {
     files: req.files,
     asDraft: req.body.status === "draft",
   });
-  res
-    .status(201)
-    .json({
-      success: true,
-      message: "Reimbursement claim submitted",
-      reimbursement: claim,
-    });
+  res.status(201).json({
+    success: true,
+    message: "Reimbursement claim submitted",
+    reimbursement: claim,
+  });
 };
 
 const superadminUpdate = async (req, res) => {
@@ -865,13 +865,11 @@ const superadminUpdate = async (req, res) => {
     body: req.body,
     files: req.files,
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim updated",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim updated",
+    reimbursement: claim,
+  });
 };
 
 const superadminDelete = async (req, res) => {
@@ -934,13 +932,11 @@ const superadminApprove = async (req, res) => {
     comments: req.body.comments,
     allowedApproverModels: ["SuperAdmin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim approved",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim approved",
+    reimbursement: claim,
+  });
 };
 
 const superadminReject = async (req, res) => {
@@ -953,13 +949,11 @@ const superadminReject = async (req, res) => {
     reason: req.body.reason,
     allowedApproverModels: ["SuperAdmin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim rejected",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim rejected",
+    reimbursement: claim,
+  });
 };
 
 const bulkDecide = async ({
@@ -1052,13 +1046,11 @@ const superadminMarkPaid = async (req, res) => {
     financeNotes: req.body.financeNotes,
     allowedApproverModels: ["SuperAdmin", "Admin"],
   });
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: "Reimbursement claim marked as paid",
-      reimbursement: claim,
-    });
+  res.status(200).json({
+    success: true,
+    message: "Reimbursement claim marked as paid",
+    reimbursement: claim,
+  });
 };
 
 module.exports = {

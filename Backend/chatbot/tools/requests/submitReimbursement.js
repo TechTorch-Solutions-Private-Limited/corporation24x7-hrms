@@ -8,14 +8,14 @@ const { istTodayKey, keyToDate, dateToKey } = require("../../core/dateParser");
 const { L } = require("../i18n");
 const { getRollout } = require("../../config/rollout");
 
-const TYPES = ["Travel", "Food", "Medical", "Internet", "Office Supplies", "Training", "Other"];
+const TYPES = ["Travel & Lodging", "Meals & Entertainment", "Remote & Home Office", "Communications & Tech", "Training & Development", "Relocation", "Health & Wellness", "Office Supplies", "Other"];
 const TYPE_RULES = [
-  ["Travel", /\b(travel|cab|taxi|auto|fuel|petrol|diesel|flight|train|bus|yatra)\b/i],
-  ["Food", /\b(food|khana|lunch|dinner|meal|breakfast)\b/i],
-  ["Medical", /\b(medical|medicine|dawai|doctor|hospital)\b/i],
-  ["Internet", /\b(internet|wifi|broadband)\b/i],
+  ["Travel & Lodging", /\b(travel|cab|taxi|auto|fuel|petrol|diesel|flight|train|bus|yatra)\b/i],
+  ["Meals & Entertainment", /\b(food|khana|lunch|dinner|meal|breakfast)\b/i],
+  ["Health & Wellness", /\b(medical|medicine|dawai|doctor|hospital)\b/i],
+  ["Communications & Tech", /\b(internet|wifi|broadband)\b/i],
   ["Office Supplies", /\b(stationery|office\s+supplies|supplies)\b/i],
-  ["Training", /\b(training|course|certification)\b/i],
+  ["Training & Development", /\b(training|course|certification)\b/i],
 ];
 const AMOUNT_RE = /(?:₹|\brs\.?|\binr)\s*(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d,]*(?:\.\d{1,2})?)\s*(?:rs\b|rupees?\b|rupaye\b|rupay\b|₹|\/-|ka\b|ki\b)/i;
 

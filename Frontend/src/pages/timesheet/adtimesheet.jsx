@@ -2281,7 +2281,8 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
               {isOffDay(weekDays[iso]) ? (
                 <OffDayTag info={weekDays[iso]} plain />
               ) : (
-                iso <= today && (
+                iso <= today &&
+                logs.length === 0 && (
                   <button
                     onClick={() => onAddLog(iso)}
                     className="bg-transparent border border-dashed border-gray-200 rounded-lg py-1.5 px-2 cursor-pointer text-gray-400 text-[11px] font-semibold w-full transition-colors hover:border-[#730042]/50 hover:text-[#730042] min-h-[36px]"
@@ -2306,19 +2307,16 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
                 key={iso}
                 className={`px-2 py-1.5 text-center min-w-0 ${i < 6 ? "border-r border-gray-400" : ""} ${isToday ? "bg-[#730042]/[0.05]" : ""} ${offDayBg(weekDays[iso], iso)} ${offDayHeaderText(weekDays[iso], iso)}`}
               >
+                <div className="text-[11px] font-bold uppercase text-gray-400">
+                  {DAY_NAMES[i]}
+                </div>
                 <div
-                  className={`text-[12px] sm:text-[13px] font-bold whitespace-nowrap ${isToday ? "text-[#730042]" : "text-gray-800"}`}
+                  className={`text-lg font-extrabold ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
-                  {DAY_NAMES[i]}/{d.getDate()}
+                  {d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div
-                    className={`mt-1 text-[9px] sm:text-[10px] font-bold rounded px-1 py-0.5 truncate ${
-                      mins >= 480
-                        ? "text-green-700 bg-green-100"
-                        : "text-red-700 bg-red-100"
-                    }`}
-                  >
+                  <div className="mt-1.5 text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
                     {fmtDuration(mins)}
                   </div>
                 ) : null}
@@ -2355,7 +2353,8 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
                 {isOffDay(weekDays[iso]) ? (
                   <OffDayTag info={weekDays[iso]} plain />
                 ) : (
-                  iso <= today && (
+                  iso <= today &&
+                  logs.length === 0 && (
                     <button
                       onClick={() => onAddLog(iso)}
                       className="mt-auto bg-transparent border border-dashed border-gray-200 rounded-lg py-1 px-1 cursor-pointer text-gray-300 text-[11px] font-semibold w-full transition-colors hover:border-[#730042]/50 hover:text-[#730042]"

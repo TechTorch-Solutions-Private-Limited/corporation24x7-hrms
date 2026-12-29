@@ -21,7 +21,7 @@ const colorType = (info, iso) => {
 // Fills a whole day column. "!" means important: it beats the "today" background.
 export const offDayBg = (info, iso) => {
   const type = colorType(info, iso);
-  if (type === "holiday") return "!bg-[#CD166E]";
+  if (type === "holiday") return "!bg-[#713A56]";
   if (type === "week_off")
     return "!bg-slate-300 [&>button]:!text-slate-700 [&>button]:!border-slate-500";
   return "";
@@ -43,7 +43,7 @@ export const offDayMobileText = (info, iso) => {
   return "";
 };
 
-export function OffDayTag({ info, className = "", plain = false }) {
+export function OffDayTag({ info, className = "" }) {
   if (!isOffDay(info)) return null;
   const isHoliday = info.dayType === "holiday";
   const label = isHoliday ? "Holiday" : "Week Off";
@@ -51,32 +51,13 @@ export function OffDayTag({ info, className = "", plain = false }) {
     isHoliday && info.holidayName
       ? `${info.holidayName} - paid automatically`
       : `${label} - paid automatically`;
-  // "plain" = text only, no box. Used on the colored columns of the week grid.
-  if (plain) {
-    return (
-      <div
-        title={title}
-        className={`w-full min-w-0 text-center text-[11px] sm:text-[12px] font-bold ${
-          isHoliday ? "text-white" : "text-slate-700"
-        } ${className}`}
-      >
-        <div className="truncate">{label}</div>
-        {isHoliday && info.holidayName && (
-          <div className="truncate text-[10px] font-medium">
-            {info.holidayName}
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div
       title={title}
-      className={`w-full rounded-lg px-2 py-1.5 text-center text-[10px] sm:text-[11px] font-bold border min-w-0 ${
+      className={`w-full min-h-[76px] flex flex-col justify-center rounded-lg px-2 py-1.5 text-center text-[10px] sm:text-[11px] font-bold border min-w-0 ${
         isHoliday
-          ? "bg-[#CD166E] text-white border-white/40"
-          : "bg-slate-200 text-slate-600 border-slate-300"
+          ? "bg-[#713A56] text-white border-white/40"
+          : "bg-slate-50 text-slate-600 border-slate-200"
       } ${className}`}
     >
       <div className="truncate">{label}</div>
