@@ -977,7 +977,7 @@ function WeekGrid({
             );
           })}
         </div>
-        <div className="grid grid-cols-7" style={{ minHeight: 120 }}>
+        <div className="grid grid-cols-7 min-h-[160px]">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const logs = weekDays[iso]?.logs || [];

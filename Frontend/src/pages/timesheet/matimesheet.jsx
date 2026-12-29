@@ -968,7 +968,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
             );
           })}
         </div>
-        <div className="grid grid-cols-7 min-h-[100px]">
+        <div className="grid grid-cols-7 min-h-[160px]">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const logs = weekDays[iso]?.logs || [];

@@ -2229,7 +2229,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="lg:hidden flex flex-col divide-y divide-gray-300">
+      <div className="sm:hidden flex flex-col divide-y divide-gray-300">
         {days.map((d, i) => {
           const iso = d.toISOString().slice(0, 10);
           const isToday = iso === today;
@@ -2296,7 +2296,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
         })}
       </div>
 
-      <div className="hidden lg:block min-w-0">
+      <div className="hidden sm:block min-w-0">
         <div className="grid grid-cols-7 border-b border-gray-400">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
