@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import LeaveDatePicker, { isWeekendStr } from "../../components/leave/LeaveDatePicker";
+import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
 import {
   LeaveTrackerDropdown,
@@ -2166,30 +2166,18 @@ const ForwardedLeavesPanel = ({ showToast, onlyType, pendingOnly = false }) => {
               </>
             ) : (
               <span
-  style={{
-    fontSize: 11,
-    fontWeight: 700,
-    color: leave.status.startsWith("approved")
-      ? "#14803D"
-      : leave.status.startsWith("rejected")
-        ? "#DC2626"
-        : "#9B8BAE",
-    background: leave.status.startsWith("approved")
-      ? "#DCFCE7"
-      : leave.status.startsWith("rejected")
-        ? "#FEE2E2"
-        : "#F3F4F6",
-    borderRadius: 6,
-    fontFamily: "'DM Sans',sans-serif",
-    padding: "5px 10px",
-  }}
->
-  {leave.status.startsWith("approved")
-    ? "Approved"
-    : leave.status.startsWith("rejected")
-      ? "Rejected"
-      : "Forwarded by you"}
-</span>
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#9B8BAE",
+                  fontFamily: "'DM Sans',sans-serif",
+                  padding: "5px 9px",
+                }}
+              >
+                {/^(approved|rejected)/.test(leave.status)
+                  ? "Decided"
+                  : "Forwarded by you"}
+              </span>
             )}
           </div>
         </div>
@@ -2713,6 +2701,10 @@ const ApplyLeavePanel = ({ manager, showToast }) => {
     if (!form.leaveType) e.leaveType = "Select a leave type";
     if (!form.startDate) e.startDate = "Required";
     else if (isWeekendStr(form.startDate)) e.startDate = "Leave cannot start on a Saturday or Sunday";
+    else if (form.startDate < minLeaveStart(form.leaveType))
+      e.startDate = isSickType(form.leaveType)
+        ? "Sick leave can be applied only up to 7 days back"
+        : "Back-dated leave is allowed only for Sick Leave";
     if (!form.endDate) e.endDate = "Required";
     else if (isWeekendStr(form.endDate)) e.endDate = "Leave cannot end on a Saturday or Sunday";
     if ((form.reason || "").trim().length < 10)
@@ -2849,6 +2841,7 @@ const ApplyLeavePanel = ({ manager, showToast }) => {
               <LeaveDatePicker
                 value={form.startDate}
                 onChange={(v) => set("startDate", v)}
+                min={minLeaveStart(form.leaveType)}
                 className="mlw-input"
                 style={{ border: `1.5px solid ${ib("startDate")}` }}
               />
@@ -2857,7 +2850,7 @@ const ApplyLeavePanel = ({ manager, showToast }) => {
               <LeaveDatePicker
                 value={form.endDate}
                 onChange={(v) => set("endDate", v)}
-                min={form.startDate || undefined}
+                min={form.startDate || minLeaveStart(form.leaveType)}
                 className="mlw-input"
                 style={{ border: `1.5px solid ${ib("endDate")}` }}
               />

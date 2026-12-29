@@ -2824,66 +2824,23 @@ const showallleaves = async (req, res, next) => {
       );
 
     const organisation_id = req.admin.organisation_id;
-    const adminScopeIds = await getAdminScopeIds(
-      req.admin._id,
-      organisation_id,
-    );
-    const adminLeaveScopeIds = adminScopeIds.filter(
-      (id) => String(id) !== String(req.admin._id),
-    );
-
-    // Leaves currently pending with this admin, PLUS leaves this admin already
-    // acted on (forwarded onward / approved / rejected) — so a request stays
-    // visible to everyone who handled it instead of vanishing after the action.
     const me = req.admin._id;
-    const actedByMe = [
-      { handlerChain: me },
-      { approvedBy: me },
-      { rejectedBy: me },
-    ];
 
+    // Admin sees EVERY leave of the organisation (employee / manager / admin)
+    // with its status (pending / approved / rejected / forwarded) - same as the
+    // SuperAdmin view. Only leaves actually pending with THIS admin can be acted
+    // on: `actionableByMe` tells the UI which ones get action buttons.
     const [employeeLeaves, managerLeaves, adminLeaves] = await Promise.all([
-      Leave.find({
-        organisation_id,
-        $or: [
-          {
-            directed_to: { $in: adminScopeIds },
-            directed_to_model: "Admin",
-            ...directedOrPooled(req.admin._id),
-          },
-          ...actedByMe,
-          { forwardedBy: me },
-        ],
-      })
+      Leave.find({ organisation_id })
         .populate("employee", "f_name l_name work_email")
         .populate("manager", "f_name l_name work_email")
         .sort({ createdAt: -1 })
         .lean(),
-      ManagerLeave.find({
-        organisation_id,
-        $or: [
-          {
-            directed_to: { $in: adminScopeIds },
-            directed_to_model: "Admin",
-            ...directedOrPooled(req.admin._id),
-          },
-          ...actedByMe,
-          { forwardedBy: me },
-        ],
-      })
+      ManagerLeave.find({ organisation_id })
         .populate("manager", "f_name l_name work_email department designation")
         .sort({ createdAt: -1 })
         .lean(),
-      AdminLeave.find({
-        organisation_id,
-        $or: [
-          { directed_to: { $in: adminScopeIds }, directed_to_model: "Admin" },
-          ...(adminLeaveScopeIds.length > 0
-            ? [{ directed_to: null, admin: { $in: adminLeaveScopeIds } }]
-            : []),
-          ...actedByMe,
-        ],
-      })
+      AdminLeave.find({ organisation_id })
         .populate("admin", "f_name l_name work_email designation")
         .populate("approvedBy")
         .populate("rejectedBy")
