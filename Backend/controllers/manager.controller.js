@@ -1,4 +1,5 @@
 const managermodel = require("../Models/manager.model");
+const { parseRejectionReason } = require("../utils/leaveRejection.utils");
 const {
   assertOrgAccess,
   findActiveTalentLicense,
@@ -402,6 +403,9 @@ const rejectleaverequest = async (req, res, next) => {
       Object.assign(new Error("Leave ID is required"), { statusCode: 400 }),
     );
 
+  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
+  if (reasonError) return next(reasonError);
+
   const leave = await leavemodel.findOne({
     _id: leaveId,
     organisation_id: req.manager.organisation_id,
@@ -426,7 +430,7 @@ const rejectleaverequest = async (req, res, next) => {
   leave.status = "rejected_manager";
   leave.rejectedBy = req.manager._id;
   leave.rejectedByModel = "Manager";
-  leave.remarks = `Rejected by Manager (${req.manager.f_name})`;
+  leave.remarks = rejectReason;
   leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
   await leave.save();
@@ -540,12 +544,10 @@ const forwardedtoreportingmanager = async (req, res, next) => {
       reason: leave.reason,
     });
 
-    res
-      .status(200)
-      .json({
-        message: "Leave forwarded to reporting manager successfully",
-        leave,
-      });
+    res.status(200).json({
+      message: "Leave forwarded to reporting manager successfully",
+      leave,
+    });
   } catch (error) {
     next(error);
   }
@@ -986,12 +988,26 @@ const getforwardedleaves = async (req, res, next) => {
 
   const organisation_id = req.manager.organisation_id;
 
+  // Leaves pending with this manager, PLUS leaves this manager already acted on
+  // (forwarded onward / approved / rejected) so they stay visible with their
+  // current status instead of vanishing after the action.
+  const me = req.manager._id;
+  const pendingWithMe = { directed_to: me, directed_to_model: "Manager" };
+  const actedByMe = [
+    { handlerChain: me },
+    { approvedBy: me },
+    { rejectedBy: me },
+  ];
+
   const [employeeLeaves, managerLeaves] = await Promise.all([
     leavemodel
       .find({
         organisation_id,
-        directed_to: req.manager._id,
-        directed_to_model: "Manager",
+        $or: [
+          pendingWithMe,
+          // own team's leaves are already listed under "Employee Leaves"
+          ...actedByMe.map((c) => ({ ...c, manager: { $ne: me } })),
+        ],
       })
       .populate("employee", "f_name l_name work_email department")
       .populate("manager", "f_name l_name work_email")
@@ -1000,23 +1016,44 @@ const getforwardedleaves = async (req, res, next) => {
     managerLeaveModel
       .find({
         organisation_id,
-        directed_to: req.manager._id,
-        directed_to_model: "Manager",
+        $or: [pendingWithMe, ...actedByMe],
       })
       .populate("manager", "f_name l_name work_email department designation")
       .sort({ createdAt: -1 })
       .lean(),
   ]);
 
+  // A leave keeps the same status (e.g. forwarded_reporting_manager) while it
+  // moves from manager to manager, so tell the UI whether it is pending with
+  // THIS manager right now. Otherwise a leave this manager already forwarded
+  // would still look "pending" and show Approve/Reject again.
+  const withActionFlag = (leaves) =>
+    leaves.map((l) => ({
+      ...l,
+      actionableByMe:
+        l.directed_to_model === "Manager" &&
+        String(l.directed_to) === String(me),
+    }));
+
   res.status(200).json({
-    employeeLeaves: { count: employeeLeaves.length, leaves: employeeLeaves },
-    managerLeaves: { count: managerLeaves.length, leaves: managerLeaves },
+    employeeLeaves: {
+      count: employeeLeaves.length,
+      leaves: withActionFlag(employeeLeaves),
+    },
+    managerLeaves: {
+      count: managerLeaves.length,
+      leaves: withActionFlag(managerLeaves),
+    },
   });
 };
 
 const forwardLeaveUpChain = async (req, res, next) => {
   if (!req.manager)
     return next(Object.assign(new Error("Unauthorized"), { statusCode: 401 }));
+
+  // Employee leaves forwarded to this manager can be forwarded further up too.
+  if (req.body?.leaveFor === "employee")
+    return forwardEmployeeLeaveUpChain(req, res, next);
 
   const { leaveId } = req.body;
   if (!leaveId)
@@ -1279,6 +1316,8 @@ const rejectforwardedleave = async (req, res, next) => {
     );
 
   const organisation_id = req.manager.organisation_id;
+  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
+  if (reasonError) return next(reasonError);
 
   if (leaveFor === "manager") {
     const leave = await managerLeaveModel.findOne({
@@ -1308,7 +1347,7 @@ const rejectforwardedleave = async (req, res, next) => {
     leave.status = "rejected_reporting_manager";
     leave.rejectedBy = req.manager._id;
     leave.rejectedByModel = "Manager";
-    leave.remarks = `Rejected by Manager (${req.manager.f_name})`;
+    leave.remarks = rejectReason;
     leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await leave.save();
@@ -1355,7 +1394,7 @@ const rejectforwardedleave = async (req, res, next) => {
     leave.status = "rejected_reporting_manager";
     leave.rejectedBy = req.manager._id;
     leave.rejectedByModel = "Manager";
-    leave.remarks = `Rejected by Manager (${req.manager.f_name})`;
+    leave.remarks = rejectReason;
     leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await leave.save();
@@ -1439,13 +1478,11 @@ const getAllPersonalDocuments = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .lean();
     if (documents.length === 0)
-      return res
-        .status(200)
-        .json({
-          message: "No personal documents found",
-          total: 0,
-          documents: [],
-        });
+      return res.status(200).json({
+        message: "No personal documents found",
+        total: 0,
+        documents: [],
+      });
     res.status(200).json({
       message: "All personal documents fetched successfully",
       total: documents.length,
@@ -1494,13 +1531,11 @@ const getAllExpenseDocuments = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .lean();
     if (documents.length === 0)
-      return res
-        .status(200)
-        .json({
-          message: "No expense documents found",
-          total: 0,
-          documents: [],
-        });
+      return res.status(200).json({
+        message: "No expense documents found",
+        total: 0,
+        documents: [],
+      });
     res.status(200).json({
       message: "All expense documents fetched successfully",
       total: documents.length,
@@ -1631,13 +1666,14 @@ const verifyManagerOtp = async (req, res, next) => {
       role: manager.role,
     },
     process.env.JWT_SECRET,
-    { expiresIn: "1d" },
+    { expiresIn: "15d" },
   );
   res.cookie("token", token, {
     httpOnly: true,
     sameSite: "lax",
     secure: false,
     path: "/",
+    maxAge: 15 * 24 * 60 * 60 * 1000,
   });
   const resetToken = jwt.sign(
     { work_email: manager.work_email },
@@ -1653,14 +1689,12 @@ const verifyManagerOtp = async (req, res, next) => {
     }),
     OtpModel.deleteOne({ email: work_email }),
   ]);
-  res
-    .status(200)
-    .json({
-      message: "OTP verified. Login successful.",
-      role: manager.role,
-      token,
-      passwordResetOptional: true,
-    });
+  res.status(200).json({
+    message: "OTP verified. Login successful.",
+    role: manager.role,
+    token,
+    passwordResetOptional: true,
+  });
 };
 
 const showPasswordPageotp = (req, res) => {
@@ -1985,7 +2019,9 @@ const getme = async (req, res, next) => {
     }[manager.reporting_manager_model];
     const rm = ReportingModel
       ? await ReportingModel.findById(manager.reporting_manager)
-          .select("f_name l_name empid work_email email designation department role profile_image")
+          .select(
+            "f_name l_name empid work_email email designation department role profile_image",
+          )
           .lean()
       : null;
 

@@ -7,7 +7,8 @@ import {
   useDeleteTicket,
 } from "../../auth/server-state/ticket/ticket.hook";
 
-const HTML_TO_IMAGE_CDN = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
+const HTML_TO_IMAGE_CDN =
+  "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
 
 function loadImageScript(src) {
   return new Promise((resolve, reject) => {
@@ -208,692 +209,2307 @@ const GlobalStyles = () => (
 );
 
 const TYPE_META = {
-  suggestion:    { label:"Suggestion",    bg:"rgba(34,197,94,.1)",   color:"#15803d", dot:"#16a34a", icon:"💡" },
-  complaint:     { label:"Complaint",     bg:"rgba(245,158,11,.1)",  color:"#b45309", dot:"#d97706", icon:"📋" },
-  posh:          { label:"POSH",          bg:"rgba(220,38,38,.1)",   color:"#dc2626", dot:"#ef4444", icon:"🔴" },
-  grievance:     { label:"Grievance",     bg:"rgba(124,58,237,.1)",  color:"#7c3aed", dot:"#8b5cf6", icon:"⚖️" },
-  whistleblower: { label:"Whistleblower", bg:"rgba(37,99,235,.1)",   color:"#1d4ed8", dot:"#3b82f6", icon:"🔒" },
+  suggestion: {
+    label: "Suggestion",
+    bg: "rgba(34,197,94,.1)",
+    color: "#15803d",
+    dot: "#16a34a",
+    icon: "💡",
+  },
+  complaint: {
+    label: "Complaint",
+    bg: "rgba(245,158,11,.1)",
+    color: "#b45309",
+    dot: "#d97706",
+    icon: "📋",
+  },
+  posh: {
+    label: "POSH",
+    bg: "rgba(220,38,38,.1)",
+    color: "#dc2626",
+    dot: "#ef4444",
+    icon: "🔴",
+  },
+  grievance: {
+    label: "Grievance",
+    bg: "rgba(124,58,237,.1)",
+    color: "#7c3aed",
+    dot: "#8b5cf6",
+    icon: "⚖️",
+  },
+  whistleblower: {
+    label: "Whistleblower",
+    bg: "rgba(37,99,235,.1)",
+    color: "#1d4ed8",
+    dot: "#3b82f6",
+    icon: "🔒",
+  },
 };
 
 const STATUS_META = {
-  open:         { label:"Open",          bg:"rgba(245,158,11,.1)",  color:"#b45309", dot:"#f59e0b" },
-  acknowledged: { label:"Acknowledged",  bg:"rgba(37,99,235,.1)",   color:"#1d4ed8", dot:"#3b82f6" },
-  under_review: { label:"Under Review",  bg:"rgba(124,58,237,.1)",  color:"#7c3aed", dot:"#8b5cf6" },
-  action_taken: { label:"Action Taken",  bg:"rgba(5,150,105,.1)",   color:"#065f46", dot:"#10b981" },
-  resolved:     { label:"Resolved",      bg:"rgba(22,163,74,.1)",   color:"#15803d", dot:"#22c55e" },
-  closed:       { label:"Closed",        bg:"rgba(107,114,128,.1)", color:"#4b5563", dot:"#9ca3af" },
-  rejected:     { label:"Rejected",      bg:"rgba(220,38,38,.1)",   color:"#dc2626", dot:"#ef4444" },
-  reopened:     { label:"Reopened",      bg:"rgba(234,88,12,.1)",   color:"#c2410c", dot:"#f97316" },
+  open: {
+    label: "Open",
+    bg: "rgba(245,158,11,.1)",
+    color: "#b45309",
+    dot: "#f59e0b",
+  },
+  acknowledged: {
+    label: "Acknowledged",
+    bg: "rgba(37,99,235,.1)",
+    color: "#1d4ed8",
+    dot: "#3b82f6",
+  },
+  under_review: {
+    label: "Under Review",
+    bg: "rgba(124,58,237,.1)",
+    color: "#7c3aed",
+    dot: "#8b5cf6",
+  },
+  action_taken: {
+    label: "Action Taken",
+    bg: "rgba(5,150,105,.1)",
+    color: "#065f46",
+    dot: "#10b981",
+  },
+  resolved: {
+    label: "Resolved",
+    bg: "rgba(22,163,74,.1)",
+    color: "#15803d",
+    dot: "#22c55e",
+  },
+  closed: {
+    label: "Closed",
+    bg: "rgba(107,114,128,.1)",
+    color: "#4b5563",
+    dot: "#9ca3af",
+  },
+  rejected: {
+    label: "Rejected",
+    bg: "rgba(220,38,38,.1)",
+    color: "#dc2626",
+    dot: "#ef4444",
+  },
+  reopened: {
+    label: "Reopened",
+    bg: "rgba(234,88,12,.1)",
+    color: "#c2410c",
+    dot: "#f97316",
+  },
 };
 
 const SEV_META = {
-  low:      { label:"Low",      color:"#15803d", bg:"rgba(22,163,74,.1)"  },
-  medium:   { label:"Medium",   color:"#b45309", bg:"rgba(245,158,11,.1)" },
-  high:     { label:"High",     color:"#c2410c", bg:"rgba(234,88,12,.1)"  },
-  critical: { label:"Critical", color:"#dc2626", bg:"rgba(220,38,38,.1)", pulse:true },
+  low: { label: "Low", color: "#15803d", bg: "rgba(22,163,74,.1)" },
+  medium: { label: "Medium", color: "#b45309", bg: "rgba(245,158,11,.1)" },
+  high: { label: "High", color: "#c2410c", bg: "rgba(234,88,12,.1)" },
+  critical: {
+    label: "Critical",
+    color: "#dc2626",
+    bg: "rgba(220,38,38,.1)",
+    pulse: true,
+  },
 };
 
-const STATUS_FLOW = ["open","acknowledged","under_review","action_taken","resolved","closed","rejected","reopened"];
+const STATUS_FLOW = [
+  "open",
+  "acknowledged",
+  "under_review",
+  "action_taken",
+  "resolved",
+  "closed",
+  "rejected",
+  "reopened",
+];
 
 const CAT_LABELS = {
-  sexual_harassment:"Sexual Harassment", hostile_work_environment:"Hostile Work Env.",
-  inappropriate_behavior:"Inappropriate Behavior", manager_behavior:"Manager Behavior",
-  colleague_behavior:"Colleague Behavior", discrimination:"Discrimination",
-  workplace_violence:"Workplace Violence", policy_violation:"Policy Violation",
-  compensation_issue:"Compensation Issue", workload_stress:"Workload / Stress",
-  unfair_treatment:"Unfair Treatment", process_improvement:"Process Improvement",
-  technology_tools:"Technology & Tools", policy_feedback:"Policy Feedback",
-  culture_diversity:"Culture & Diversity", benefits_perks:"Benefits & Perks",
-  training_development:"Training & Dev.", financial_fraud:"Financial Fraud",
-  data_breach:"Data Breach", safety_violation:"Safety Violation",
-  legal_compliance:"Legal Compliance", other:"Other",
+  sexual_harassment: "Sexual Harassment",
+  hostile_work_environment: "Hostile Work Env.",
+  inappropriate_behavior: "Inappropriate Behavior",
+  manager_behavior: "Manager Behavior",
+  colleague_behavior: "Colleague Behavior",
+  discrimination: "Discrimination",
+  workplace_violence: "Workplace Violence",
+  policy_violation: "Policy Violation",
+  compensation_issue: "Compensation Issue",
+  workload_stress: "Workload / Stress",
+  unfair_treatment: "Unfair Treatment",
+  process_improvement: "Process Improvement",
+  technology_tools: "Technology & Tools",
+  policy_feedback: "Policy Feedback",
+  culture_diversity: "Culture & Diversity",
+  benefits_perks: "Benefits & Perks",
+  training_development: "Training & Dev.",
+  financial_fraud: "Financial Fraud",
+  data_breach: "Data Breach",
+  safety_violation: "Safety Violation",
+  legal_compliance: "Legal Compliance",
+  other: "Other",
 };
 
-const fmt      = (d) => d ? new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "—";
-const fmtFull  = (d) => d ? new Date(d).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "—";
-const initials = (f="",l="") => `${f[0]||""}${l[0]||""}`.toUpperCase() || "?";
-const timeAgo  = (d) => {
+const fmt = (d) =>
+  d
+    ? new Date(d).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "—";
+const fmtFull = (d) =>
+  d
+    ? new Date(d).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
+const initials = (f = "", l = "") =>
+  `${f[0] || ""}${l[0] || ""}`.toUpperCase() || "?";
+const timeAgo = (d) => {
   if (!d) return "";
-  const diff = Math.floor((Date.now()-new Date(d))/60000);
-  if (diff < 1)    return "just now";
-  if (diff < 60)   return `${diff}m ago`;
-  if (diff < 1440) return `${Math.floor(diff/60)}h ago`;
-  return `${Math.floor(diff/1440)}d ago`;
+  const diff = Math.floor((Date.now() - new Date(d)) / 60000);
+  if (diff < 1) return "just now";
+  if (diff < 60) return `${diff}m ago`;
+  if (diff < 1440) return `${Math.floor(diff / 60)}h ago`;
+  return `${Math.floor(diff / 1440)}d ago`;
 };
 
-const TypeChip   = ({type})   => { const m=TYPE_META[type]||{label:type,bg:"rgba(115,0,66,.08)",color:"var(--text2)",icon:"📌"}; return <span className="tk-chip" style={{background:m.bg,color:m.color}}>{m.icon} {m.label}</span>; };
-const StatusChip = ({status}) => { const m=STATUS_META[status]||{label:status,bg:"rgba(115,0,66,.08)",color:"var(--text2)",dot:"#9ca3af"}; return <span className="tk-chip" style={{background:m.bg,color:m.color}}><span style={{width:5,height:5,borderRadius:"50%",background:m.dot,display:"inline-block"}}/>{m.label}</span>; };
-const SevChip    = ({sev})    => { const m=SEV_META[sev]||{label:sev,bg:"rgba(115,0,66,.08)",color:"var(--text2)"}; return <span className="tk-chip" style={{background:m.bg,color:m.color,animation:m.pulse?"pulse 1.5s infinite":undefined}}>{m.label}</span>; };
+const TypeChip = ({ type }) => {
+  const m = TYPE_META[type] || {
+    label: type,
+    bg: "rgba(115,0,66,.08)",
+    color: "var(--text2)",
+    icon: "📌",
+  };
+  return (
+    <span className="tk-chip" style={{ background: m.bg, color: m.color }}>
+      {m.icon} {m.label}
+    </span>
+  );
+};
+const StatusChip = ({ status }) => {
+  const m = STATUS_META[status] || {
+    label: status,
+    bg: "rgba(115,0,66,.08)",
+    color: "var(--text2)",
+    dot: "#9ca3af",
+  };
+  return (
+    <span className="tk-chip" style={{ background: m.bg, color: m.color }}>
+      <span
+        style={{
+          width: 5,
+          height: 5,
+          borderRadius: "50%",
+          background: m.dot,
+          display: "inline-block",
+        }}
+      />
+      {m.label}
+    </span>
+  );
+};
+const SevChip = ({ sev }) => {
+  const m = SEV_META[sev] || {
+    label: sev,
+    bg: "rgba(115,0,66,.08)",
+    color: "var(--text2)",
+  };
+  return (
+    <span
+      className="tk-chip"
+      style={{
+        background: m.bg,
+        color: m.color,
+        animation: m.pulse ? "pulse 1.5s infinite" : undefined,
+      }}
+    >
+      {m.label}
+    </span>
+  );
+};
 
-const Avatar = ({f,l,size=36,style={}}) => (
-  <div style={{width:size,height:size,borderRadius:size*0.3,background:"linear-gradient(135deg,var(--burgundy),var(--magenta))",color:"#fff",fontSize:size*0.38,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontFamily:"'Syne',sans-serif",...style}}>
-    {initials(f,l)}
+const Avatar = ({ f, l, size = 36, style = {} }) => (
+  <div
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size * 0.3,
+      background: "linear-gradient(135deg,var(--burgundy),var(--magenta))",
+      color: "#fff",
+      fontSize: size * 0.38,
+      fontWeight: 700,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      fontFamily: "'Syne',sans-serif",
+      ...style,
+    }}
+  >
+    {initials(f, l)}
   </div>
 );
 
-const Spinner = ({size=32}) => (
-  <div style={{display:"flex",flexDirection:"column",alignItems:"center",padding:"56px 0",gap:10}}>
-    <div style={{width:size,height:size,border:`2px solid rgba(115,0,66,.15)`,borderTop:`2px solid var(--magenta)`,borderRadius:"50%",animation:"spin .7s linear infinite"}}/>
-    <span style={{fontSize:11,color:"var(--muted)",fontFamily:"'Syne',sans-serif"}}>Loading…</span>
+const Spinner = ({ size = 32 }) => (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      padding: "56px 0",
+      gap: 10,
+    }}
+  >
+    <div
+      style={{
+        width: size,
+        height: size,
+        border: `2px solid rgba(115,0,66,.15)`,
+        borderTop: `2px solid var(--magenta)`,
+        borderRadius: "50%",
+        animation: "spin .7s linear infinite",
+      }}
+    />
+    <span
+      style={{
+        fontSize: 11,
+        color: "var(--muted)",
+        fontFamily: "'Syne',sans-serif",
+      }}
+    >
+      Loading…
+    </span>
   </div>
 );
 
-const Empty = ({msg="No tickets found"}) => (
-  <div style={{display:"flex",flexDirection:"column",alignItems:"center",padding:"64px 0",gap:12}}>
-    <div style={{width:56,height:56,borderRadius:18,background:"var(--panel)",border:"1px solid var(--border)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22}}>🎫</div>
-    <span style={{fontSize:13,color:"var(--muted)",fontFamily:"'Syne',sans-serif",fontWeight:500}}>{msg}</span>
+const Empty = ({ msg = "No tickets found" }) => (
+  <div
+    style={{
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      padding: "64px 0",
+      gap: 12,
+    }}
+  >
+    <div
+      style={{
+        width: 56,
+        height: 56,
+        borderRadius: 18,
+        background: "var(--panel)",
+        border: "1px solid var(--border)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 22,
+      }}
+    >
+      🎫
+    </div>
+    <span
+      style={{
+        fontSize: 13,
+        color: "var(--muted)",
+        fontFamily: "'Syne',sans-serif",
+        fontWeight: 500,
+      }}
+    >
+      {msg}
+    </span>
   </div>
 );
 
 const ShimmerCard = () => (
-  <div style={{background:"var(--surface)",border:"1px solid var(--border)",borderRadius:16,padding:"16px 18px",marginBottom:8,boxShadow:"0 1px 4px rgba(115,0,66,.05)"}}>
-    <div className="shimmer" style={{height:9,width:110,marginBottom:12}}/>
-    <div className="shimmer" style={{height:13,width:"70%",marginBottom:10}}/>
-    <div className="shimmer" style={{height:9,width:"45%"}}/>
+  <div
+    style={{
+      background: "var(--surface)",
+      border: "1px solid var(--border)",
+      borderRadius: 16,
+      padding: "16px 18px",
+      marginBottom: 8,
+      boxShadow: "0 1px 4px rgba(115,0,66,.05)",
+    }}
+  >
+    <div
+      className="shimmer"
+      style={{ height: 9, width: 110, marginBottom: 12 }}
+    />
+    <div
+      className="shimmer"
+      style={{ height: 13, width: "70%", marginBottom: 10 }}
+    />
+    <div className="shimmer" style={{ height: 9, width: "45%" }} />
   </div>
 );
 
-const Toast = ({toast}) => {
+const Toast = ({ toast }) => {
   const s = {
-    success:{bg:"rgba(22,163,74,.08)",  color:"#15803d", border:"rgba(22,163,74,.2)",  icon:"✓"},
-    error:  {bg:"rgba(220,38,38,.08)",  color:"#dc2626", border:"rgba(220,38,38,.2)",  icon:"✕"},
-    info:   {bg:"rgba(37,99,235,.08)",  color:"#1d4ed8", border:"rgba(37,99,235,.2)",  icon:"ℹ"},
-  }[toast.type]||{bg:"var(--panel)",color:"var(--text)",border:"var(--border)",icon:"•"};
+    success: {
+      bg: "rgba(22,163,74,.08)",
+      color: "#15803d",
+      border: "rgba(22,163,74,.2)",
+      icon: "✓",
+    },
+    error: {
+      bg: "rgba(220,38,38,.08)",
+      color: "#dc2626",
+      border: "rgba(220,38,38,.2)",
+      icon: "✕",
+    },
+    info: {
+      bg: "rgba(37,99,235,.08)",
+      color: "#1d4ed8",
+      border: "rgba(37,99,235,.2)",
+      icon: "ℹ",
+    },
+  }[toast.type] || {
+    bg: "var(--panel)",
+    color: "var(--text)",
+    border: "var(--border)",
+    icon: "•",
+  };
   return (
-    <div style={{position:"fixed",bottom:28,right:28,zIndex:9999,padding:"12px 20px",borderRadius:14,fontSize:13,fontWeight:600,fontFamily:"'Syne',sans-serif",border:`1px solid ${s.border}`,background:s.bg,color:s.color,backdropFilter:"blur(12px)",boxShadow:"0 8px 32px rgba(115,0,66,.12)",display:"flex",alignItems:"center",gap:8,transition:"all .35s cubic-bezier(.34,1.56,.64,1)",transform:toast.visible?"translateY(0) scale(1)":"translateY(20px) scale(.94)",opacity:toast.visible?1:0,pointerEvents:toast.visible?"auto":"none"}}>
+    <div
+      style={{
+        position: "fixed",
+        bottom: 28,
+        right: 28,
+        zIndex: 9999,
+        padding: "12px 20px",
+        borderRadius: 14,
+        fontSize: 13,
+        fontWeight: 600,
+        fontFamily: "'Syne',sans-serif",
+        border: `1px solid ${s.border}`,
+        background: s.bg,
+        color: s.color,
+        backdropFilter: "blur(12px)",
+        boxShadow: "0 8px 32px rgba(115,0,66,.12)",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        transition: "all .35s cubic-bezier(.34,1.56,.64,1)",
+        transform: toast.visible
+          ? "translateY(0) scale(1)"
+          : "translateY(20px) scale(.94)",
+        opacity: toast.visible ? 1 : 0,
+        pointerEvents: toast.visible ? "auto" : "none",
+      }}
+    >
       {s.icon} {toast.message}
     </div>
   );
 };
 
-const StatCards = ({stats,loading}) => {
-  const byStatus = stats?.byStatus||{};
-  const total   = Object.values(byStatus).reduce((a,b)=>a+b,0);
-  const open    = (byStatus.open||0)+(byStatus.acknowledged||0)+(byStatus.under_review||0)+(byStatus.reopened||0);
-  const overdue = stats?.overdue||0;
-  const posh    = stats?.byType?.posh||0;
-  const critical= stats?.criticalOrPosh||0;
-  const resolved= byStatus.resolved||0;
+const StatCards = ({ stats, loading }) => {
+  const byStatus = stats?.byStatus || {};
+  const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
+  const open =
+    (byStatus.open || 0) +
+    (byStatus.acknowledged || 0) +
+    (byStatus.under_review || 0) +
+    (byStatus.reopened || 0);
+  const overdue = stats?.overdue || 0;
+  const posh = stats?.byType?.posh || 0;
+  const critical = stats?.criticalOrPosh || 0;
+  const resolved = byStatus.resolved || 0;
 
   const cards = [
-    {label:"Total",    val:total,    sub:"All tickets",     accent:"var(--magenta)", icon:"🎫", delay:0   },
-    {label:"Active",   val:open,     sub:"Need attention",  accent:"#1d4ed8",        icon:"⚡",  delay:.05 },
-    {label:"Overdue",  val:overdue,  sub:"SLA breached",    accent:"#dc2626",        icon:"⚠",  delay:.1,  pulse:overdue>0  },
-    {label:"POSH",     val:posh,     sub:"Priority review", accent:"#dc2626",        icon:"🔴", delay:.15, pulse:posh>0     },
-    {label:"Critical", val:critical, sub:"Urgent",          accent:"#c2410c",        icon:"🔥", delay:.2,  pulse:critical>0 },
-    {label:"Resolved", val:resolved, sub:"Completed",       accent:"#15803d",        icon:"✓",  delay:.25 },
+    {
+      label: "Total",
+      val: total,
+      sub: "All tickets",
+      accent: "var(--magenta)",
+      icon: "🎫",
+      delay: 0,
+    },
+    {
+      label: "Active",
+      val: open,
+      sub: "Need attention",
+      accent: "#1d4ed8",
+      icon: "⚡",
+      delay: 0.05,
+    },
+    {
+      label: "Overdue",
+      val: overdue,
+      sub: "SLA breached",
+      accent: "#dc2626",
+      icon: "⚠",
+      delay: 0.1,
+      pulse: overdue > 0,
+    },
+    {
+      label: "POSH",
+      val: posh,
+      sub: "Priority review",
+      accent: "#dc2626",
+      icon: "🔴",
+      delay: 0.15,
+      pulse: posh > 0,
+    },
+    {
+      label: "Critical",
+      val: critical,
+      sub: "Urgent",
+      accent: "#c2410c",
+      icon: "🔥",
+      delay: 0.2,
+      pulse: critical > 0,
+    },
+    {
+      label: "Resolved",
+      val: resolved,
+      sub: "Completed",
+      accent: "#15803d",
+      icon: "✓",
+      delay: 0.25,
+    },
   ];
 
   return (
-    <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:24}}>
-      {cards.map((c)=>(
-        <div key={c.label} className="tk-stat" style={{animationDelay:`${c.delay}s`,borderTop:`2px solid ${c.accent}30`}}>
-          {c.pulse&&c.val>0&&<div style={{position:"absolute",top:12,right:12,width:6,height:6,borderRadius:"50%",background:c.accent,animation:"pulse 1.4s ease infinite"}}/>}
-          <div style={{fontSize:11,marginBottom:6}}>{c.icon}</div>
-          {loading
-            ?<div className="shimmer" style={{height:30,width:50,marginBottom:6}}/>
-            :<div style={{fontSize:28,fontWeight:800,color:c.accent,fontFamily:"'Cormorant Garamond',serif",lineHeight:1}}>{c.val}</div>
-          }
-          <div style={{fontSize:11,color:"var(--text)",fontWeight:700,marginTop:4}}>{c.label}</div>
-          <div style={{fontSize:10,color:"var(--muted)",marginTop:1}}>{c.sub}</div>
+    <div
+      style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 24 }}
+    >
+      {cards.map((c) => (
+        <div
+          key={c.label}
+          className="tk-stat"
+          style={{
+            animationDelay: `${c.delay}s`,
+            borderTop: `2px solid ${c.accent}30`,
+          }}
+        >
+          {c.pulse && c.val > 0 && (
+            <div
+              style={{
+                position: "absolute",
+                top: 12,
+                right: 12,
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                background: c.accent,
+                animation: "pulse 1.4s ease infinite",
+              }}
+            />
+          )}
+          <div style={{ fontSize: 11, marginBottom: 6 }}>{c.icon}</div>
+          {loading ? (
+            <div
+              className="shimmer"
+              style={{ height: 30, width: 50, marginBottom: 6 }}
+            />
+          ) : (
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 800,
+                color: c.accent,
+                fontFamily: "'Cormorant Garamond',serif",
+                lineHeight: 1,
+              }}
+            >
+              {c.val}
+            </div>
+          )}
+          <div
+            style={{
+              fontSize: 11,
+              color: "var(--text)",
+              fontWeight: 700,
+              marginTop: 4,
+            }}
+          >
+            {c.label}
+          </div>
+          <div style={{ fontSize: 10, color: "var(--muted)", marginTop: 1 }}>
+            {c.sub}
+          </div>
         </div>
       ))}
     </div>
   );
 };
 
-const FilterBar = ({filters,setFilters}) => {
-  const hasActive = filters.search||filters.type||filters.status||filters.severity||filters.isOverdue;
+const FilterBar = ({ filters, setFilters }) => {
+  const hasActive =
+    filters.search ||
+    filters.type ||
+    filters.status ||
+    filters.severity ||
+    filters.isOverdue;
   return (
-    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14,alignItems:"center"}}>
-      <div style={{position:"relative",flex:"1 1 200px",minWidth:180}}>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none",opacity:.4}}>
-          <circle cx="11" cy="11" r="8" stroke="var(--muted)" strokeWidth="2"/>
-          <path d="M21 21l-4.35-4.35" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round"/>
+    <div
+      style={{
+        display: "flex",
+        gap: 8,
+        flexWrap: "wrap",
+        marginBottom: 14,
+        alignItems: "center",
+      }}
+    >
+      <div style={{ position: "relative", flex: "1 1 200px", minWidth: 180 }}>
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          style={{
+            position: "absolute",
+            left: 12,
+            top: "50%",
+            transform: "translateY(-50%)",
+            pointerEvents: "none",
+            opacity: 0.4,
+          }}
+        >
+          <circle cx="11" cy="11" r="8" stroke="var(--muted)" strokeWidth="2" />
+          <path
+            d="M21 21l-4.35-4.35"
+            stroke="var(--muted)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
         </svg>
-        <input className="tk-input" style={{paddingLeft:34}} placeholder="Search ticket #, title…" value={filters.search||""} onChange={e=>setFilters(p=>({...p,search:e.target.value,page:1}))}/>
+        <input
+          className="tk-input"
+          style={{ paddingLeft: 34 }}
+          placeholder="Search ticket #, title…"
+          value={filters.search || ""}
+          onChange={(e) =>
+            setFilters((p) => ({ ...p, search: e.target.value, page: 1 }))
+          }
+        />
       </div>
-      <select className="tk-input" style={{flex:"0 1 130px",width:"auto"}} value={filters.type||""} onChange={e=>setFilters(p=>({...p,type:e.target.value,page:1}))}>
+      <select
+        className="tk-input"
+        style={{ flex: "0 1 130px", width: "auto" }}
+        value={filters.type || ""}
+        onChange={(e) =>
+          setFilters((p) => ({ ...p, type: e.target.value, page: 1 }))
+        }
+      >
         <option value="">All Types</option>
-        {Object.entries(TYPE_META).map(([k,m])=><option key={k} value={k}>{m.icon} {m.label}</option>)}
+        {Object.entries(TYPE_META).map(([k, m]) => (
+          <option key={k} value={k}>
+            {m.icon} {m.label}
+          </option>
+        ))}
       </select>
-      <select className="tk-input" style={{flex:"0 1 145px",width:"auto"}} value={filters.status||""} onChange={e=>setFilters(p=>({...p,status:e.target.value,page:1}))}>
+      <select
+        className="tk-input"
+        style={{ flex: "0 1 145px", width: "auto" }}
+        value={filters.status || ""}
+        onChange={(e) =>
+          setFilters((p) => ({ ...p, status: e.target.value, page: 1 }))
+        }
+      >
         <option value="">All Statuses</option>
-        {STATUS_FLOW.map(s=><option key={s} value={s}>{s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}
+        {STATUS_FLOW.map((s) => (
+          <option key={s} value={s}>
+            {s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+          </option>
+        ))}
       </select>
-      <select className="tk-input" style={{flex:"0 1 125px",width:"auto"}} value={filters.severity||""} onChange={e=>setFilters(p=>({...p,severity:e.target.value,page:1}))}>
+      <select
+        className="tk-input"
+        style={{ flex: "0 1 125px", width: "auto" }}
+        value={filters.severity || ""}
+        onChange={(e) =>
+          setFilters((p) => ({ ...p, severity: e.target.value, page: 1 }))
+        }
+      >
         <option value="">All Severity</option>
-        {["low","medium","high","critical"].map(s=><option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
+        {["low", "medium", "high", "critical"].map((s) => (
+          <option key={s} value={s}>
+            {s.charAt(0).toUpperCase() + s.slice(1)}
+          </option>
+        ))}
       </select>
-      <button className={`tk-btn ${filters.isOverdue?"tk-btn-danger":"tk-btn-ghost"}`} onClick={()=>setFilters(p=>({...p,isOverdue:p.isOverdue?"":true,page:1}))}>
+      <button
+        className={`tk-btn ${filters.isOverdue ? "tk-btn-danger" : "tk-btn-ghost"}`}
+        onClick={() =>
+          setFilters((p) => ({
+            ...p,
+            isOverdue: p.isOverdue ? "" : true,
+            page: 1,
+          }))
+        }
+      >
         ⚠ Overdue
       </button>
-      {hasActive&&(
-        <button className="tk-btn tk-btn-ghost" onClick={()=>setFilters({page:1,limit:20})}>✕ Clear</button>
+      {hasActive && (
+        <button
+          className="tk-btn tk-btn-ghost"
+          onClick={() => setFilters({ page: 1, limit: 20 })}
+        >
+          ✕ Clear
+        </button>
       )}
     </div>
   );
 };
 
-const TicketCard = ({ticket,selectedId,onClick,idx}) => {
-  const isSelected = selectedId===ticket._id;
-  const overdue = ticket.isOverdue&&!["resolved","closed","rejected"].includes(ticket.status);
-  const isPosh  = ticket.type==="posh";
+const TicketCard = ({ ticket, selectedId, onClick, idx }) => {
+  const isSelected = selectedId === ticket._id;
+  const overdue =
+    ticket.isOverdue &&
+    !["resolved", "closed", "rejected"].includes(ticket.status);
+  const isPosh = ticket.type === "posh";
 
-  const slaProgress = ticket.slaDeadline&&ticket.createdAt
-    ? Math.min(100,Math.max(0,((Date.now()-new Date(ticket.createdAt))/(new Date(ticket.slaDeadline)-new Date(ticket.createdAt)))*100))
-    : null;
-  const slaColor = slaProgress>=90?"#ef4444":slaProgress>=60?"#f59e0b":"#22c55e";
+  const slaProgress =
+    ticket.slaDeadline && ticket.createdAt
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((Date.now() - new Date(ticket.createdAt)) /
+              (new Date(ticket.slaDeadline) - new Date(ticket.createdAt))) *
+              100,
+          ),
+        )
+      : null;
+  const slaColor =
+    slaProgress >= 90 ? "#ef4444" : slaProgress >= 60 ? "#f59e0b" : "#22c55e";
 
   return (
-    <div className={`tk-card${isSelected?" selected":""}`} style={{animationDelay:`${idx*.04}s`}} onClick={()=>onClick(ticket._id)}>
-      {(overdue||isPosh||ticket.isEscalated)&&(
-        <div style={{position:"absolute",top:10,right:10,display:"flex",gap:4,flexWrap:"wrap",justifyContent:"flex-end"}}>
-          {overdue&&<span className="tk-chip" style={{background:"rgba(220,38,38,.1)",color:"#dc2626",border:"1px solid rgba(220,38,38,.2)",animation:"pulse 1.5s infinite",fontSize:9}}>OVERDUE</span>}
-          {isPosh&&<span className="tk-chip" style={{background:"rgba(220,38,38,.1)",color:"#dc2626",border:"1px solid rgba(220,38,38,.2)",fontSize:9}}>🔴 POSH</span>}
-          {ticket.isEscalated&&<span className="tk-chip" style={{background:"rgba(245,158,11,.1)",color:"#b45309",border:"1px solid rgba(245,158,11,.25)",fontSize:9}}>🔺 ESCALATED</span>}
+    <div
+      className={`tk-card${isSelected ? " selected" : ""}`}
+      style={{ animationDelay: `${idx * 0.04}s` }}
+      onClick={() => onClick(ticket._id)}
+    >
+      {(overdue || isPosh || ticket.isEscalated) && (
+        <div
+          style={{
+            position: "absolute",
+            top: 10,
+            right: 10,
+            display: "flex",
+            gap: 4,
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+          }}
+        >
+          {overdue && (
+            <span
+              className="tk-chip"
+              style={{
+                background: "rgba(220,38,38,.1)",
+                color: "#dc2626",
+                border: "1px solid rgba(220,38,38,.2)",
+                animation: "pulse 1.5s infinite",
+                fontSize: 9,
+              }}
+            >
+              OVERDUE
+            </span>
+          )}
+          {isPosh && (
+            <span
+              className="tk-chip"
+              style={{
+                background: "rgba(220,38,38,.1)",
+                color: "#dc2626",
+                border: "1px solid rgba(220,38,38,.2)",
+                fontSize: 9,
+              }}
+            >
+              🔴 POSH
+            </span>
+          )}
+          {ticket.isEscalated && (
+            <span
+              className="tk-chip"
+              style={{
+                background: "rgba(245,158,11,.1)",
+                color: "#b45309",
+                border: "1px solid rgba(245,158,11,.25)",
+                fontSize: 9,
+              }}
+            >
+              🔺 ESCALATED
+            </span>
+          )}
         </div>
       )}
-      <div style={{paddingRight:overdue||isPosh||ticket.isEscalated?110:0}}>
-        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:8}}>
-          <span style={{fontSize:10,fontWeight:700,color:"var(--magenta)",letterSpacing:".5px",fontFamily:"'Syne',sans-serif"}}>{ticket.ticketNumber}</span>
-          <TypeChip type={ticket.type}/>
-          <StatusChip status={ticket.status}/>
-          <SevChip sev={ticket.severity}/>
+      <div
+        style={{
+          paddingRight: overdue || isPosh || ticket.isEscalated ? 110 : 0,
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            flexWrap: "wrap",
+            marginBottom: 8,
+          }}
+        >
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              color: "var(--magenta)",
+              letterSpacing: ".5px",
+              fontFamily: "'Syne',sans-serif",
+            }}
+          >
+            {ticket.ticketNumber}
+          </span>
+          <TypeChip type={ticket.type} />
+          <StatusChip status={ticket.status} />
+          <SevChip sev={ticket.severity} />
         </div>
-        <div style={{fontSize:13,fontWeight:600,color:"var(--text)",fontFamily:"'Syne',sans-serif",marginBottom:8,lineHeight:1.4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
-          {ticket.isAnonymous&&<span className="tk-chip" style={{background:"rgba(115,0,66,.07)",color:"var(--muted)",marginRight:6,fontSize:9}}>Anonymous</span>}
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 600,
+            color: "var(--text)",
+            fontFamily: "'Syne',sans-serif",
+            marginBottom: 8,
+            lineHeight: 1.4,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {ticket.isAnonymous && (
+            <span
+              className="tk-chip"
+              style={{
+                background: "rgba(115,0,66,.07)",
+                color: "var(--muted)",
+                marginRight: 6,
+                fontSize: 9,
+              }}
+            >
+              Anonymous
+            </span>
+          )}
           {ticket.title}
         </div>
-        <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-          {ticket.submittedBy&&(
-            <div style={{display:"flex",alignItems:"center",gap:5}}>
-              <Avatar f={ticket.submittedBy?.f_name} l={ticket.submittedBy?.l_name} size={20}/>
-              <span style={{fontSize:11,color:"var(--muted)"}}>{ticket.submittedBy?.f_name} {ticket.submittedBy?.l_name}</span>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap",
+          }}
+        >
+          {ticket.submittedBy && (
+            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <Avatar
+                f={ticket.submittedBy?.f_name}
+                l={ticket.submittedBy?.l_name}
+                size={20}
+              />
+              <span style={{ fontSize: 11, color: "var(--muted)" }}>
+                {ticket.submittedBy?.f_name} {ticket.submittedBy?.l_name}
+              </span>
             </div>
           )}
-          {ticket.category&&<span style={{fontSize:11,color:"var(--muted)"}}>{CAT_LABELS[ticket.category]||ticket.category}</span>}
-          <span style={{fontSize:10,color:"var(--muted)",marginLeft:"auto"}}>{timeAgo(ticket.createdAt)}</span>
+          {ticket.category && (
+            <span style={{ fontSize: 11, color: "var(--muted)" }}>
+              {CAT_LABELS[ticket.category] || ticket.category}
+            </span>
+          )}
+          <span
+            style={{ fontSize: 10, color: "var(--muted)", marginLeft: "auto" }}
+          >
+            {timeAgo(ticket.createdAt)}
+          </span>
         </div>
-        {slaProgress!==null&&!["resolved","closed","rejected"].includes(ticket.status)&&(
-          <div className="sla-bar"><div className="sla-fill" style={{width:`${slaProgress}%`,background:slaColor}}/></div>
-        )}
+        {slaProgress !== null &&
+          !["resolved", "closed", "rejected"].includes(ticket.status) && (
+            <div className="sla-bar">
+              <div
+                className="sla-fill"
+                style={{ width: `${slaProgress}%`, background: slaColor }}
+              />
+            </div>
+          )}
       </div>
     </div>
   );
 };
 
-const DetailDrawer = ({ticketId,onClose,showToast,sidebarWidth=0}) => {
-  const {data,isLoading} = useGetTicketById(ticketId);
-  const updateMut        = useUpdateTicketStatus();
-  const escalateMut      = useEscalateTicket();
-  const deleteMut        = useDeleteTicket();
+const DetailDrawer = ({ ticketId, onClose, showToast, sidebarWidth = 0 }) => {
+  const { data, isLoading } = useGetTicketById(ticketId);
+  const updateMut = useUpdateTicketStatus();
+  const escalateMut = useEscalateTicket();
+  const deleteMut = useDeleteTicket();
 
-  const [tab,        setTab]        = useState("overview");
-  const [newStatus,  setNewStatus]  = useState("");
-  const [pubNote,    setPubNote]    = useState("");
-  const [intNote,    setIntNote]    = useState("");
+  const [tab, setTab] = useState("overview");
+  const [newStatus, setNewStatus] = useState("");
+  const [pubNote, setPubNote] = useState("");
+  const [intNote, setIntNote] = useState("");
   const [resolution, setResolution] = useState("");
-  const [rejReason,  setRejReason]  = useState("");
-  const [priority,   setPriority]   = useState("");
-  const [busy,       setBusy]       = useState(false);
+  const [rejReason, setRejReason] = useState("");
+  const [priority, setPriority] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const ticket = data?.ticket;
-  const TABS = [{key:"overview",label:"Overview"},{key:"timeline",label:"Timeline"},{key:"notes",label:"Notes"},{key:"actions",label:"Actions"}];
+  const TABS = [
+    { key: "overview", label: "Overview" },
+    { key: "timeline", label: "Timeline" },
+    { key: "notes", label: "Notes" },
+    { key: "actions", label: "Actions" },
+  ];
 
   const handleUpdate = async () => {
-    if (!newStatus&&!pubNote&&!intNote&&!priority) return;
+    if (!newStatus && !pubNote && !intNote && !priority) return;
     setBusy(true);
     try {
       await updateMut.mutateAsync({
-        id:ticketId,
-        data:{
-          ...(newStatus  &&{status:newStatus}),
-          ...(pubNote    &&{note:pubNote}),
-          ...(intNote    &&{internalNote:intNote}),
-          ...(resolution &&{resolutionSummary:resolution}),
-          ...(rejReason  &&{rejectionReason:rejReason}),
-          ...(priority   &&{priority}),
+        id: ticketId,
+        data: {
+          ...(newStatus && { status: newStatus }),
+          ...(pubNote && { note: pubNote }),
+          ...(intNote && { internalNote: intNote }),
+          ...(resolution && { resolutionSummary: resolution }),
+          ...(rejReason && { rejectionReason: rejReason }),
+          ...(priority && { priority }),
         },
       });
-      showToast("Ticket updated successfully","success");
-      setNewStatus(""); setPubNote(""); setIntNote(""); setResolution(""); setRejReason(""); setPriority("");
-    } catch(e) {
-      showToast(e?.response?.data?.message||"Update failed","error");
-    } finally { setBusy(false); }
+      showToast("Ticket updated successfully", "success");
+      setNewStatus("");
+      setPubNote("");
+      setIntNote("");
+      setResolution("");
+      setRejReason("");
+      setPriority("");
+    } catch (e) {
+      showToast(e?.response?.data?.message || "Update failed", "error");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleEscalate = async () => {
     setBusy(true);
-    try { await escalateMut.mutateAsync({id:ticketId,data:{reason:"Manually escalated by Super Admin."}}); showToast("Ticket escalated","info"); }
-    catch { showToast("Escalation failed","error"); }
-    finally { setBusy(false); }
+    try {
+      await escalateMut.mutateAsync({
+        id: ticketId,
+        data: { reason: "Manually escalated by Super Admin." },
+      });
+      showToast("Ticket escalated", "info");
+    } catch {
+      showToast("Escalation failed", "error");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Archive this ticket? It will be hidden from the dashboard.")) return;
+    if (
+      !window.confirm(
+        "Archive this ticket? It will be hidden from the dashboard.",
+      )
+    )
+      return;
     setBusy(true);
-    try { await deleteMut.mutateAsync(ticketId); showToast("Ticket archived","info"); onClose(); }
-    catch { showToast("Archive failed","error"); }
-    finally { setBusy(false); }
+    try {
+      await deleteMut.mutateAsync(ticketId);
+      showToast("Ticket archived", "info");
+      onClose();
+    } catch {
+      showToast("Archive failed", "error");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const drawerW = `min(680px,calc(100vw - ${sidebarWidth}px))`;
 
-  const InfoRow = ({label,val}) => (
-    <div style={{background:"var(--panel)",borderRadius:10,padding:"10px 14px",border:"1px solid var(--border)"}}>
-      <div className="tk-label" style={{marginBottom:3}}>{label}</div>
-      <div style={{fontSize:12,color:"var(--text)",fontWeight:500}}>{val||"—"}</div>
+  const InfoRow = ({ label, val }) => (
+    <div
+      style={{
+        background: "var(--panel)",
+        borderRadius: 10,
+        padding: "10px 14px",
+        border: "1px solid var(--border)",
+      }}
+    >
+      <div className="tk-label" style={{ marginBottom: 3 }}>
+        {label}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--text)", fontWeight: 500 }}>
+        {val || "—"}
+      </div>
     </div>
   );
 
-  const canSave = !busy&&(!!newStatus||!!pubNote||!!intNote||!!priority);
+  const canSave =
+    !busy && (!!newStatus || !!pubNote || !!intNote || !!priority);
 
   return (
     <>
-      <div className="tk-drawer-overlay" style={{left:sidebarWidth}} onClick={onClose}/>
-      <div className="tk-drawer" style={{width:drawerW}}>
-
-        <div style={{padding:"20px 24px",borderBottom:"1px solid var(--border)",flexShrink:0,background:"var(--surface)"}}>
-          {isLoading||!ticket
-            ?<><div className="shimmer" style={{height:11,width:130,marginBottom:10}}/><div className="shimmer" style={{height:17,width:220}}/></>
-            :<>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
-                <div style={{flex:1,minWidth:0}}>
-                  <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:6}}>
-                    <span style={{fontSize:11,fontWeight:700,color:"var(--magenta)",letterSpacing:".5px"}}>{ticket.ticketNumber}</span>
-                    <TypeChip type={ticket.type}/>
-                    <StatusChip status={ticket.status}/>
-                    {ticket.isEscalated&&<span className="tk-chip" style={{background:"rgba(245,158,11,.1)",color:"#b45309",border:"1px solid rgba(245,158,11,.2)"}}>🔺 Escalated</span>}
-                    {ticket.isOverdue&&<span className="tk-chip" style={{background:"rgba(220,38,38,.1)",color:"#dc2626",border:"1px solid rgba(220,38,38,.2)",animation:"pulse 1.5s infinite"}}>⚠ Overdue</span>}
+      <div
+        className="tk-drawer-overlay"
+        style={{ left: sidebarWidth }}
+        onClick={onClose}
+      />
+      <div className="tk-drawer" style={{ width: drawerW }}>
+        <div
+          style={{
+            padding: "20px 24px",
+            borderBottom: "1px solid var(--border)",
+            flexShrink: 0,
+            background: "var(--surface)",
+          }}
+        >
+          {isLoading || !ticket ? (
+            <>
+              <div
+                className="shimmer"
+                style={{ height: 11, width: 130, marginBottom: 10 }}
+              />
+              <div className="shimmer" style={{ height: 17, width: 220 }} />
+            </>
+          ) : (
+            <>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 10,
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      flexWrap: "wrap",
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: "var(--magenta)",
+                        letterSpacing: ".5px",
+                      }}
+                    >
+                      {ticket.ticketNumber}
+                    </span>
+                    <TypeChip type={ticket.type} />
+                    <StatusChip status={ticket.status} />
+                    {ticket.isEscalated && (
+                      <span
+                        className="tk-chip"
+                        style={{
+                          background: "rgba(245,158,11,.1)",
+                          color: "#b45309",
+                          border: "1px solid rgba(245,158,11,.2)",
+                        }}
+                      >
+                        🔺 Escalated
+                      </span>
+                    )}
+                    {ticket.isOverdue && (
+                      <span
+                        className="tk-chip"
+                        style={{
+                          background: "rgba(220,38,38,.1)",
+                          color: "#dc2626",
+                          border: "1px solid rgba(220,38,38,.2)",
+                          animation: "pulse 1.5s infinite",
+                        }}
+                      >
+                        ⚠ Overdue
+                      </span>
+                    )}
                   </div>
-                  <div style={{fontSize:16,fontWeight:700,color:"var(--text)",fontFamily:"'Cormorant Garamond',serif",lineHeight:1.35,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{ticket.title}</div>
+                  <div
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: "var(--text)",
+                      fontFamily: "'Cormorant Garamond',serif",
+                      lineHeight: 1.35,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {ticket.title}
+                  </div>
                 </div>
-                <button onClick={onClose} style={{background:"var(--panel)",border:"1px solid var(--border)",borderRadius:8,width:30,height:30,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,color:"var(--muted)",fontSize:12}}>✕</button>
+                <button
+                  onClick={onClose}
+                  style={{
+                    background: "var(--panel)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    width: 30,
+                    height: 30,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    color: "var(--muted)",
+                    fontSize: 12,
+                  }}
+                >
+                  ✕
+                </button>
               </div>
             </>
-          }
-          <div style={{display:"flex",gap:3,marginTop:14,background:"var(--bg)",padding:3,borderRadius:10,width:"fit-content",border:"1px solid var(--border)"}}>
-            {TABS.map(t=><button key={t.key} className={`tk-tab${tab===t.key?" active":""}`} onClick={()=>setTab(t.key)}>{t.label}</button>)}
+          )}
+          <div
+            style={{
+              display: "flex",
+              gap: 3,
+              marginTop: 14,
+              background: "var(--bg)",
+              padding: 3,
+              borderRadius: 10,
+              width: "fit-content",
+              border: "1px solid var(--border)",
+            }}
+          >
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                className={`tk-tab${tab === t.key ? " active" : ""}`}
+                onClick={() => setTab(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div style={{flex:1,overflowY:"auto",padding:"20px 24px"}}>
-          {isLoading||!ticket ? <Spinner size={28}/> : <>
-
-            {tab==="overview"&&(
-              <div style={{display:"flex",flexDirection:"column",gap:14}}>
-                <div style={{background:"var(--panel)",borderRadius:14,padding:16,border:"1px solid var(--border)"}}>
-                  <div className="tk-label">Submitted By</div>
-                  {ticket.isAnonymous
-                    ?<div style={{display:"flex",alignItems:"center",gap:10}}>
-                      <div style={{width:40,height:40,borderRadius:12,background:"var(--bg2)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18,border:"1px solid var(--border)"}}>🎭</div>
-                      <div>
-                        <div style={{fontSize:13,fontWeight:600,color:"var(--text)"}}>Anonymous Submission</div>
-                        <div style={{fontSize:11,color:"var(--muted)",marginTop:2}}>Identity protected by policy</div>
-                      </div>
-                    </div>
-                    :<div style={{display:"flex",alignItems:"center",gap:10}}>
-                      <Avatar f={ticket.submittedBy?.f_name} l={ticket.submittedBy?.l_name} size={42}/>
-                      <div>
-                        <div style={{fontSize:13,fontWeight:600,color:"var(--text)"}}>{ticket.submittedBy?.f_name} {ticket.submittedBy?.l_name}</div>
-                        <div style={{fontSize:11,color:"var(--muted)",marginTop:2}}>{ticket.submittedBy?.work_email}{ticket.submitterRole&&<> · <span style={{textTransform:"capitalize"}}>{ticket.submitterRole}</span></>}</div>
-                      </div>
-                    </div>
-                  }
-                </div>
-
-                {ticket.against&&(
-                  <div style={{background:"rgba(220,38,38,.05)",borderRadius:14,padding:16,border:"1px solid rgba(220,38,38,.15)"}}>
-                    <div className="tk-label" style={{color:"#dc2626"}}>⚠ Complaint Against</div>
-                    <div style={{display:"flex",alignItems:"center",gap:10}}>
-                      <div style={{width:38,height:38,borderRadius:11,background:"rgba(220,38,38,.1)",color:"#dc2626",fontSize:13,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                        {initials(ticket.against?.f_name,ticket.against?.l_name)}
-                      </div>
-                      <div>
-                        <div style={{fontSize:13,fontWeight:600,color:"var(--text)"}}>{ticket.against?.f_name} {ticket.against?.l_name}</div>
-                        <div style={{fontSize:11,color:"var(--muted)",marginTop:2}}>{ticket.against?.work_email}</div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <div className="tk-label">Description</div>
-                  <div style={{fontSize:13,color:"var(--text2)",lineHeight:1.75,background:"var(--panel)",borderRadius:12,padding:14,borderLeft:"3px solid var(--burgundy)",border:"1px solid var(--border)"}}>{ticket.description}</div>
-                </div>
-
-                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-                  <InfoRow label="Category"        val={CAT_LABELS[ticket.category]||ticket.category}/>
-                  <InfoRow label="Severity"        val={<SevChip sev={ticket.severity}/>}/>
-                  <InfoRow label="Created"         val={fmtFull(ticket.createdAt)}/>
-                  <InfoRow label="SLA Deadline"    val={fmt(ticket.slaDeadline)}/>
-                  <InfoRow label="Incident Date"   val={ticket.incidentDate?fmt(ticket.incidentDate):"Not specified"}/>
-                  <InfoRow label="Location"        val={ticket.incidentLocation||"Not specified"}/>
-                  <InfoRow label="Confidentiality" val={(ticket.confidentialityLevel||"").replace(/_/g," ")}/>
-                  <InfoRow label="Resolved At"     val={ticket.resolvedAt?fmt(ticket.resolvedAt):"Pending"}/>
-                </div>
-
-                {ticket.witnessNames?.length>0&&(
-                  <div style={{background:"rgba(245,158,11,.06)",borderRadius:12,padding:14,border:"1px solid rgba(245,158,11,.18)"}}>
-                    <div className="tk-label" style={{color:"#b45309"}}>Witnesses</div>
-                    <div style={{display:"flex",flexDirection:"column",gap:4}}>
-                      {ticket.witnessNames.map((w,i)=><span key={i} style={{fontSize:12,color:"#92400e"}}>{w}</span>)}
-                    </div>
-                  </div>
-                )}
-
-                {ticket.resolutionSummary&&(
-                  <div style={{background:"rgba(22,163,74,.06)",borderRadius:12,padding:14,border:"1px solid rgba(22,163,74,.18)"}}>
-                    <div className="tk-label" style={{color:"#15803d"}}>Resolution Summary</div>
-                    <div style={{fontSize:13,color:"#166534",lineHeight:1.65}}>{ticket.resolutionSummary}</div>
-                  </div>
-                )}
-                {ticket.rejectionReason&&(
-                  <div style={{background:"rgba(220,38,38,.05)",borderRadius:12,padding:14,border:"1px solid rgba(220,38,38,.15)"}}>
-                    <div className="tk-label" style={{color:"#dc2626"}}>Rejection Reason</div>
-                    <div style={{fontSize:13,color:"#991b1b",lineHeight:1.65}}>{ticket.rejectionReason}</div>
-                  </div>
-                )}
-                {ticket.submitterRating&&(
-                  <div style={{background:"rgba(245,158,11,.06)",borderRadius:12,padding:14,border:"1px solid rgba(245,158,11,.18)"}}>
-                    <div className="tk-label" style={{color:"#b45309"}}>Submitter Rating</div>
-                    <div style={{display:"flex",alignItems:"center",gap:8}}>
-                      <span style={{fontSize:18,letterSpacing:2,color:"#d97706"}}>{"★".repeat(ticket.submitterRating)}{"☆".repeat(5-ticket.submitterRating)}</span>
-                      {ticket.submitterFeedback&&<span style={{fontSize:12,color:"#92400e"}}>{ticket.submitterFeedback}</span>}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {tab==="timeline"&&(
-              <div>
-                {(!ticket.timeline||ticket.timeline.length===0)
-                  ?<Empty msg="No timeline entries yet"/>
-                  :[...ticket.timeline].reverse().map((e,i,arr)=>{
-                    const COLOR_MAP={ticket_created:"var(--magenta)",status_changed:"#1d4ed8",note_added:"#15803d",internal_note_added:"#7c3aed",priority_changed:"#c2410c",escalated:"#dc2626",acknowledgement_sent:"#1d4ed8",rating_submitted:"#b45309"};
-                    const dot=COLOR_MAP[e.action]||"var(--magenta)";
-                    const isLast=i===arr.length-1;
-                    return (
-                      <div key={e._id||i} style={{display:"flex",gap:12,marginBottom:isLast?0:4}}>
-                        <div style={{display:"flex",flexDirection:"column",alignItems:"center",width:8,flexShrink:0}}>
-                          <div className="tl-dot" style={{background:dot}}/>
-                          {!isLast&&<div className="tl-line"/>}
+        <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px" }}>
+          {isLoading || !ticket ? (
+            <Spinner size={28} />
+          ) : (
+            <>
+              {tab === "overview" && (
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 14 }}
+                >
+                  <div
+                    style={{
+                      background: "var(--panel)",
+                      borderRadius: 14,
+                      padding: 16,
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <div className="tk-label">Submitted By</div>
+                    {ticket.isAnonymous ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 12,
+                            background: "var(--bg2)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            fontSize: 18,
+                            border: "1px solid var(--border)",
+                          }}
+                        >
+                          🎭
                         </div>
-                        <div style={{flex:1,paddingBottom:isLast?0:16}}>
-                          <div style={{fontSize:11,fontWeight:700,color:dot,textTransform:"capitalize",letterSpacing:".3px"}}>{e.action.replace(/_/g," ")}</div>
-                          {e.fromStatus&&e.toStatus&&(
-                            <div style={{display:"flex",alignItems:"center",gap:4,marginTop:4,flexWrap:"wrap"}}>
-                              <StatusChip status={e.fromStatus}/>
-                              <span style={{color:"var(--muted)",fontSize:10}}>→</span>
-                              <StatusChip status={e.toStatus}/>
-                            </div>
-                          )}
-                          {(e.note||e.internalNote)&&(
-                            <div style={{background:e.internalNote?"rgba(124,58,237,.06)":"var(--panel)",borderRadius:8,padding:"8px 12px",marginTop:6,fontSize:12,color:"var(--text2)",lineHeight:1.55,borderLeft:`2px solid ${e.internalNote?"#7c3aed":"var(--burgundy)"}`,border:`1px solid ${e.internalNote?"rgba(124,58,237,.15)":"var(--border)"}`}}>
-                              {e.internalNote&&<span style={{fontSize:9,fontWeight:700,color:"#7c3aed",display:"block",marginBottom:3}}>🔒 INTERNAL</span>}
-                              {e.note||e.internalNote}
-                            </div>
-                          )}
-                          <div style={{fontSize:10,color:"var(--muted)",marginTop:4}}>
-                            {fmtFull(e.timestamp)}{e.byName&&` · ${e.byName}`}
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: "var(--text)",
+                            }}
+                          >
+                            Anonymous Submission
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "var(--muted)",
+                              marginTop: 2,
+                            }}
+                          >
+                            Identity protected by policy
                           </div>
                         </div>
                       </div>
-                    );
-                  })
-                }
-              </div>
-            )}
-
-            {tab==="notes"&&(
-              <div style={{display:"flex",flexDirection:"column",gap:12}}>
-                <div style={{background:"rgba(124,58,237,.06)",borderRadius:10,padding:"10px 14px",border:"1px solid rgba(124,58,237,.15)",fontSize:12,color:"#7c3aed"}}>
-                  🔒 Internal notes are only visible to Super Admin
-                </div>
-                {(!ticket.internalNotes||ticket.internalNotes.length===0)&&<Empty msg="No internal notes yet"/>}
-                {[...(ticket.internalNotes||[])].reverse().map((n,i)=>(
-                  <div key={i} style={{background:"rgba(124,58,237,.05)",borderRadius:12,padding:14,border:"1px solid rgba(124,58,237,.15)"}}>
-                    <div style={{fontSize:12,color:"#5b21b6",lineHeight:1.65}}>{n.note}</div>
-                    <div style={{fontSize:10,color:"#7c3aed",marginTop:6,opacity:.6}}>{fmtFull(n.addedAt)} · {n.byName}</div>
-                  </div>
-                ))}
-                {ticket.superAdminNote&&(
-                  <div style={{background:"rgba(22,163,74,.05)",borderRadius:12,padding:14,border:"1px solid rgba(22,163,74,.18)"}}>
-                    <div className="tk-label" style={{color:"#15803d"}}>Last Public Reply to Submitter</div>
-                    <div style={{fontSize:12,color:"#166534",lineHeight:1.65}}>{ticket.superAdminNote}</div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {tab==="actions"&&(
-              <div style={{display:"flex",flexDirection:"column",gap:16}}>
-                <div>
-                  <div className="tk-label">Change Status</div>
-                  <select className="tk-input" value={newStatus} onChange={e=>setNewStatus(e.target.value)}>
-                    <option value="">— Keep current ({(ticket.status||"").replace(/_/g," ")}) —</option>
-                    {STATUS_FLOW.filter(s=>s!==ticket.status).map(s=><option key={s} value={s}>{s.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="tk-label">Change Priority</div>
-                  <select className="tk-input" value={priority} onChange={e=>setPriority(e.target.value)}>
-                    <option value="">— Keep current ({ticket.severity}) —</option>
-                    {["low","medium","high","critical"].filter(s=>s!==ticket.severity).map(s=><option key={s} value={s}>{s.charAt(0).toUpperCase()+s.slice(1)}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="tk-label">Public Reply to Submitter</div>
-                  <textarea className="tk-input" rows={3} value={pubNote} onChange={e=>setPubNote(e.target.value)} placeholder="Write a response visible to the submitter…" style={{resize:"vertical",lineHeight:1.65}}/>
-                </div>
-
-                <div>
-                  <div className="tk-label" style={{color:"#7c3aed"}}>🔒 Internal Note (Private)</div>
-                  <textarea className="tk-input" rows={3} value={intNote} onChange={e=>setIntNote(e.target.value)} placeholder="Evidence, investigation notes — not visible to submitter…" style={{resize:"vertical",lineHeight:1.65,borderColor:"rgba(124,58,237,.25)"}}/>
-                </div>
-
-                {newStatus==="resolved"&&(
-                  <div>
-                    <div className="tk-label" style={{color:"#15803d"}}>Resolution Summary</div>
-                    <textarea className="tk-input" rows={3} value={resolution} onChange={e=>setResolution(e.target.value)} placeholder="Describe how this was resolved…" style={{resize:"vertical",lineHeight:1.65,borderColor:"rgba(22,163,74,.3)"}}/>
-                  </div>
-                )}
-                {newStatus==="rejected"&&(
-                  <div>
-                    <div className="tk-label" style={{color:"#dc2626"}}>Rejection Reason</div>
-                    <textarea className="tk-input" rows={2} value={rejReason} onChange={e=>setRejReason(e.target.value)} placeholder="Explain the rejection…" style={{resize:"vertical",lineHeight:1.65,borderColor:"rgba(220,38,38,.25)"}}/>
-                  </div>
-                )}
-
-                <button className="tk-btn tk-btn-primary" disabled={!canSave} onClick={handleUpdate} style={{padding:"12px 24px",fontSize:13,justifyContent:"center",borderRadius:12}}>
-                  {busy
-                    ?<><div style={{width:13,height:13,border:"2px solid rgba(255,255,255,.3)",borderTop:"2px solid #fff",borderRadius:"50%",animation:"spin .6s linear infinite"}}/>Saving…</>
-                    :"Save Changes →"
-                  }
-                </button>
-
-                <div className="tk-divider"/>
-
-                <div>
-                  <div className="tk-label">Quick Actions</div>
-                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                    {!ticket.isEscalated&&(
-                      <button className="tk-btn tk-btn-warn" disabled={busy} onClick={handleEscalate}>🔺 Escalate Ticket</button>
-                    )}
-                    <button className="tk-btn tk-btn-danger" disabled={busy} onClick={handleDelete}>🗑 Archive Ticket</button>
-                  </div>
-                </div>
-
-                <div style={{background:"var(--panel)",borderRadius:14,padding:16,border:"1px solid var(--border)"}}>
-                  <div className="tk-label">SLA Metrics</div>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
-                    <div>
-                      <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>SLA Deadline</div>
-                      <div style={{fontSize:13,color:"var(--text)",fontWeight:600}}>{fmt(ticket.slaDeadline)}</div>
-                    </div>
-                    <div>
-                      <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>First Response</div>
-                      <div style={{fontSize:13,color:"var(--text)",fontWeight:600}}>{ticket.acknowledgedAt?`${ticket.firstResponseHours}h`:"Pending"}</div>
-                    </div>
-                    {ticket.resolvedAt&&(
-                      <div>
-                        <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>Resolution Time</div>
-                        <div style={{fontSize:13,color:"#15803d",fontWeight:600}}>{ticket.resolutionTimeHours}h</div>
+                    ) : (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <Avatar
+                          f={ticket.submittedBy?.f_name}
+                          l={ticket.submittedBy?.l_name}
+                          size={42}
+                        />
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: "var(--text)",
+                            }}
+                          >
+                            {ticket.submittedBy?.f_name}{" "}
+                            {ticket.submittedBy?.l_name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "var(--muted)",
+                              marginTop: 2,
+                            }}
+                          >
+                            {ticket.submittedBy?.work_email}
+                            {ticket.submitterRole && (
+                              <>
+                                {" "}
+                                ·{" "}
+                                <span style={{ textTransform: "capitalize" }}>
+                                  {ticket.submitterRole}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     )}
-                    <div>
-                      <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>Reopen Count</div>
-                      <div style={{fontSize:13,color:"var(--text)",fontWeight:600}}>{ticket.reopenCount||0}</div>
+                  </div>
+
+                  {ticket.against && (
+                    <div
+                      style={{
+                        background: "rgba(220,38,38,.05)",
+                        borderRadius: 14,
+                        padding: 16,
+                        border: "1px solid rgba(220,38,38,.15)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#dc2626" }}>
+                        ⚠ Complaint Against
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 11,
+                            background: "rgba(220,38,38,.1)",
+                            color: "#dc2626",
+                            fontSize: 13,
+                            fontWeight: 700,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {initials(
+                            ticket.against?.f_name,
+                            ticket.against?.l_name,
+                          )}
+                        </div>
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: "var(--text)",
+                            }}
+                          >
+                            {ticket.against?.f_name} {ticket.against?.l_name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 11,
+                              color: "var(--muted)",
+                              marginTop: 2,
+                            }}
+                          >
+                            {ticket.against?.work_email}
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>Escalation Count</div>
-                      <div style={{fontSize:13,color:"var(--text)",fontWeight:600}}>{ticket.escalationCount||0}</div>
+                  )}
+
+                  <div>
+                    <div className="tk-label">Description</div>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        color: "var(--text2)",
+                        lineHeight: 1.75,
+                        background: "var(--panel)",
+                        borderRadius: 12,
+                        padding: 14,
+                        borderLeft: "3px solid var(--burgundy)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      {ticket.description}
                     </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: 8,
+                    }}
+                  >
+                    <InfoRow
+                      label="Category"
+                      val={CAT_LABELS[ticket.category] || ticket.category}
+                    />
+                    <InfoRow
+                      label="Severity"
+                      val={<SevChip sev={ticket.severity} />}
+                    />
+                    <InfoRow label="Created" val={fmtFull(ticket.createdAt)} />
+                    <InfoRow
+                      label="SLA Deadline"
+                      val={fmt(ticket.slaDeadline)}
+                    />
+                    <InfoRow
+                      label="Incident Date"
+                      val={
+                        ticket.incidentDate
+                          ? fmt(ticket.incidentDate)
+                          : "Not specified"
+                      }
+                    />
+                    <InfoRow
+                      label="Location"
+                      val={ticket.incidentLocation || "Not specified"}
+                    />
+                    <InfoRow
+                      label="Confidentiality"
+                      val={(ticket.confidentialityLevel || "").replace(
+                        /_/g,
+                        " ",
+                      )}
+                    />
+                    <InfoRow
+                      label="Resolved At"
+                      val={
+                        ticket.resolvedAt ? fmt(ticket.resolvedAt) : "Pending"
+                      }
+                    />
+                  </div>
+
+                  {ticket.witnessNames?.length > 0 && (
+                    <div
+                      style={{
+                        background: "rgba(245,158,11,.06)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(245,158,11,.18)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#b45309" }}>
+                        Witnesses
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 4,
+                        }}
+                      >
+                        {ticket.witnessNames.map((w, i) => (
+                          <span
+                            key={i}
+                            style={{ fontSize: 12, color: "#92400e" }}
+                          >
+                            {w}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {ticket.resolutionSummary && (
+                    <div
+                      style={{
+                        background: "rgba(22,163,74,.06)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(22,163,74,.18)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#15803d" }}>
+                        Resolution Summary
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: "#166534",
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        {ticket.resolutionSummary}
+                      </div>
+                    </div>
+                  )}
+                  {ticket.rejectionReason && (
+                    <div
+                      style={{
+                        background: "rgba(220,38,38,.05)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(220,38,38,.15)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#dc2626" }}>
+                        Rejection Reason
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: "#991b1b",
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        {ticket.rejectionReason}
+                      </div>
+                    </div>
+                  )}
+                  {ticket.submitterRating && (
+                    <div
+                      style={{
+                        background: "rgba(245,158,11,.06)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(245,158,11,.18)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#b45309" }}>
+                        Submitter Rating
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 18,
+                            letterSpacing: 2,
+                            color: "#d97706",
+                          }}
+                        >
+                          {"★".repeat(ticket.submitterRating)}
+                          {"☆".repeat(5 - ticket.submitterRating)}
+                        </span>
+                        {ticket.submitterFeedback && (
+                          <span style={{ fontSize: 12, color: "#92400e" }}>
+                            {ticket.submitterFeedback}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === "timeline" && (
+                <div>
+                  {!ticket.timeline || ticket.timeline.length === 0 ? (
+                    <Empty msg="No timeline entries yet" />
+                  ) : (
+                    [...ticket.timeline].reverse().map((e, i, arr) => {
+                      const COLOR_MAP = {
+                        ticket_created: "var(--magenta)",
+                        status_changed: "#1d4ed8",
+                        note_added: "#15803d",
+                        internal_note_added: "#7c3aed",
+                        priority_changed: "#c2410c",
+                        escalated: "#dc2626",
+                        acknowledgement_sent: "#1d4ed8",
+                        rating_submitted: "#b45309",
+                      };
+                      const dot = COLOR_MAP[e.action] || "var(--magenta)";
+                      const isLast = i === arr.length - 1;
+                      return (
+                        <div
+                          key={e._id || i}
+                          style={{
+                            display: "flex",
+                            gap: 12,
+                            marginBottom: isLast ? 0 : 4,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              width: 8,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <div
+                              className="tl-dot"
+                              style={{ background: dot }}
+                            />
+                            {!isLast && <div className="tl-line" />}
+                          </div>
+                          <div
+                            style={{ flex: 1, paddingBottom: isLast ? 0 : 16 }}
+                          >
+                            <div
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                color: dot,
+                                textTransform: "capitalize",
+                                letterSpacing: ".3px",
+                              }}
+                            >
+                              {e.action.replace(/_/g, " ")}
+                            </div>
+                            {e.fromStatus && e.toStatus && (
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  marginTop: 4,
+                                  flexWrap: "wrap",
+                                }}
+                              >
+                                <StatusChip status={e.fromStatus} />
+                                <span
+                                  style={{
+                                    color: "var(--muted)",
+                                    fontSize: 10,
+                                  }}
+                                >
+                                  →
+                                </span>
+                                <StatusChip status={e.toStatus} />
+                              </div>
+                            )}
+                            {(e.note || e.internalNote) && (
+                              <div
+                                style={{
+                                  background: e.internalNote
+                                    ? "rgba(124,58,237,.06)"
+                                    : "var(--panel)",
+                                  borderRadius: 8,
+                                  padding: "8px 12px",
+                                  marginTop: 6,
+                                  fontSize: 12,
+                                  color: "var(--text2)",
+                                  lineHeight: 1.55,
+                                  borderLeft: `2px solid ${e.internalNote ? "#7c3aed" : "var(--burgundy)"}`,
+                                  border: `1px solid ${e.internalNote ? "rgba(124,58,237,.15)" : "var(--border)"}`,
+                                }}
+                              >
+                                {e.internalNote && (
+                                  <span
+                                    style={{
+                                      fontSize: 9,
+                                      fontWeight: 700,
+                                      color: "#7c3aed",
+                                      display: "block",
+                                      marginBottom: 3,
+                                    }}
+                                  >
+                                    🔒 INTERNAL
+                                  </span>
+                                )}
+                                {e.note || e.internalNote}
+                              </div>
+                            )}
+                            <div
+                              style={{
+                                fontSize: 10,
+                                color: "var(--muted)",
+                                marginTop: 4,
+                              }}
+                            >
+                              {fmtFull(e.timestamp)}
+                              {e.byName && ` · ${e.byName}`}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {tab === "notes" && (
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
+                >
+                  <div
+                    style={{
+                      background: "rgba(124,58,237,.06)",
+                      borderRadius: 10,
+                      padding: "10px 14px",
+                      border: "1px solid rgba(124,58,237,.15)",
+                      fontSize: 12,
+                      color: "#7c3aed",
+                    }}
+                  >
+                    🔒 Internal notes are only visible to Super Admin
+                  </div>
+                  {(!ticket.internalNotes ||
+                    ticket.internalNotes.length === 0) && (
+                    <Empty msg="No internal notes yet" />
+                  )}
+                  {[...(ticket.internalNotes || [])].reverse().map((n, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        background: "rgba(124,58,237,.05)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(124,58,237,.15)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: "#5b21b6",
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        {n.note}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 10,
+                          color: "#7c3aed",
+                          marginTop: 6,
+                          opacity: 0.6,
+                        }}
+                      >
+                        {fmtFull(n.addedAt)} · {n.byName}
+                      </div>
+                    </div>
+                  ))}
+                  {ticket.superAdminNote && (
+                    <div
+                      style={{
+                        background: "rgba(22,163,74,.05)",
+                        borderRadius: 12,
+                        padding: 14,
+                        border: "1px solid rgba(22,163,74,.18)",
+                      }}
+                    >
+                      <div className="tk-label" style={{ color: "#15803d" }}>
+                        Last Public Reply to Submitter
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: "#166534",
+                          lineHeight: 1.65,
+                        }}
+                      >
+                        {ticket.superAdminNote}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === "actions" && (
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 16 }}
+                >
+                  <div>
+                    <div className="tk-label">Change Status</div>
+                    <select
+                      className="tk-input"
+                      value={newStatus}
+                      onChange={(e) => setNewStatus(e.target.value)}
+                    >
+                      <option value="">
+                        — Keep current (
+                        {(ticket.status || "").replace(/_/g, " ")}) —
+                      </option>
+                      {STATUS_FLOW.filter((s) => s !== ticket.status).map(
+                        (s) => (
+                          <option key={s} value={s}>
+                            {s
+                              .replace(/_/g, " ")
+                              .replace(/\b\w/g, (c) => c.toUpperCase())}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="tk-label">Change Priority</div>
+                    <select
+                      className="tk-input"
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                    >
+                      <option value="">
+                        — Keep current ({ticket.severity}) —
+                      </option>
+                      {["low", "medium", "high", "critical"]
+                        .filter((s) => s !== ticket.severity)
+                        .map((s) => (
+                          <option key={s} value={s}>
+                            {s.charAt(0).toUpperCase() + s.slice(1)}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <div className="tk-label">Public Reply to Submitter</div>
+                    <textarea
+                      className="tk-input"
+                      rows={3}
+                      value={pubNote}
+                      onChange={(e) => setPubNote(e.target.value)}
+                      placeholder="Write a response visible to the submitter…"
+                      style={{ resize: "vertical", lineHeight: 1.65 }}
+                    />
+                  </div>
+
+                  <div>
+                    <div className="tk-label" style={{ color: "#7c3aed" }}>
+                      🔒 Internal Note (Private)
+                    </div>
+                    <textarea
+                      className="tk-input"
+                      rows={3}
+                      value={intNote}
+                      onChange={(e) => setIntNote(e.target.value)}
+                      placeholder="Evidence, investigation notes — not visible to submitter…"
+                      style={{
+                        resize: "vertical",
+                        lineHeight: 1.65,
+                        borderColor: "rgba(124,58,237,.25)",
+                      }}
+                    />
+                  </div>
+
+                  {newStatus === "resolved" && (
                     <div>
-                      <div style={{fontSize:10,color:"var(--muted)",marginBottom:3}}>Confidentiality</div>
-                      <div style={{fontSize:13,color:"var(--text)",fontWeight:600,textTransform:"capitalize"}}>{(ticket.confidentialityLevel||"").replace(/_/g," ")}</div>
+                      <div className="tk-label" style={{ color: "#15803d" }}>
+                        Resolution Summary
+                      </div>
+                      <textarea
+                        className="tk-input"
+                        rows={3}
+                        value={resolution}
+                        onChange={(e) => setResolution(e.target.value)}
+                        placeholder="Describe how this was resolved…"
+                        style={{
+                          resize: "vertical",
+                          lineHeight: 1.65,
+                          borderColor: "rgba(22,163,74,.3)",
+                        }}
+                      />
+                    </div>
+                  )}
+                  {newStatus === "rejected" && (
+                    <div>
+                      <div className="tk-label" style={{ color: "#dc2626" }}>
+                        Rejection Reason
+                      </div>
+                      <textarea
+                        className="tk-input"
+                        rows={2}
+                        value={rejReason}
+                        onChange={(e) => setRejReason(e.target.value)}
+                        placeholder="Explain the rejection…"
+                        style={{
+                          resize: "vertical",
+                          lineHeight: 1.65,
+                          borderColor: "rgba(220,38,38,.25)",
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  <button
+                    className="tk-btn tk-btn-primary"
+                    disabled={!canSave}
+                    onClick={handleUpdate}
+                    style={{
+                      padding: "12px 24px",
+                      fontSize: 13,
+                      justifyContent: "center",
+                      borderRadius: 12,
+                    }}
+                  >
+                    {busy ? (
+                      <>
+                        <div
+                          style={{
+                            width: 13,
+                            height: 13,
+                            border: "2px solid rgba(255,255,255,.3)",
+                            borderTop: "2px solid #fff",
+                            borderRadius: "50%",
+                            animation: "spin .6s linear infinite",
+                          }}
+                        />
+                        Saving…
+                      </>
+                    ) : (
+                      "Save Changes →"
+                    )}
+                  </button>
+
+                  <div className="tk-divider" />
+
+                  <div>
+                    <div className="tk-label">Quick Actions</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {!ticket.isEscalated && (
+                        <button
+                          className="tk-btn tk-btn-warn"
+                          disabled={busy}
+                          onClick={handleEscalate}
+                        >
+                          🔺 Escalate Ticket
+                        </button>
+                      )}
+                      <button
+                        className="tk-btn tk-btn-danger"
+                        disabled={busy}
+                        onClick={handleDelete}
+                      >
+                        🗑 Archive Ticket
+                      </button>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "var(--panel)",
+                      borderRadius: 14,
+                      padding: 16,
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <div className="tk-label">SLA Metrics</div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: 12,
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "var(--muted)",
+                            marginBottom: 3,
+                          }}
+                        >
+                          SLA Deadline
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {fmt(ticket.slaDeadline)}
+                        </div>
+                      </div>
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "var(--muted)",
+                            marginBottom: 3,
+                          }}
+                        >
+                          First Response
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {ticket.acknowledgedAt
+                            ? `${ticket.firstResponseHours}h`
+                            : "Pending"}
+                        </div>
+                      </div>
+                      {ticket.resolvedAt && (
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 10,
+                              color: "var(--muted)",
+                              marginBottom: 3,
+                            }}
+                          >
+                            Resolution Time
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              color: "#15803d",
+                              fontWeight: 600,
+                            }}
+                          >
+                            {ticket.resolutionTimeHours}h
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "var(--muted)",
+                            marginBottom: 3,
+                          }}
+                        >
+                          Reopen Count
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {ticket.reopenCount || 0}
+                        </div>
+                      </div>
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "var(--muted)",
+                            marginBottom: 3,
+                          }}
+                        >
+                          Escalation Count
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                          }}
+                        >
+                          {ticket.escalationCount || 0}
+                        </div>
+                      </div>
+                      <div>
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "var(--muted)",
+                            marginBottom: 3,
+                          }}
+                        >
+                          Confidentiality
+                        </div>
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                            textTransform: "capitalize",
+                          }}
+                        >
+                          {(ticket.confidentialityLevel || "").replace(
+                            /_/g,
+                            " ",
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </>}
+              )}
+            </>
+          )}
         </div>
       </div>
     </>
   );
 };
 
-export default function SuperAdminTicketSystem({sidebarWidth=240}) {
-  const [filters,    setFilters]    = useState({page:1,limit:20,sortBy:"createdAt",sortOrder:"desc"});
-  const [activeTab,  setActiveTab]  = useState("all");
+export default function SuperAdminTicketSystem({ sidebarWidth = 240 }) {
+  const [filters, setFilters] = useState({
+    page: 1,
+    limit: 20,
+    sortBy: "createdAt",
+    sortOrder: "desc",
+  });
+  const [activeTab, setActiveTab] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
-  const [toast,      setToast]      = useState({visible:false,message:"",type:"success"});
+  const [toast, setToast] = useState({
+    visible: false,
+    message: "",
+    type: "success",
+  });
   const pageRef = useRef(null);
 
   const TAB_PRESET = {
-    all:{}, posh:{type:"posh"}, critical:{severity:"critical"},
-    overdue:{isOverdue:"true"}, open:{status:"open"}, resolved:{status:"resolved"},
+    all: {},
+    posh: { type: "posh" },
+    critical: { severity: "critical", unresolved: "true" },
+    overdue: { isOverdue: "true" },
+    open: { status: "open" },
+    resolved: { status: "resolved" },
   };
 
-  const {data,isLoading,isFetching} = useGetAllTickets({...filters,...TAB_PRESET[activeTab]});
-  const tickets    = data?.tickets    || [];
-  const stats      = data?.stats      || {};
+  const { data, isLoading, isFetching } = useGetAllTickets({
+    ...filters,
+    ...TAB_PRESET[activeTab],
+  });
+  // Safety net: the Critical tab never shows finished tickets.
+  const allTickets = data?.tickets || [];
+  const tickets =
+    activeTab === "critical"
+      ? allTickets.filter(
+          (t) => !["resolved", "closed", "rejected"].includes(t.status),
+        )
+      : allTickets;
+  const stats = data?.stats || {};
   const pagination = data?.pagination || {};
 
-  const showToast = (message,type="success") => {
-    setToast({visible:true,message,type});
-    setTimeout(()=>setToast(p=>({...p,visible:false})),3500);
+  const showToast = (message, type = "success") => {
+    setToast({ visible: true, message, type });
+    setTimeout(() => setToast((p) => ({ ...p, visible: false })), 3500);
   };
 
   const exportCsv = () => {
-    const headers = ["Ticket Number","Type","Status","Severity","Title","Submitted By","Category","Created At","SLA Deadline","Overdue","Escalated"];
+    const headers = [
+      "Ticket Number",
+      "Type",
+      "Status",
+      "Severity",
+      "Title",
+      "Submitted By",
+      "Category",
+      "Created At",
+      "SLA Deadline",
+      "Overdue",
+      "Escalated",
+    ];
     const rows = tickets.map((t) => [
       t.ticketNumber ?? "",
       TYPE_META[t.type]?.label ?? t.type ?? "",
       STATUS_META[t.status]?.label ?? t.status ?? "",
       SEV_META[t.severity]?.label ?? t.severity ?? "",
       t.title ?? "",
-      t.isAnonymous ? "Anonymous" : `${t.submittedBy?.f_name ?? ""} ${t.submittedBy?.l_name ?? ""}`.trim(),
+      t.isAnonymous
+        ? "Anonymous"
+        : `${t.submittedBy?.f_name ?? ""} ${t.submittedBy?.l_name ?? ""}`.trim(),
       CAT_LABELS[t.category] ?? t.category ?? "",
       fmtFull(t.createdAt),
       fmt(t.slaDeadline),
       t.isOverdue ? "Yes" : "No",
       t.isEscalated ? "Yes" : "No",
     ]);
-    const escape = (v) => { const s = String(v ?? ""); return s.includes(",")||s.includes('"')||s.includes("\n") ? `"${s.replace(/"/g,'""')}"` : s; };
-    const csv = [headers, ...rows].map((r) => r.map(escape).join(",")).join("\n");
-    const blob = new Blob(["\uFEFF"+csv], { type:"text/csv;charset=utf-8;" });
+    const escape = (v) => {
+      const s = String(v ?? "");
+      return s.includes(",") || s.includes('"') || s.includes("\n")
+        ? `"${s.replace(/"/g, '""')}"`
+        : s;
+    };
+    const csv = [headers, ...rows]
+      .map((r) => r.map(escape).join(","))
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
     downloadBlob(blob, `tickets-grievances-${Date.now()}.csv`);
-    showToast("CSV exported!","success");
+    showToast("CSV exported!", "success");
   };
 
   const TABS = [
-    {key:"all",      label:"All",        count:pagination.total||0},
-    {key:"posh",     label:"🔴 POSH",    count:stats?.byType?.posh||0,         alert:true},
-    {key:"critical", label:"⚡ Critical", count:stats?.criticalOrPosh||0,       alert:(stats?.criticalOrPosh||0)>0},
-    {key:"overdue",  label:"⚠ Overdue",  count:stats?.overdue||0,              alert:(stats?.overdue||0)>0},
-    {key:"open",     label:"Open",       count:stats?.byStatus?.open||0},
-    {key:"resolved", label:"Resolved",   count:stats?.byStatus?.resolved||0},
+    {
+      key: "all",
+      label: "All",
+      count: Object.values(stats.byStatus || {}).reduce((sum, n) => sum + n, 0),
+    },
+    {
+      key: "posh",
+      label: "🔴 POSH",
+      count: stats?.byType?.posh || 0,
+      alert: true,
+    },
+    {
+      key: "critical",
+      label: "⚡ Critical",
+      count: stats?.criticalOrPosh || 0,
+      alert: (stats?.criticalOrPosh || 0) > 0,
+    },
+    {
+      key: "overdue",
+      label: "⚠ Overdue",
+      count: stats?.overdue || 0,
+      alert: (stats?.overdue || 0) > 0,
+    },
+    { key: "open", label: "Open", count: stats?.byStatus?.open || 0 },
+    {
+      key: "resolved",
+      label: "Resolved",
+      count: stats?.byStatus?.resolved || 0,
+    },
   ];
 
   return (
-    <div className="tk-page" style={{padding:"28px 32px"}}>
-      <GlobalStyles/>
+    <div className="tk-page" style={{ padding: "28px 32px" }}>
+      <GlobalStyles />
 
-      <div style={{position:"relative",maxWidth:1080}} ref={pageRef}>
-
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12}}>
+      <div style={{ position: "relative", maxWidth: 1080 }} ref={pageRef}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
           <div className="tk-section-badge">
             🎫 SUPER ADMIN · TICKET MANAGEMENT
           </div>
-          <button className="tk-btn tk-btn-ghost" onClick={exportCsv} style={{marginBottom:20}}>
+          <button
+            className="tk-btn tk-btn-ghost"
+            onClick={exportCsv}
+            style={{ marginBottom: 20 }}
+          >
             ⬇ Export CSV
           </button>
         </div>
 
-        <h1 style={{fontSize:32,fontWeight:700,color:"var(--text)",margin:"0 0 6px",fontFamily:"'Cormorant Garamond',serif",letterSpacing:"-.3px"}}>
+        <h1
+          style={{
+            fontSize: 32,
+            fontWeight: 700,
+            color: "var(--text)",
+            margin: "0 0 6px",
+            fontFamily: "'Cormorant Garamond',serif",
+            letterSpacing: "-.3px",
+          }}
+        >
           Tickets &amp; Grievances
         </h1>
-        <p style={{fontSize:13,color:"var(--muted)",margin:"0 0 28px",fontWeight:400}}>
+        <p
+          style={{
+            fontSize: 13,
+            color: "var(--muted)",
+            margin: "0 0 28px",
+            fontWeight: 400,
+          }}
+        >
           Complaints · POSH · Grievances · Suggestions · Whistleblower
         </p>
 
-        <StatCards stats={stats} loading={isLoading}/>
+        <StatCards stats={stats} loading={isLoading} />
 
-        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10,marginBottom:14}}>
-          <div style={{display:"flex",gap:3,background:"var(--surface)",borderRadius:12,padding:3,border:"1px solid var(--border)",flexWrap:"wrap",boxShadow:"0 1px 4px rgba(115,0,66,.05)"}}>
-            {TABS.map(t=>(
-              <button key={t.key} className={`tk-tab${activeTab===t.key?" active":""}`} style={{position:"relative"}} onClick={()=>{setActiveTab(t.key);setFilters(p=>({...p,page:1}));}}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 10,
+            marginBottom: 14,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              gap: 3,
+              background: "var(--surface)",
+              borderRadius: 12,
+              padding: 3,
+              border: "1px solid var(--border)",
+              flexWrap: "wrap",
+              boxShadow: "0 1px 4px rgba(115,0,66,.05)",
+            }}
+          >
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                className={`tk-tab${activeTab === t.key ? " active" : ""}`}
+                style={{ position: "relative" }}
+                onClick={() => {
+                  setActiveTab(t.key);
+                  setFilters((p) => ({ ...p, page: 1 }));
+                }}
+              >
                 {t.label}
-                <span style={{background:activeTab===t.key?"rgba(255,255,255,.25)":"var(--bg)",color:activeTab===t.key?"rgba(255,255,255,.9)":"var(--muted)",borderRadius:8,padding:"1px 6px",fontSize:10,fontWeight:700,marginLeft:4}}>
+                <span
+                  style={{
+                    background:
+                      activeTab === t.key
+                        ? "rgba(255,255,255,.25)"
+                        : "var(--bg)",
+                    color:
+                      activeTab === t.key
+                        ? "rgba(255,255,255,.9)"
+                        : "var(--muted)",
+                    borderRadius: 8,
+                    padding: "1px 6px",
+                    fontSize: 10,
+                    fontWeight: 700,
+                    marginLeft: 4,
+                  }}
+                >
                   {t.count}
                 </span>
-                {t.alert&&t.count>0&&activeTab!==t.key&&(
-                  <span style={{position:"absolute",top:5,right:5,width:5,height:5,borderRadius:"50%",background:"#dc2626",animation:"pulse 1.4s infinite"}}/>
+                {t.alert && t.count > 0 && activeTab !== t.key && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: 5,
+                      right: 5,
+                      width: 5,
+                      height: 5,
+                      borderRadius: "50%",
+                      background: "#dc2626",
+                      animation: "pulse 1.4s infinite",
+                    }}
+                  />
                 )}
               </button>
             ))}
           </div>
-          {isFetching&&!isLoading&&(
-            <div style={{display:"flex",alignItems:"center",gap:7,fontSize:11,color:"var(--muted)",padding:"6px 12px",background:"var(--surface)",borderRadius:10,border:"1px solid var(--border)"}}>
-              <div style={{width:10,height:10,border:"1.5px solid var(--border)",borderTop:"1.5px solid var(--magenta)",borderRadius:"50%",animation:"spin .7s linear infinite"}}/>
+          {isFetching && !isLoading && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 7,
+                fontSize: 11,
+                color: "var(--muted)",
+                padding: "6px 12px",
+                background: "var(--surface)",
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+              }}
+            >
+              <div
+                style={{
+                  width: 10,
+                  height: 10,
+                  border: "1.5px solid var(--border)",
+                  borderTop: "1.5px solid var(--magenta)",
+                  borderRadius: "50%",
+                  animation: "spin .7s linear infinite",
+                }}
+              />
               Refreshing…
             </div>
           )}
         </div>
 
-        {activeTab==="all"&&<FilterBar filters={filters} setFilters={setFilters}/>}
+        {activeTab === "all" && (
+          <FilterBar filters={filters} setFilters={setFilters} />
+        )}
 
-        {isLoading
-          ?[...Array(5)].map((_,i)=><ShimmerCard key={i}/>)
-          :tickets.length===0
-            ?<Empty msg="No tickets match your criteria"/>
-            :tickets.map((t,i)=>(
-              <TicketCard key={t._id} ticket={t} idx={i} selectedId={selectedId} onClick={id=>setSelectedId(id===selectedId?null:id)}/>
-            ))
-        }
+        {isLoading ? (
+          [...Array(5)].map((_, i) => <ShimmerCard key={i} />)
+        ) : tickets.length === 0 ? (
+          <Empty msg="No tickets match your criteria" />
+        ) : (
+          tickets.map((t, i) => (
+            <TicketCard
+              key={t._id}
+              ticket={t}
+              idx={i}
+              selectedId={selectedId}
+              onClick={(id) => setSelectedId(id === selectedId ? null : id)}
+            />
+          ))
+        )}
 
-        {pagination.pages>1&&(
-          <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:20,flexWrap:"wrap"}}>
-            <button className="tk-btn tk-btn-ghost" disabled={filters.page<=1} onClick={()=>setFilters(p=>({...p,page:p.page-1}))}>← Prev</button>
-            <span style={{fontSize:12,color:"var(--muted)",padding:"0 12px"}}>
-              Page {pagination.page} / {pagination.pages} · {pagination.total} total
+        {pagination.pages > 1 && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              marginTop: 20,
+              flexWrap: "wrap",
+            }}
+          >
+            <button
+              className="tk-btn tk-btn-ghost"
+              disabled={filters.page <= 1}
+              onClick={() => setFilters((p) => ({ ...p, page: p.page - 1 }))}
+            >
+              ← Prev
+            </button>
+            <span
+              style={{ fontSize: 12, color: "var(--muted)", padding: "0 12px" }}
+            >
+              Page {pagination.page} / {pagination.pages} · {pagination.total}{" "}
+              total
             </span>
-            <button className="tk-btn tk-btn-ghost" disabled={filters.page>=pagination.pages} onClick={()=>setFilters(p=>({...p,page:p.page+1}))}>Next →</button>
+            <button
+              className="tk-btn tk-btn-ghost"
+              disabled={filters.page >= pagination.pages}
+              onClick={() => setFilters((p) => ({ ...p, page: p.page + 1 }))}
+            >
+              Next →
+            </button>
           </div>
         )}
       </div>
 
-      {selectedId&&(
-        <DetailDrawer ticketId={selectedId} onClose={()=>setSelectedId(null)} showToast={showToast} sidebarWidth={sidebarWidth}/>
+      {selectedId && (
+        <DetailDrawer
+          ticketId={selectedId}
+          onClose={() => setSelectedId(null)}
+          showToast={showToast}
+          sidebarWidth={sidebarWidth}
+        />
       )}
 
-      <Toast toast={toast}/>
+      <Toast toast={toast} />
     </div>
   );
 }

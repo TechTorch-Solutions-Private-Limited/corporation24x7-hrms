@@ -1,0 +1,667 @@
+[
+  {
+    "id": "add_employee",
+    "title": "Add a new employee or manager",
+    "kind": "howto",
+    "aliases": [
+      "add employee",
+      "naya employee add",
+      "onboarding",
+      "employee onboard karna",
+      "bulk onboard",
+      "add manager",
+      "naya banda add karna",
+      "employee create",
+      "employees upload excel",
+      "naye joiner ko add karna",
+      "how to add an employee",
+      "create new employee",
+      "onboard a new joiner",
+      "add new user",
+      "नया कर्मचारी जोड़ें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Onboarding",
+        "steps": [
+          "Open Onboarding from the sidebar.",
+          "Click 'Add Employee' or 'Add Manager'. For many people at once, use 'Bulk Onboard'.",
+          "Fill in the form and save."
+        ],
+        "notes": "The Onboarding page is available to Admins, or to an employee or manager whom the Admin has given onboarding access."
+      }
+    ],
+    "not_allowed_note": "Adding employees is done by Admin/HR. If Onboarding appears in your sidebar, you have been given access.",
+    "related": [
+      "edit_employee_details"
+    ]
+  },
+  {
+    "id": "edit_employee_details",
+    "title": "Edit an employee's details",
+    "kind": "howto",
+    "aliases": [
+      "employee edit",
+      "employee details edit",
+      "employee ka manager badalna",
+      "reporting manager set",
+      "department badalna",
+      "employee ka naam sahi karna",
+      "office location edit",
+      "employee ka email edit",
+      "employee profile edit admin",
+      "onboarding edit",
+      "edit employee",
+      "update employee details",
+      "change reporting manager",
+      "change employee department",
+      "कर्मचारी की जानकारी बदलें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Onboarding > Edit",
+        "steps": [
+          "Open Onboarding from the sidebar.",
+          "Click 'Edit' on the employee's row.",
+          "Update fields such as name, work email, contact, department or reporting manager.",
+          "Save your changes."
+        ],
+        "notes": "Date of joining is not on this Edit screen; each employee changes it from their own Settings."
+      }
+    ],
+    "not_allowed_note": "Employee details are changed by Admin/HR. You can change your own phone number, date of birth and similar details from Settings.",
+    "related": [
+      "add_employee",
+      "change_doj"
+    ]
+  },
+  {
+    "id": "set_holidays",
+    "title": "Add holidays",
+    "kind": "howto",
+    "aliases": [
+      "holiday add",
+      "holidays set",
+      "holiday list",
+      "company holidays",
+      "holiday calendar",
+      "chhutti ki list banana",
+      "holidays upload",
+      "festival holiday add",
+      "holiday kaha set hote hain",
+      "holiday management",
+      "how to add holidays",
+      "add holiday list",
+      "create holiday",
+      "छुट्टियां जोड़ें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Holidays",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Holidays' tab.",
+          "Add the holiday (several holidays can be added at once).",
+          "Save."
+        ]
+      }
+    ],
+    "not_allowed_note": "Holidays are set by the Admin (or someone who has been given TorchX Management access).",
+    "related": [
+      "set_shifts",
+      "weekoff_policy"
+    ]
+  },
+  {
+    "id": "set_shifts",
+    "title": "Create or edit a shift",
+    "kind": "howto",
+    "aliases": [
+      "shift",
+      "shift timing",
+      "shift create",
+      "shift set karna",
+      "office timing set",
+      "working hours shift",
+      "naya shift banana",
+      "shift management",
+      "shift kaha banate hain",
+      "duty timing",
+      "create shift",
+      "change shift timing",
+      "add new shift",
+      "शिफ्ट बनाएं"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Shifts",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Shifts' tab.",
+          "Create a new shift and enter its timings.",
+          "Save."
+        ]
+      }
+    ],
+    "not_allowed_note": "Shifts are set by the Admin (or someone who has been given TorchX Management access).",
+    "related": [
+      "weekoff_policy",
+      "set_holidays"
+    ]
+  },
+  {
+    "id": "weekoff_policy",
+    "title": "Set the week-off policy",
+    "kind": "howto",
+    "aliases": [
+      "week off",
+      "weekly off",
+      "weekoff policy",
+      "saturday sunday off",
+      "week off set karna",
+      "off days",
+      "weekly holiday",
+      "sunday off kaise set kare",
+      "alternate saturday",
+      "week-off policy",
+      "weekly off setting",
+      "set saturday sunday off",
+      "साप्ताहिक अवकाश सेट करें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Week-off policy",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Week-off policy' tab.",
+          "Set your organisation's weekly off days.",
+          "Save."
+        ]
+      }
+    ],
+    "not_allowed_note": "The week-off policy is set by the Admin (or someone who has been given TorchX Management access).",
+    "related": [
+      "set_shifts",
+      "set_holidays"
+    ]
+  },
+  {
+    "id": "manage_departments",
+    "title": "Create or manage departments",
+    "kind": "howto",
+    "aliases": [
+      "department",
+      "department create",
+      "naya department",
+      "departments add karna",
+      "department list",
+      "department management",
+      "dept banana",
+      "department kaha banate hain",
+      "team department set",
+      "department edit",
+      "add department",
+      "create department",
+      "विभाग बनाएं"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Departments",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Departments' tab.",
+          "Create a new department.",
+          "Save."
+        ]
+      }
+    ],
+    "not_allowed_note": "Departments are managed by the Admin (or someone who has been given TorchX Management access)."
+  },
+  {
+    "id": "approval_flow_setup",
+    "title": "Set up the approval flow",
+    "kind": "howto",
+    "aliases": [
+      "approval flow",
+      "approval chain",
+      "kaun approve karega",
+      "leave approval flow set",
+      "approval setting",
+      "approver set karna",
+      "approval workflow",
+      "co admin approval",
+      "approval kaise set kare",
+      "approval flow change",
+      "change approver",
+      "who approves leave setup",
+      "configure approvals",
+      "अप्रूवल फ्लो सेट करें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Approval Flow",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Approval Flow' tab.",
+          "Set the order in which requests are approved.",
+          "Save."
+        ],
+        "notes": "Leave requests follow this flow and go to the Manager, Co-Admin or Admin accordingly."
+      }
+    ],
+    "not_allowed_note": "The approval flow is set by the Admin (or someone who has been given TorchX Management access).",
+    "related": [
+      "approve_leave"
+    ]
+  },
+  {
+    "id": "manage_teams",
+    "title": "Create teams or groups",
+    "kind": "howto",
+    "aliases": [
+      "team banana",
+      "teams",
+      "group create",
+      "team members add karna",
+      "naya team",
+      "group banana",
+      "team management",
+      "team me member jodna",
+      "teams tab",
+      "work group",
+      "create team",
+      "add team members",
+      "टीम बनाएं"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "TorchX Management > Teams",
+        "steps": [
+          "Open TorchX Management from the sidebar.",
+          "Select the 'Teams' tab.",
+          "Create a new team.",
+          "Add members to the team."
+        ]
+      }
+    ],
+    "not_allowed_note": "Teams are created by the Admin (or someone who has been given TorchX Management access)."
+  },
+  {
+    "id": "recruitment_overview",
+    "title": "Track recruitment and candidates",
+    "kind": "howto",
+    "aliases": [
+      "recruitment",
+      "hiring",
+      "candidate add",
+      "hiring requisition",
+      "interview schedule",
+      "offer letter",
+      "naya hire",
+      "candidate status",
+      "requisition banana",
+      "recruitment kaha hai",
+      "candidate tracking",
+      "रिक्रूटमेंट"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Recruitment",
+        "steps": [
+          "Open Recruitment from the sidebar.",
+          "Tabs available: Requisitions, Offer Approvals, Salary Structure, Pending Requests.",
+          "Create a requisition and add candidates.",
+          "Open a candidate to see Profile, Timeline, Offer and Move Stage."
+        ],
+        "notes": "Recruitment is locked on the Basic plan."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Recruitment",
+        "steps": [
+          "Open Recruitment from the sidebar.",
+          "Track hiring requisitions and candidates."
+        ],
+        "notes": "Recruitment is locked on the Basic plan."
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Recruitment",
+        "steps": [
+          "Open Recruitment from the sidebar.",
+          "View requisitions, candidates and interviews, and approve offer letters."
+        ],
+        "notes": "Recruitment is locked on the Basic plan."
+      }
+    ],
+    "not_allowed_note": "Recruitment appears in the menu for Admin, Manager and Super Admin."
+  },
+  {
+    "id": "training",
+    "title": "View or manage training assignments",
+    "kind": "howto",
+    "aliases": [
+      "training",
+      "training assigned",
+      "training sessions",
+      "training certificate",
+      "training management",
+      "trainer",
+      "training complete",
+      "mere training",
+      "training approve",
+      "training kaha hai",
+      "my trainings",
+      "assign training",
+      "ट्रेनिंग"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Training",
+        "steps": [
+          "Open Training from the sidebar.",
+          "See your training assignments, schedules and certificates."
+        ]
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Training",
+        "steps": [
+          "Open Training from the sidebar.",
+          "Manage the sessions of the trainings where you are the trainer."
+        ]
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Training",
+        "steps": [
+          "Open Training from the sidebar.",
+          "Assign training, manage stages and approve completion."
+        ]
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Training Management",
+        "steps": [
+          "Open Training Management from the sidebar.",
+          "View the organisation's training assignments, approval history and certificates."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "field_operations",
+    "title": "Field duty and field operations",
+    "kind": "howto",
+    "aliases": [
+      "field duty",
+      "field operations",
+      "field team",
+      "visit record karna",
+      "location share duty",
+      "field staff",
+      "field work",
+      "customer visit",
+      "live location duty",
+      "field duty start",
+      "field team location",
+      "customer visits"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Field Duty",
+        "steps": [
+          "Open Field Duty from the sidebar.",
+          "Start your field duty and share your location during the duty.",
+          "Record your customer visits."
+        ],
+        "notes": "This menu appears only when Field Operations is on for your organisation and you are assigned to a field team."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Field Operations",
+        "steps": [
+          "Open Field Operations from the sidebar.",
+          "View the live location, visits and progress of your assigned field teams."
+        ],
+        "notes": "This menu appears only when Field Operations is on for your organisation and you manage a team."
+      },
+      {
+        "roles": [
+          "admin",
+          "superadmin"
+        ],
+        "path": "Field Operations",
+        "steps": [
+          "Open Field Operations from the sidebar.",
+          "Create field teams and monitor live duty locations and visits."
+        ],
+        "notes": "This menu appears only when Field Operations is on for your organisation. The master on/off switch is on the Settings page."
+      }
+    ]
+  },
+  {
+    "id": "contractor_flow",
+    "title": "Contractor onboarding, portal and invoices",
+    "kind": "howto",
+    "aliases": [
+      "contractor",
+      "contractor onboarding",
+      "contractor invoice",
+      "contract employee",
+      "contractor portal",
+      "contractor agreement sign",
+      "vendor invoice",
+      "contractor payout",
+      "consultant onboard",
+      "contractor add"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Contractors",
+        "steps": [
+          "Open Contractors from the sidebar.",
+          "Contracts, e-signatures, onboarding, invoices and payouts for contractors are managed here."
+        ]
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Contractor Invoices",
+        "steps": [
+          "Open Contractor Invoices from the sidebar.",
+          "Approve the invoices of your team's contractors."
+        ]
+      },
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Contractor Portal",
+        "steps": [
+          "Open Contractor Portal from the sidebar.",
+          "Sign your agreement, track onboarding and raise invoices."
+        ],
+        "notes": "Contractor Portal is visible only to contractor accounts."
+      }
+    ]
+  },
+  {
+    "id": "gamification",
+    "title": "Recognition and Rewards",
+    "kind": "howto",
+    "aliases": [
+      "rewards",
+      "recognition",
+      "xp points",
+      "leaderboard",
+      "kudos",
+      "badges",
+      "rewards redeem",
+      "recognition and rewards",
+      "challenges",
+      "points kaise milte hain",
+      "redeem rewards"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager"
+        ],
+        "path": "Recognition & Rewards",
+        "steps": [
+          "Open Recognition & Rewards from the sidebar.",
+          "Goals, XP, kudos, the leaderboard and the rewards store are all here.",
+          "To redeem rewards, open the Rewards/Store tab."
+        ],
+        "notes": "This menu appears only when the Super Admin has turned on Rewards for the organisation."
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Recognition & Rewards / Rewards Admin",
+        "steps": [
+          "Open Recognition & Rewards from the sidebar to see goals, XP, the leaderboard and rewards.",
+          "For setup, open Rewards Admin: configure points, run challenges and seasons, and approve reward redemptions."
+        ],
+        "notes": "This menu appears only when the Super Admin has turned on Rewards for the organisation."
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Rewards Admin",
+        "steps": [
+          "Open Rewards Admin from the sidebar.",
+          "Configure points, run challenges and seasons, and approve reward redemptions."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "privacy_my_data",
+    "title": "Privacy, consent and data download",
+    "kind": "howto",
+    "aliases": [
+      "privacy",
+      "my data",
+      "data download",
+      "consent",
+      "privacy request",
+      "mera data delete",
+      "dpdp",
+      "data privacy",
+      "privacy and my data",
+      "consent withdraw",
+      "download my data"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "Privacy & My Data",
+        "steps": [
+          "Open Privacy & My Data from the sidebar.",
+          "You will find options for consent, downloading your data and privacy requests there."
+        ]
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Settings > DPDP & Privacy",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'DPDP & Privacy' tab."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "help_support",
+    "title": "Help, product tour and support",
+    "kind": "howto",
+    "aliases": [
+      "help",
+      "support",
+      "product tour",
+      "technical support",
+      "documentation",
+      "tour dobara dekhna",
+      "support se baat",
+      "help kaha milegi",
+      "guide",
+      "app kaise use kare",
+      "contact support"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin",
+          "superadmin"
+        ],
+        "path": "Help button (sidebar)",
+        "steps": [
+          "Click the Help button in the sidebar.",
+          "Choose to replay the product tour, open the Documentation, or message Technical Support."
+        ]
+      }
+    ]
+  }
+]

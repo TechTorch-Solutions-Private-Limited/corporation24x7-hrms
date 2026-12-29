@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { OffDayTag, OffDayNotice, isOffDay } from "./OffDayTag";
+import {
+  OffDayTag,
+  OffDayNotice,
+  isOffDay,
+  offDayBg,
+  offDayHeaderText,
+  offDayMobileText,
+} from "./OffDayTag";
+import {
+  TimesheetTrackerDropdown,
+  getTimesheetRemark,
+} from "./TimesheetTracker";
 import toast from "react-hot-toast";
 import {
   useMyAssignedJobs,
@@ -21,11 +32,9 @@ import {
   useMyProductivitySummary,
   useJobById,
 } from "../../auth/server-state/timesheet/timesheet.hook";
-import {
-  TimesheetTrackerDropdown,
-  getTimesheetStatusLabel,
-} from "./TimesheetTracker";
-import { RequestFixModal, MyFixRequests } from "./FixRequest";
+import { RequestFixModal, MyFixRequests, useTabFromUrl } from "./FixRequest";
+import { dayTotalColor } from "../utils/calendarUtils";
+
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -53,7 +62,7 @@ const fmtShort = (d) =>
 const fmtDuration = (mins) => {
   if (!mins && mins !== 0) return "—";
   const h = Math.floor(mins / 60);
-  const m = mins % 60;
+  const m = Math.round(mins % 60);
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
@@ -159,7 +168,7 @@ function cn(...args) {
   return args.filter(Boolean).join(" ");
 }
 
-function StatusBadge({ status, label }) {
+function StatusBadge({ status }) {
   const m = STATUS_META[status] || STATUS_META.draft;
   return (
     <span
@@ -170,7 +179,7 @@ function StatusBadge({ status, label }) {
       )}
     >
       <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", m.dot)} />
-      {label || m.label}
+      {m.label}
     </span>
   );
 }
@@ -808,9 +817,9 @@ function WeekGrid({
   const todayISO = todayISTKey();
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden min-w-0">
+    <div className="bg-white border border-gray-400 rounded-lg overflow-hidden min-w-0">
       {/* Mobile: stacked day list — sized to the viewport, never scrolls sideways */}
-      <div className="flex flex-col divide-y divide-gray-100 sm:hidden">
+      <div className="flex flex-col divide-y divide-gray-400 sm:hidden">
         {days.map((d, i) => {
           const iso = d.toISOString().slice(0, 10);
           const isToday = iso === todayISO;
@@ -820,7 +829,12 @@ function WeekGrid({
           return (
             <div
               key={iso}
-              className={cn("p-3.5 min-w-0", isToday && "bg-[#730042]/[0.04]")}
+              className={cn(
+                "p-3.5 min-w-0",
+                isToday && "bg-[#730042]/[0.04]",
+                offDayBg(weekDays[iso], iso),
+                offDayMobileText(weekDays[iso], iso),
+              )}
             >
               <div className="flex items-center justify-between gap-2 mb-2.5 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
@@ -843,7 +857,13 @@ function WeekGrid({
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {mins > 0 && (
-                    <span className="text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded-md px-1.5 py-0.5">
+                    <span
+                      className={`text-[10px] font-bold rounded-md px-1.5 py-0.5 ${
+                        mins >= 480
+                          ? "text-green-700 bg-green-100"
+                          : "text-red-700 bg-red-100"
+                      }`}
+                    >
                       {fmtDuration(mins)}
                     </span>
                   )}
@@ -906,7 +926,7 @@ function WeekGrid({
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -925,7 +945,7 @@ function WeekGrid({
 
       {/* Tablet/desktop: 7-column grid that fits the container width — no forced min-width */}
       <div className="hidden sm:block min-w-0">
-        <div className="grid grid-cols-7 border-b border-gray-100">
+        <div className="grid grid-cols-7 border-b border-gray-400">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const isToday = iso === todayISO;
@@ -935,29 +955,23 @@ function WeekGrid({
               <div
                 key={iso}
                 className={cn(
-                  "px-1 sm:px-2 pt-3 pb-2 text-center min-w-0",
-                  i < 6 && "border-r border-gray-100",
+                  "px-1 sm:px-2 py-1.5 text-center min-w-0",
+                  i < 6 && "border-r border-gray-400",
                   isToday && "bg-[#730042]/[0.05]",
+                  offDayBg(weekDays[iso], iso),
+                  offDayHeaderText(weekDays[iso], iso),
                 )}
               >
-                <div className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide">
-                  {DAY_KEYS[i]}
-                </div>
                 <div
-                  className={cn(
-                    "text-base sm:text-lg font-extrabold mt-0.5",
-                    isToday ? "text-[#730042]" : "text-gray-800",
-                  )}
+                  className={`text-[12px] sm:text-[13px] font-bold whitespace-nowrap ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
-                  {d.getDate()}
+                  {DAY_KEYS[i]}/{d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
+                  <div className={`mt-1 text-[9px] sm:text-[10px] rounded px-1 py-0.5 truncate ${dayTotalColor(mins)}`}>
                     {fmtDuration(mins)}
                   </div>
-                ) : (
-                  <div className="mt-1 h-[18px]" />
-                )}
+                ) : null}
                 {otMins > 0 && (
                   <div className="mt-1 text-[8px] sm:text-[9px] font-bold text-amber-700 bg-amber-100 rounded px-1 py-0.5 truncate">
                     +{fmtDuration(otMins)} OT
@@ -977,8 +991,9 @@ function WeekGrid({
                 key={iso}
                 className={cn(
                   "px-1 sm:px-1.5 py-2 flex flex-col gap-1 min-w-0",
-                  i < 6 && "border-r border-gray-100",
+                  i < 6 && "border-r border-gray-400",
                   isToday && "bg-[#730042]/[0.02]",
+                  offDayBg(weekDays[iso], iso),
                 )}
               >
                 {logs.map((log) => (
@@ -1043,7 +1058,7 @@ function WeekGrid({
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -1090,6 +1105,10 @@ function StatCard({ label, value, sub, valueColor = "text-[#730042]" }) {
 
 export default function EmployeeTimesheet() {
   const [tab, setTab] = useState("work");
+  useTabFromUrl(
+    setTab,
+    TABS.map((t) => t.id),
+  );
   const [weekStart, setWeekStart] = useState(getMonday());
   const [logModal, setLogModal] = useState(false);
   const [logDate, setLogDate] = useState(todayISTKey());
@@ -1425,10 +1444,7 @@ export default function EmployeeTimesheet() {
                   <div className="text-[12px] text-gray-400 mt-0.5 flex items-center gap-2 flex-wrap">
                     {currentWeekSheet ? (
                       <>
-                        <StatusBadge
-                          status={currentWeekSheet.status}
-                          label={getTimesheetStatusLabel(currentWeekSheet)}
-                        />
+                        <StatusBadge status={currentWeekSheet.status} />
                         <TimesheetTrackerDropdown
                           timesheet={currentWeekSheet}
                           showLabel={false}
@@ -1438,9 +1454,9 @@ export default function EmployeeTimesheet() {
                       "No timesheet submitted for this week"
                     )}
                   </div>
-                  {currentWeekSheet?.remarks && (
+                  {getTimesheetRemark(currentWeekSheet) && (
                     <div className="text-[12px] text-gray-500 italic mt-1 break-words">
-                      "{currentWeekSheet.remarks}"
+                      "{getTimesheetRemark(currentWeekSheet)}"
                     </div>
                   )}
                 </div>
@@ -1675,14 +1691,8 @@ export default function EmployeeTimesheet() {
                           <span className="font-semibold text-[14px] text-gray-900">
                             Week of {fmtDate(ts.week_start)}
                           </span>
-                          <StatusBadge
-                            status={ts.status}
-                            label={getTimesheetStatusLabel(ts)}
-                          />
-                          <TimesheetTrackerDropdown
-                            timesheet={ts}
-                            showLabel={false}
-                          />
+                          <StatusBadge status={ts.status} />
+                          <TimesheetTrackerDropdown timesheet={ts} />
                         </div>
                         <div className="flex items-center gap-3 text-[12px] text-gray-500 flex-wrap">
                           <span className="font-semibold text-[#730042]">
@@ -1702,9 +1712,9 @@ export default function EmployeeTimesheet() {
                             {fmtDate(ts.week_start)} – {fmtDate(ts.week_end)}
                           </span>
                         </div>
-                        {ts.remarks && (
+                        {getTimesheetRemark(ts) && (
                           <div className="mt-2 text-[12px] text-gray-500 italic bg-gray-50 rounded-lg px-3 py-2 break-words">
-                            "{ts.remarks}"
+                            "{getTimesheetRemark(ts)}"
                           </div>
                         )}
                       </div>

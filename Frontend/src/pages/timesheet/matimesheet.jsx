@@ -1,5 +1,18 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { OffDayTag, OffDayNotice, isOffDay } from "./OffDayTag";
+import React, { useState, useEffect } from "react";
+import ApprovedHistory from "./ApprovedHistory";
+import WeekPicker from "./WeekPicker";
+import {
+  OffDayTag,
+  OffDayNotice,
+  isOffDay,
+  offDayBg,
+  offDayHeaderText,
+  offDayMobileText,
+} from "./OffDayTag";
+import {
+  TimesheetTrackerDropdown,
+  getTimesheetRemark,
+} from "./TimesheetTracker";
 import toast from "react-hot-toast";
 import {
   useMyAssignedJobs,
@@ -37,10 +50,10 @@ import {
   useOrgAllJobs,
 } from "../../auth/server-state/timesheet/timesheet.hook";
 import {
-  TimesheetTrackerDropdown,
-  getTimesheetStatusLabel,
-} from "./TimesheetTracker";
-import { FixRequestsInbox } from "./FixRequest.jsx";
+  FixRequestsInbox,
+  FixRequestTabBadge,
+  useTabFromUrl,
+} from "./FixRequest.jsx";
 import {
   downloadReportCSV,
   TIMESHEET_REPORT_CSV_COLUMNS,
@@ -71,7 +84,7 @@ const fmtShort = (d) =>
 const fmtDuration = (mins) => {
   if (!mins && mins !== 0) return "—";
   const h = Math.floor(mins / 60),
-    m = mins % 60;
+    m = Math.round(mins % 60);
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
@@ -192,7 +205,7 @@ function fmtRate(rate, currency) {
   return `${symbol}${rate}/hr`;
 }
 
-function StatusBadge({ status, label }) {
+function StatusBadge({ status }) {
   const m = STATUS_META[status] || STATUS_META.draft;
   return (
     <span
@@ -203,7 +216,7 @@ function StatusBadge({ status, label }) {
       )}
     >
       <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", m.dot)} />
-      {label || m.label}
+      {m.label}
     </span>
   );
 }
@@ -816,9 +829,9 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
   });
   const todayISO = todayISTKey();
   return (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden min-w-0">
+    <div className="bg-white border border-gray-400 rounded-lg overflow-hidden min-w-0">
       {/* Mobile: stacked day list, no horizontal scroll */}
-      <div className="flex flex-col divide-y divide-gray-100 sm:hidden">
+      <div className="flex flex-col divide-y divide-gray-400 sm:hidden">
         {days.map((d, i) => {
           const iso = d.toISOString().slice(0, 10);
           const isToday = iso === todayISO;
@@ -827,7 +840,12 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
           return (
             <div
               key={iso}
-              className={cn("p-3.5 min-w-0", isToday && "bg-[#730042]/[0.04]")}
+              className={cn(
+                "p-3.5 min-w-0",
+                isToday && "bg-[#730042]/[0.04]",
+                offDayBg(weekDays[iso], iso),
+                offDayMobileText(weekDays[iso], iso),
+              )}
             >
               <div className="flex items-center justify-between gap-2 mb-2.5 min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
@@ -897,7 +915,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -916,7 +934,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
 
       {/* Desktop/tablet: 7-column grid, fits container width */}
       <div className="hidden sm:block min-w-0">
-        <div className="grid grid-cols-7 border-b border-gray-100">
+        <div className="grid grid-cols-7 border-b border-gray-400">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const isToday = iso === todayISO;
@@ -925,29 +943,29 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
               <div
                 key={iso}
                 className={cn(
-                  "px-1 sm:px-2 pt-3 pb-2 text-center min-w-0",
-                  i < 6 && "border-r border-gray-100",
+                  "px-1 sm:px-2 py-1.5 text-center min-w-0",
+                  i < 6 && "border-r border-gray-400",
                   isToday && "bg-[#730042]/[0.05]",
+                  offDayBg(weekDays[iso], iso),
+                  offDayHeaderText(weekDays[iso], iso),
                 )}
               >
-                <div className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide">
-                  {DAY_KEYS[i]}
-                </div>
                 <div
-                  className={cn(
-                    "text-base sm:text-lg font-extrabold mt-0.5",
-                    isToday ? "text-[#730042]" : "text-gray-800",
-                  )}
+                  className={`text-[12px] sm:text-[13px] font-bold whitespace-nowrap ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
-                  {d.getDate()}
+                  {DAY_KEYS[i]}/{d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
+                  <div
+                    className={`mt-1 text-[9px] sm:text-[10px] font-bold rounded px-1 py-0.5 truncate ${
+                      mins >= 480
+                        ? "text-green-700 bg-green-100"
+                        : "text-red-700 bg-red-100"
+                    }`}
+                  >
                     {fmtDuration(mins)}
                   </div>
-                ) : (
-                  <div className="mt-1 h-[18px]" />
-                )}
+                ) : null}
               </div>
             );
           })}
@@ -962,8 +980,9 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
                 key={iso}
                 className={cn(
                   "px-1 sm:px-1.5 py-2 flex flex-col gap-1 min-w-0",
-                  i < 6 && "border-r border-gray-100",
+                  i < 6 && "border-r border-gray-400",
                   isToday && "bg-[#730042]/[0.02]",
+                  offDayBg(weekDays[iso], iso),
                 )}
               >
                 {logs.map((log) => (
@@ -1015,7 +1034,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog, onEditLog, onDeleteLog }) {
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -1224,6 +1243,10 @@ function StatCard({ label, value, sub, valueColor = "text-[#730042]" }) {
 
 export default function ManagerTimesheet() {
   const [tab, setTab] = useState("work");
+  useTabFromUrl(
+    setTab,
+    TABS.map((t) => t.id),
+  );
   const [weekStart, setWeekStart] = useState(getMonday());
   const [logModal, setLogModal] = useState(false);
   const [logForm, setLogForm] = useState({
@@ -1350,14 +1373,12 @@ export default function ManagerTimesheet() {
   const rejectTS = useRejectTimesheet();
   const forwardTS = useForwardTimesheet();
 
-  const shiftWeek = useCallback(
-    (dir) => {
-      const d = new Date(weekStart);
-      d.setDate(d.getDate() + dir * 7);
-      setWeekStart(d.toISOString().slice(0, 10));
-    },
-    [weekStart],
-  );
+  // Time Sheet Report: move the selected week back (-1) or forward (+1)
+  const shiftReportWeek = (dir) => {
+    const d = new Date(reportWeek || getMonday());
+    d.setUTCDate(d.getUTCDate() + dir * 7);
+    setReportWeek(d.toISOString().slice(0, 10));
+  };
 
   const handleLogTime = () => {
     if (!logForm.job || !logForm.duration_minutes) return;
@@ -1544,6 +1565,9 @@ export default function ManagerTimesheet() {
                       {approvals.length}
                     </span>
                   )}
+                  {t.id === "fixes" && (
+                    <FixRequestTabBadge active={tab === t.id} />
+                  )}
                 </button>
               ))}
             </nav>
@@ -1580,21 +1604,7 @@ export default function ManagerTimesheet() {
         {tab === "work" && (
           <div className="flex flex-col gap-4 min-w-0">
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => shiftWeek(-1)}
-                className="bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 text-[14px] shrink-0 transition-colors"
-              >
-                ‹
-              </button>
-              <span className="text-[13px] font-semibold text-gray-700 flex-1 text-center sm:text-left min-w-0 truncate">
-                {fmtShort(weekStart)} – {fmtShort(weekEnd)}
-              </span>
-              <button
-                onClick={() => shiftWeek(1)}
-                className="bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-50 text-[14px] shrink-0 transition-colors"
-              >
-                ›
-              </button>
+              <WeekPicker weekStart={weekStart} onChange={setWeekStart} />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 lg:gap-4">
               <StatCard
@@ -1682,10 +1692,7 @@ export default function ManagerTimesheet() {
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     {currentWeekSheet ? (
                       <>
-                        <StatusBadge
-                          status={currentWeekSheet.status}
-                          label={getTimesheetStatusLabel(currentWeekSheet)}
-                        />
+                        <StatusBadge status={currentWeekSheet.status} />
                         <TimesheetTrackerDropdown
                           timesheet={currentWeekSheet}
                           showLabel={false}
@@ -1696,9 +1703,9 @@ export default function ManagerTimesheet() {
                         Not submitted
                       </span>
                     )}
-                    {currentWeekSheet?.remarks && (
+                    {getTimesheetRemark(currentWeekSheet) && (
                       <span className="text-[12px] text-gray-500 italic break-words">
-                        "{currentWeekSheet.remarks}"
+                        "{getTimesheetRemark(currentWeekSheet)}"
                       </span>
                     )}
                   </div>
@@ -2093,10 +2100,7 @@ export default function ManagerTimesheet() {
                               {fmtDuration(ts.billable_minutes)} billable
                             </Chip>
                           )}
-                          <StatusBadge
-                            status={ts.status}
-                            label={getTimesheetStatusLabel(ts)}
-                          />
+                          <StatusBadge status={ts.status} />
                           <TimesheetTrackerDropdown
                             timesheet={ts}
                             showLabel={false}
@@ -2147,6 +2151,7 @@ export default function ManagerTimesheet() {
                 </div>
               ))
             )}
+            <ApprovedHistory />
           </div>
         )}
 
@@ -2158,21 +2163,7 @@ export default function ManagerTimesheet() {
               <div className="font-bold text-[16px] sm:text-[17px] text-gray-900 flex-1 min-w-0">
                 Team Insights
               </div>
-              <button
-                onClick={() => shiftWeek(-1)}
-                className="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-gray-500 hover:text-gray-900 text-[14px] shrink-0"
-              >
-                ‹
-              </button>
-              <span className="text-[12px] font-semibold text-gray-700 whitespace-nowrap">
-                {fmtShort(weekStart)} – {fmtShort(weekEnd)}
-              </span>
-              <button
-                onClick={() => shiftWeek(1)}
-                className="bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-gray-500 hover:text-gray-900 text-[14px] shrink-0"
-              >
-                ›
-              </button>
+              <WeekPicker weekStart={weekStart} onChange={setWeekStart} />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 lg:gap-4">
               <StatCard
@@ -2337,14 +2328,8 @@ export default function ManagerTimesheet() {
                             <span className="font-semibold text-[14px] text-gray-900">
                               Week of {fmtDate(ts.week_start)}
                             </span>
-                            <StatusBadge
-                              status={ts.status}
-                              label={getTimesheetStatusLabel(ts)}
-                            />
-                            <TimesheetTrackerDropdown
-                              timesheet={ts}
-                              showLabel={false}
-                            />
+                            <StatusBadge status={ts.status} />
+                            <TimesheetTrackerDropdown timesheet={ts} />
                           </div>
                           <div className="flex gap-3 text-[12px] flex-wrap">
                             <span className="font-semibold text-[#730042]">
@@ -2364,6 +2349,11 @@ export default function ManagerTimesheet() {
                               {fmtDate(ts.week_start)} – {fmtDate(ts.week_end)}
                             </span>
                           </div>
+                          {getTimesheetRemark(ts) && (
+                            <div className="mt-2 text-[12px] text-gray-500 italic bg-gray-50 rounded-lg px-3 py-2 break-words">
+                              "{getTimesheetRemark(ts)}"
+                            </div>
+                          )}
                         </div>
                         {isPending && (
                           <Btn
@@ -2401,7 +2391,7 @@ export default function ManagerTimesheet() {
                 </div>
                 <p className="text-xs text-gray-400 mt-1 mb-0">
                   {reportRows.length} row{reportRows.length === 1 ? "" : "s"} ·
-                  Week of {fmtDate(reportWeek)} · your team only
+                  your team only
                   {reportLoading && " · refreshing…"}
                 </p>
               </div>
@@ -2430,13 +2420,30 @@ export default function ManagerTimesheet() {
                     Weekend
                   </button>
                 </div>
-                <span className="text-xs text-gray-400 shrink-0">Week of</span>
-                <input
-                  type="date"
-                  value={reportWeek}
-                  onChange={(e) => setReportWeek(e.target.value)}
-                  className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 min-h-[36px] text-xs text-gray-900 outline-none w-full sm:w-auto"
-                />
+                <div className="flex items-center gap-1 bg-white border border-gray-300 rounded-lg px-1 min-h-[38px] shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => shiftReportWeek(-1)}
+                    aria-label="Previous week"
+                    className="bg-transparent border-none cursor-pointer text-gray-500 hover:text-gray-900 text-[16px] px-2 self-stretch"
+                  >
+                    ‹
+                  </button>
+                  <span className="text-[13px] font-medium text-gray-800 whitespace-nowrap">
+                    {fmtShort(getMonday(reportWeek))} –{" "}
+                    {fmtShort(
+                      new Date(getMonday(reportWeek)).getTime() + 6 * 86400000,
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => shiftReportWeek(1)}
+                    aria-label="Next week"
+                    className="bg-transparent border-none cursor-pointer text-gray-500 hover:text-gray-900 text-[16px] px-2 self-stretch"
+                  >
+                    ›
+                  </button>
+                </div>
                 <Btn
                   size="sm"
                   variant="ghost"

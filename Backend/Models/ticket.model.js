@@ -47,7 +47,6 @@ const attachmentSchema = new mongoose.Schema({
 
 const ticketSchema = new mongoose.Schema(
   {
- 
     organisation_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "SuperAdmin",
@@ -223,7 +222,6 @@ ticketSchema.pre("save", async function () {
     const prefix = prefixMap[this.type] || "TCKT";
     const year = new Date().getFullYear();
 
-  
     const count = await this.constructor.countDocuments({
       type: this.type,
       organisation_id: this.organisation_id,
@@ -231,11 +229,11 @@ ticketSchema.pre("save", async function () {
     this.ticketNumber = `HRMS-${prefix}-${year}-${String(count + 1).padStart(4, "0")}`;
 
     const slaDays = {
-      posh:          { low: 7,  medium: 7,  high: 3,  critical: 1  },
-      whistleblower: { low: 14, medium: 7,  high: 3,  critical: 1  },
-      complaint:     { low: 21, medium: 14, high: 7,  critical: 3  },
-      grievance:     { low: 30, medium: 21, high: 14, critical: 7  },
-      suggestion:    { low: 45, medium: 30, high: 30, critical: 30 },
+      posh: { low: 7, medium: 7, high: 3, critical: 1 },
+      whistleblower: { low: 14, medium: 7, high: 3, critical: 1 },
+      complaint: { low: 21, medium: 14, high: 7, critical: 3 },
+      grievance: { low: 30, medium: 21, high: 14, critical: 7 },
+      suggestion: { low: 45, medium: 30, high: 30, critical: 30 },
     };
     const days = slaDays[this.type]?.[this.severity] ?? 14;
     this.slaDeadline = new Date(Date.now() + days * 86400000);
@@ -275,9 +273,9 @@ ticketSchema.index({ slaDeadline: 1, status: 1 });
 ticketSchema.index({ submittedBy: 1 });
 ticketSchema.index({ against: 1 });
 
-
 ticketSchema.statics.getDashboardStats = async function (organisation_id) {
-  if (!organisation_id) throw new Error("organisation_id is required for getDashboardStats");
+  if (!organisation_id)
+    throw new Error("organisation_id is required for getDashboardStats");
 
   const baseMatch = { isDeleted: false, organisation_id };
 
@@ -306,7 +304,7 @@ ticketSchema.statics.getDashboardStats = async function (organisation_id) {
 
     this.countDocuments({
       ...baseMatch,
-      $or: [{ severity: "critical" }, { type: "posh" }],
+      severity: "critical",
       status: { $nin: ["resolved", "closed", "rejected"] },
     }),
 
@@ -332,11 +330,11 @@ ticketSchema.statics.getDashboardStats = async function (organisation_id) {
   ]);
 
   return {
-    byType:        Object.fromEntries(typeCounts.map((t) => [t._id, t.count])),
-    byStatus:      Object.fromEntries(statusCounts.map((s) => [s._id, s.count])),
-    overdue:       overdueCounts,
+    byType: Object.fromEntries(typeCounts.map((t) => [t._id, t.count])),
+    byStatus: Object.fromEntries(statusCounts.map((s) => [s._id, s.count])),
+    overdue: overdueCounts,
     criticalOrPosh: recentCritical,
-    monthly:       monthlyCounts,
+    monthly: monthlyCounts,
   };
 };
 

@@ -1,0 +1,379 @@
+[
+  {
+    "id": "apply_leave",
+    "title": "Apply for leave",
+    "kind": "howto",
+    "aliases": [
+      "leave apply",
+      "leave lena hai",
+      "chutti chahiye",
+      "leave kaise lagau",
+      "leave request",
+      "leave apply kaha karu",
+      "chhutti lagani hai",
+      "sick leave apply",
+      "earned leave apply",
+      "leave lagana hai",
+      "how to apply leave",
+      "request leave",
+      "take leave",
+      "book leave",
+      "leave kaise lagate hain",
+      "छुट्टी कैसे लें",
+      "छुट्टी के लिए आवेदन"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Leave > Apply Leave",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Apply Leave' tab.",
+          "Choose the Leave Type, enter the Start Date and End Date, and write a Reason.",
+          "Click 'Submit Request'."
+        ],
+        "notes": "Leave types include Earned Leave, Sick Leave, Compensatory Leave, Half Day EL, Half Day SL and Leave Without Pay (Maternity/Paternity where applicable). The request status appears in the 'Leave Status' tab."
+      },
+      {
+        "roles": [
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > Apply Leave",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Apply Leave' tab.",
+          "Choose the Leave Type, enter the Start Date and End Date, and write a Reason.",
+          "Click 'Submit Request'."
+        ],
+        "notes": "Your own leave requests appear in 'My Leave History'."
+      }
+    ],
+    "not_allowed_note": "These steps are for Employees, Managers and Admins. Super Admins have a separate Leaves page in their menu.",
+    "related": [
+      "check_leave_balance",
+      "cancel_leave",
+      "leave_status",
+      "leave_types"
+    ]
+  },
+  {
+    "id": "check_leave_balance",
+    "title": "Check your leave balance",
+    "kind": "howto",
+    "aliases": [
+      "leave balance",
+      "balance kitna hai",
+      "kitni leave bachi hai",
+      "leaves left",
+      "remaining leave",
+      "leave balance kaha dekhu",
+      "meri leave kitni hain",
+      "el sl balance",
+      "leave kitni bachi",
+      "available leaves",
+      "how many leaves left",
+      "remaining leaves",
+      "छुट्टी बैलेंस"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Leave > Leave Balance",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Leave Balance' tab.",
+          "The balance for each leave type is shown here."
+        ],
+        "notes": "This balance is also shown in Settings > Leave Balance."
+      },
+      {
+        "roles": [
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > My Balance",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'My Balance' tab.",
+          "The balance for each leave type is shown here."
+        ]
+      }
+    ],
+    "related": [
+      "apply_leave",
+      "leave_types"
+    ]
+  },
+  {
+    "id": "leave_status",
+    "title": "Check the status of your leave",
+    "kind": "howto",
+    "aliases": [
+      "leave status",
+      "meri leave approve hui",
+      "leave pending hai",
+      "leave history",
+      "leave ka status",
+      "leave approved ya nahi",
+      "leave kahan atki hai",
+      "leave request status",
+      "meri leave ka kya hua",
+      "leave track",
+      "is my leave approved",
+      "leave pending",
+      "leave approval status",
+      "मेरी छुट्टी का स्टेटस"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Leave > Leave Status",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Leave Status' tab.",
+          "'Latest Leave Status' shows the stage of your request.",
+          "For older requests, see 'Leave History' in the 'Apply Leave' tab."
+        ],
+        "notes": "Statuses such as Pending Manager, Approved by Manager or Forwarded to Reporting Mgr depend on your approval chain."
+      },
+      {
+        "roles": [
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > Apply Leave > My Leave History",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Apply Leave' tab.",
+          "See your requests and their status under 'My Leave History' below."
+        ]
+      }
+    ],
+    "related": [
+      "apply_leave",
+      "cancel_leave"
+    ]
+  },
+  {
+    "id": "cancel_leave",
+    "title": "Edit or delete your leave request",
+    "kind": "howto",
+    "aliases": [
+      "leave cancel",
+      "leave cancel karni hai",
+      "leave delete",
+      "leave request hatao",
+      "leave withdraw",
+      "galat leave lag gayi",
+      "leave wapas lena",
+      "leave edit karni hai",
+      "leave request delete karna",
+      "apply ki hui leave hatani hai",
+      "cancel my leave",
+      "withdraw leave",
+      "delete leave request",
+      "edit leave"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Leave > Apply Leave > Leave History",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "In the 'Apply Leave' tab, see 'Leave History' below.",
+          "Open the request you want to remove and click 'Delete Request'."
+        ],
+        "notes": "A request can be edited or deleted only until a final decision is made on it."
+      },
+      {
+        "roles": [
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > Apply Leave > My Leave History",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Apply Leave' tab.",
+          "Find your request under 'My Leave History' below and edit or delete it from there."
+        ],
+        "notes": "A request can be edited or deleted only until a final decision is made on it."
+      }
+    ],
+    "related": [
+      "apply_leave",
+      "leave_status"
+    ]
+  },
+  {
+    "id": "apply_wfh",
+    "title": "Request Work From Home",
+    "kind": "howto",
+    "aliases": [
+      "wfh",
+      "work from home",
+      "wfh apply",
+      "ghar se kaam",
+      "wfh request",
+      "wfh kaise lagau",
+      "work from home request karni hai",
+      "wfh lena hai",
+      "home se kaam",
+      "wfh status",
+      "remote work",
+      "घर से काम"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Leave > Work From Home",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'Work From Home' tab.",
+          "Enter the Start Date, End Date and Reason.",
+          "Click 'Submit WFH Request'.",
+          "Past requests appear in 'WFH History'."
+        ]
+      },
+      {
+        "roles": [
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > My WFH",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Select the 'My WFH' tab.",
+          "Enter the Start Date, End Date and Reason.",
+          "Click 'Submit WFH Request'.",
+          "Past requests appear in 'My WFH History'."
+        ]
+      }
+    ],
+    "related": [
+      "apply_leave"
+    ]
+  },
+  {
+    "id": "approve_leave",
+    "title": "Approve or reject your team's leave",
+    "kind": "howto",
+    "aliases": [
+      "leave approve",
+      "leave approve kaha karu",
+      "pending leave requests",
+      "team ki leave",
+      "team ki leave approve",
+      "leave reject karni hai",
+      "approval pending",
+      "employee ki leave approve",
+      "leave requests dekhna",
+      "leave forward",
+      "leave approval",
+      "how to approve leave",
+      "approve a leave request",
+      "reject leave",
+      "pending leave approvals",
+      "approve karna",
+      "leave approve kaise kare",
+      "approve request",
+      "approve wfh",
+      "लीव अप्रूव कैसे करें",
+      "छुट्टी मंजूर करें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Leave > Employee Leaves",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "In the 'Employee Leaves' tab, see your team's requests (filters: All, Pending, Approved, Rejected, Forwarded).",
+          "Select a request and choose Approve or Reject.",
+          "Requests forwarded to you are in the 'Forwarded Leaves' tab."
+        ],
+        "notes": "The next approver is decided by your organisation's approval flow. You can also do this in chat: say 'show my pending approvals', then 'approve request 1' or 'reject request 1 because ...'."
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Leave > Employee Leaves",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "In the 'Employee Leaves' tab, see the employees' requests (filters: All, Pending, Approved, Rejected).",
+          "For managers' requests, open the 'Manager Leaves' tab.",
+          "Select a request and choose Approve or Reject."
+        ],
+        "notes": "The approval flow is configured in TorchX Management > Approval Flow. You can also do this in chat: say 'show my pending approvals', then 'approve request 1' or 'reject request 1 because ...'."
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Leaves",
+        "steps": [
+          "Open Leaves from the sidebar.",
+          "View and manage leave requests of all organisations."
+        ]
+      }
+    ],
+    "not_allowed_note": "Leave is approved by Managers and Admins. You can check which stage your own leave is at in the 'Leave Status' tab.",
+    "related": [
+      "approval_flow_setup",
+      "leave_status"
+    ]
+  },
+  {
+    "id": "leave_types",
+    "title": "Leave types and leave policy",
+    "kind": "policy",
+    "aliases": [
+      "leave types",
+      "kitne type ki leave hoti hai",
+      "leave policy",
+      "casual leave",
+      "sick leave policy",
+      "earned leave",
+      "kitni leave milti hai",
+      "comp off",
+      "compensatory leave",
+      "leave without pay",
+      "types of leave",
+      "how many leaves",
+      "leave rules"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "Leave > Leave Balance (ya My Balance)",
+        "steps": [
+          "Open Leave from the sidebar.",
+          "Employees use the 'Leave Balance' tab; Managers and Admins use the 'My Balance' tab.",
+          "The balance of every leave type on your account is shown here.",
+          "To read the company's full rules, open the leave policy in My Policies (if HR has published it)."
+        ],
+        "notes": "The app offers Earned Leave, Sick Leave, Compensatory Leave, Half Day EL, Half Day SL and Leave Without Pay, plus Maternity/Paternity where applicable. How much leave you get depends on your company's policy, so please confirm the exact number in Leave Balance or with HR."
+      }
+    ],
+    "related": [
+      "check_leave_balance",
+      "view_policies"
+    ]
+  }
+]

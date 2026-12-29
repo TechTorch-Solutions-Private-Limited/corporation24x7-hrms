@@ -154,6 +154,8 @@ app.use("/superadmin", superadminrouter);
 app.use("/ticket", ticketroute);
 app.use("/recruitment", recruitmentroute);
 app.use("/wfh", wfhroute);
+app.use("/regularization", require("../routes/regularization.routes"));
+app.use("/service-requests", require("../routes/serviceRequest.routes"));
 app.use("/approval-flow", approvalFlowRoute);
 app.use("/permission", permissionroute);
 app.use("/timesheet", timesheetroute);
@@ -193,6 +195,7 @@ app.use("/reports", reportsRouter);
 // Chat (1:1 + groups), voice/video call history + ICE config, and meeting scheduling.
 // Live messaging and call signalling run over Socket.IO (config/chatSocket.js).
 app.use("/chat", chatRouter);
+app.use("/chatbot", require("../chatbot/routes/chatbot.routes"));
 app.use("/meetings", meetingRouter);
 // Rewards & Gamification: XP, levels, badges, quests, streaks, leaderboards, kudos, store, seasons.
 app.use("/gamification", gamificationRouter);

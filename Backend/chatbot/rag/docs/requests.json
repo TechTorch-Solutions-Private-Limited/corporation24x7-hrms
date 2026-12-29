@@ -1,0 +1,257 @@
+[
+  {
+    "id": "submit_reimbursement",
+    "title": "Submit a reimbursement claim",
+    "kind": "howto",
+    "aliases": [
+      "reimbursement",
+      "claim submit",
+      "expense claim",
+      "bill submit karna",
+      "reimbursement kaise kare",
+      "paise wapas chahiye claim",
+      "receipt upload claim",
+      "travel claim",
+      "claim status",
+      "my claims",
+      "claim reimbursement",
+      "submit bill",
+      "रीइंबर्समेंट"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "Reimbursements",
+        "steps": [
+          "Open Reimbursements from the sidebar.",
+          "Create a new claim and choose the Reimbursement Type.",
+          "Enter the expense details and amount.",
+          "Attach the receipt in 'Upload Receipt(s) / Invoice(s)'.",
+          "Submit the claim and track its status in 'My Claims'."
+        ],
+        "notes": "Attaching a receipt or invoice is mandatory; the claim cannot be submitted without it."
+      }
+    ],
+    "not_allowed_note": "Super Admins review claims on the Reimbursements page. These steps for submitting a claim are for Employees, Managers and Admins.",
+    "related": [
+      "raise_ticket"
+    ]
+  },
+  {
+    "id": "raise_ticket",
+    "title": "Raise a support ticket or complaint",
+    "kind": "howto",
+    "aliases": [
+      "ticket raise",
+      "complaint",
+      "torchx voice",
+      "complaint kaise kare",
+      "problem report karni hai",
+      "support ticket",
+      "grievance",
+      "ticket banana hai",
+      "hr ko request bhejni hai",
+      "helpdesk ticket",
+      "report an issue",
+      "टिकट बनाएं"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "TorchX Voice > Submit New",
+        "steps": [
+          "Open TorchX Voice from the sidebar.",
+          "Select the 'Submit New' tab.",
+          "Choose the Type, Category and Sub-category, and enter a Title and details.",
+          "Click 'Submit Ticket'.",
+          "Check the status later under 'My Tickets'."
+        ],
+        "notes": "TorchX Voice is available depending on your plan. You also need the permission to raise tickets."
+      }
+    ],
+    "not_allowed_note": "Super Admins handle the tickets of admins, managers and employees in TorchX Voice."
+  },
+  {
+    "id": "upload_documents_files",
+    "title": "Upload or manage documents",
+    "kind": "howto",
+    "aliases": [
+      "document upload",
+      "file upload",
+      "documents kaha upload kare",
+      "apni file daalni hai",
+      "document add karna",
+      "file section",
+      "team documents",
+      "documents dekhna",
+      "certificate upload",
+      "upload document",
+      "upload file",
+      "share document",
+      "my documents"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "File",
+        "steps": [
+          "Open 'File' from the sidebar.",
+          "Click 'Upload document'.",
+          "Choose the file and upload it."
+        ],
+        "notes": "This is for your personal documents."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "File",
+        "steps": [
+          "Open 'File' from the sidebar.",
+          "Click 'Upload document'.",
+          "Choose the file and upload it."
+        ]
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Document",
+        "steps": [
+          "Open 'Document' from the sidebar and click 'Upload document'.",
+          "To see the team's documents, open 'Team Document'."
+        ],
+        "notes": "Both pages appear depending on permissions."
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Team Documents",
+        "steps": [
+          "Open Team Documents from the sidebar.",
+          "View documents uploaded by the different organisations."
+        ]
+      }
+    ],
+    "related": [
+      "upload_profile_documents"
+    ]
+  },
+  {
+    "id": "fill_timesheet",
+    "title": "Fill or approve a timesheet",
+    "kind": "howto",
+    "aliases": [
+      "timesheet",
+      "timesheet fill",
+      "timesheet kaise bhare",
+      "hours log karne hain",
+      "timesheet submit",
+      "timesheet approve",
+      "my work my jobs",
+      "timesheet fix request",
+      "work hours daalna",
+      "timesheet kaha hai",
+      "submit timesheet",
+      "log hours",
+      "approve timesheet"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Timesheet",
+        "steps": [
+          "Open Timesheet from the sidebar.",
+          "Tabs: My Work, My Jobs, Timesheets, Fix Requests.",
+          "Log your work and hours in 'My Work' and 'My Jobs'.",
+          "See your timesheet in 'Timesheets'; if there is a mistake, use 'Fix Requests'."
+        ],
+        "notes": "Timesheet is locked on the Basic plan and is available on the Advance plan or during a trial."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Timesheet",
+        "steps": [
+          "Open Timesheet from the sidebar.",
+          "View your team's timesheets and approve them."
+        ],
+        "notes": "Timesheet is locked on the Basic plan and is available on the Advance plan or during a trial."
+      },
+      {
+        "roles": [
+          "admin",
+          "superadmin"
+        ],
+        "path": "Timesheet",
+        "steps": [
+          "Open Timesheet from the sidebar.",
+          "Review and approve the team's/organisation's timesheets."
+        ],
+        "notes": "Timesheet is locked on the Basic plan and is available on the Advance plan or during a trial."
+      }
+    ]
+  },
+  {
+    "id": "overtime_request",
+    "title": "File or review overtime",
+    "kind": "howto",
+    "aliases": [
+      "overtime",
+      "overtime request",
+      "extra hours",
+      "ot request",
+      "overtime kaise file kare",
+      "extra kaam ke ghante",
+      "overtime approve",
+      "overtime hr review",
+      "ot hours payroll",
+      "overtime kaha hai",
+      "overtime approval"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "Overtime",
+        "steps": [
+          "Open Overtime from the sidebar.",
+          "File your extra working hours in the 'My Overtime' tab.",
+          "HR approves them and approved hours are added to payroll.",
+          "If you are the designated HR, review requests in the 'HR Review' tab."
+        ],
+        "notes": "The 'My Overtime' tab appears only when you are able to file overtime."
+      },
+      {
+        "roles": [
+          "superadmin"
+        ],
+        "path": "Overtime",
+        "steps": [
+          "Open Overtime from the sidebar.",
+          "Review requests and send approved hours to payroll."
+        ]
+      }
+    ],
+    "related": [
+      "payroll_overview_admin"
+    ]
+  }
+]

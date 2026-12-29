@@ -5,7 +5,19 @@ import React, {
   useLayoutEffect,
   useRef,
 } from "react";
-import { OffDayTag, OffDayNotice, isOffDay } from "./OffDayTag";
+import ApprovedHistory from "./ApprovedHistory";
+import {
+  OffDayTag,
+  OffDayNotice,
+  isOffDay,
+  offDayBg,
+  offDayHeaderText,
+  offDayMobileText,
+} from "./OffDayTag";
+import {
+  TimesheetTrackerDropdown,
+  getTimesheetRemark,
+} from "./TimesheetTracker";
 import TimesheetNotificationSettings from "./TimesheetNotificationSettings";
 import {
   useMyProjects,
@@ -47,10 +59,10 @@ import {
   useOrgAllJobs,
 } from "../../auth/server-state/timesheet/timesheet.hook";
 import {
-  TimesheetTrackerDropdown,
-  getTimesheetStatusLabel,
-} from "./TimesheetTracker";
-import { FixRequestsInbox } from "./FixRequest";
+  FixRequestsInbox,
+  FixRequestTabBadge,
+  useTabFromUrl,
+} from "./FixRequest";
 import {
   generateCSV,
   downloadCSV,
@@ -81,7 +93,7 @@ const fmtShort = (d) =>
   new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const fmtDuration = (mins) => {
   if (!mins && mins !== 0) return "—";
-  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  return `${Math.floor(mins / 60)}h ${Math.round(mins % 60)}m`;
 };
 const fmtSeconds = (s) => {
   const h = Math.floor(s / 3600),
@@ -1102,9 +1114,9 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
   });
   const todayISO = todayISTKey();
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden min-w-0">
+    <div className="bg-white border border-gray-400 rounded-lg shadow-sm overflow-hidden min-w-0">
       {/* Mobile: stacked day-by-day list — no horizontal scroll needed */}
-      <div className="flex flex-col divide-y divide-gray-100 sm:hidden">
+      <div className="flex flex-col divide-y divide-gray-400 sm:hidden">
         {days.map((d, i) => {
           const iso = d.toISOString().slice(0, 10);
           const isToday = iso === todayISO;
@@ -1116,6 +1128,8 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
               className={cn(
                 "p-3 min-w-0",
                 isToday ? "bg-[#730042]/[0.04]" : "",
+                offDayBg(weekDays[iso], iso),
+                offDayMobileText(weekDays[iso], iso),
               )}
             >
               <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
@@ -1171,7 +1185,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -1190,7 +1204,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
 
       {/* Tablet/desktop: 7-column grid */}
       <div className="hidden sm:block min-w-0">
-        <div className="grid grid-cols-7 border-b border-gray-100">
+        <div className="grid grid-cols-7 border-b border-gray-400">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const isToday = iso === todayISO;
@@ -1199,29 +1213,29 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
               <div
                 key={iso}
                 className={cn(
-                  "px-1 sm:px-2 pt-3 pb-2 text-center min-w-0",
-                  i < 6 ? "border-r border-gray-100" : "",
+                  "px-1 sm:px-2 py-1.5 text-center min-w-0",
+                  i < 6 ? "border-r border-gray-400" : "",
                   isToday ? "bg-[#730042]/[0.05]" : "",
+                  offDayBg(weekDays[iso], iso),
+                  offDayHeaderText(weekDays[iso], iso),
                 )}
               >
-                <div className="text-[9px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-wide">
-                  {DAY_NAMES[i]}
-                </div>
                 <div
-                  className={cn(
-                    "text-base sm:text-lg font-extrabold mt-0.5",
-                    isToday ? "text-[#730042]" : "text-gray-800",
-                  )}
+                  className={`text-[12px] sm:text-[13px] font-bold whitespace-nowrap ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
-                  {d.getDate()}
+                  {DAY_NAMES[i]}/{d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
+                  <div
+                    className={`mt-1 text-[9px] sm:text-[10px] font-bold rounded px-1 py-0.5 truncate ${
+                      mins >= 480
+                        ? "text-green-700 bg-green-100"
+                        : "text-red-700 bg-red-100"
+                    }`}
+                  >
                     {fmtDuration(mins)}
                   </div>
-                ) : (
-                  <div className="mt-1 h-[18px]" />
-                )}
+                ) : null}
               </div>
             );
           })}
@@ -1236,8 +1250,9 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                 key={iso}
                 className={cn(
                   "px-1 sm:px-1.5 py-2 flex flex-col gap-1 min-w-0",
-                  i < 6 ? "border-r border-gray-100" : "",
+                  i < 6 ? "border-r border-gray-400" : "",
                   isToday ? "bg-[#730042]/[0.02]" : "",
+                  offDayBg(weekDays[iso], iso),
                 )}
               >
                 {logs.map((log) => (
@@ -1265,7 +1280,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
                   iso <= todayISO && (
                     <button
@@ -2051,13 +2066,10 @@ function SheetDetailModal({ person, onClose }) {
                     <span className="text-[12px] font-bold text-gray-900">
                       {fmtDate(ts.week_start)} — {fmtDate(ts.week_end)}
                     </span>
-                    <Badge tw={ss.tw}>
-                      {getTimesheetStatusLabel(ts) || ss.label}
-                    </Badge>
-                    <TimesheetTrackerDropdown
-                      timesheet={ts}
-                      showLabel={false}
-                    />
+                    <span className="flex items-center gap-1.5 flex-wrap justify-end">
+                      <Badge tw={ss.tw}>{ss.label}</Badge>
+                      <TimesheetTrackerDropdown timesheet={ts} />
+                    </span>
                   </div>
                   <div className="flex items-center gap-4 flex-wrap text-[11px]">
                     <span className="text-gray-500">
@@ -2081,7 +2093,7 @@ function SheetDetailModal({ person, onClose }) {
                       </span>
                     )}
                   </div>
-                  {ts.remarks && (
+                  {getTimesheetRemark(ts) && (
                     <div className="mt-2 text-[12px] text-gray-500 px-3 py-2 bg-gray-50/80 rounded-lg border-l-[3px] border-l-[#730042] break-words">
                       {ts.remarks}
                     </div>
@@ -2098,6 +2110,10 @@ function SheetDetailModal({ person, onClose }) {
 
 export default function SuperAdminTimesheet() {
   const [tab, setTab] = useState("overview");
+  useTabFromUrl(
+    setTab,
+    NAV_TABS.map((t) => t.id),
+  );
 
   // The app shell's scroll container has its own padding, so `top-0` would leave a gap above the
   // sticky header where scrolled content shows through. Pull the header up by exactly that padding.
@@ -2749,6 +2765,9 @@ export default function SuperAdminTimesheet() {
                         {approvals.length}
                       </span>
                     )}
+                    {t.id === "fix-requests" && (
+                      <FixRequestTabBadge active={active} />
+                    )}
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -3367,14 +3386,11 @@ export default function SuperAdminTimesheet() {
                               (STATUS_STYLE[ts.status] || STATUS_STYLE.draft).tw
                             }
                           >
-                            {getTimesheetStatusLabel(ts) ||
+                            {
                               (STATUS_STYLE[ts.status] || STATUS_STYLE.draft)
-                                .label}
+                                .label
+                            }
                           </Badge>
-                          <TimesheetTrackerDropdown
-                            timesheet={ts}
-                            showLabel={false}
-                          />
                         </div>
                       </div>
                       <div className="flex gap-2 shrink-0 w-full sm:w-auto">
@@ -3401,6 +3417,7 @@ export default function SuperAdminTimesheet() {
                 ))}
               </div>
             )}
+            <ApprovedHistory />
           </div>
         )}
 
@@ -3500,34 +3517,29 @@ export default function SuperAdminTimesheet() {
                   </div>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     {currentWeekSheet ? (
-                      <>
-                        <Badge
-                          tw={
-                            (
-                              STATUS_STYLE[currentWeekSheet.status] ||
-                              STATUS_STYLE.draft
-                            ).tw
-                          }
-                        >
-                          {getTimesheetStatusLabel(currentWeekSheet) ||
-                            (
-                              STATUS_STYLE[currentWeekSheet.status] ||
-                              STATUS_STYLE.draft
-                            ).label}
-                        </Badge>
-                        <TimesheetTrackerDropdown
-                          timesheet={currentWeekSheet}
-                          showLabel={false}
-                        />
-                      </>
+                      <Badge
+                        tw={
+                          (
+                            STATUS_STYLE[currentWeekSheet.status] ||
+                            STATUS_STYLE.draft
+                          ).tw
+                        }
+                      >
+                        {
+                          (
+                            STATUS_STYLE[currentWeekSheet.status] ||
+                            STATUS_STYLE.draft
+                          ).label
+                        }
+                      </Badge>
                     ) : (
                       <span className="text-[12px] text-gray-400">
                         Not submitted
                       </span>
                     )}
-                    {currentWeekSheet?.remarks && (
+                    {getTimesheetRemark(currentWeekSheet) && (
                       <span className="text-[12px] text-gray-500 italic truncate">
-                        "{currentWeekSheet.remarks}"
+                        "{getTimesheetRemark(currentWeekSheet)}"
                       </span>
                     )}
                   </div>

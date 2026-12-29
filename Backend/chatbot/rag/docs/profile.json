@@ -1,0 +1,342 @@
+[
+  {
+    "id": "change_doj",
+    "title": "Change the Date of Joining",
+    "kind": "howto",
+    "aliases": [
+      "doj",
+      "doj kaha badlu",
+      "date of joining",
+      "joining date",
+      "joining date galat hai",
+      "join date edit",
+      "date of joining edit",
+      "doj change",
+      "joining date change karni hai",
+      "doj update",
+      "joining date is wrong",
+      "edit date of joining",
+      "update doj",
+      "wrong joining date",
+      "जॉइनिंग डेट बदलें",
+      "date of joining कहाँ बदलें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Settings > Contact info > Date of joining",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact info' tab on the left.",
+          "Choose the correct date in the 'Date of joining' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "This is a field on your own profile. The Onboarding Edit screen does not have it for other employees; each employee changes it from their own Settings. The date is shown on the dashboard instead of the account creation date."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Settings > Contact & office > Date of joining",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact & office' tab.",
+          "Choose the correct date in the 'Date of joining' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "This is a field on your own profile. The Onboarding Edit screen does not have it for other employees; each employee changes it from their own Settings."
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Settings > Contact > Date of joining",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact' tab.",
+          "Choose the correct date in the 'Date of joining' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "This is a field on your own profile. The Onboarding Edit screen does not have it for other employees; each employee changes it from their own Settings."
+      }
+    ],
+    "not_allowed_note": "This field is not available this way on the Super Admin Settings page. Employees, Managers and Admins can change it from their own Settings > Contact tab.",
+    "related": [
+      "change_dob",
+      "update_phone_numbers"
+    ]
+  },
+  {
+    "id": "change_dob",
+    "title": "Change the Date of Birth",
+    "kind": "howto",
+    "aliases": [
+      "dob",
+      "date of birth",
+      "birth date",
+      "janam tithi",
+      "dob galat hai",
+      "dob kaha badlu",
+      "date of birth edit",
+      "birthday date change",
+      "dob update",
+      "janmdin ki date",
+      "birthday is wrong",
+      "update dob",
+      "edit date of birth",
+      "जन्मतिथि बदलें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Settings > Contact info > Date of birth",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact info' tab.",
+          "Choose the date in the 'Date of birth' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "The date of birth cannot be in the future. Birthday wishes to your team go out on this date."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Settings > Contact & office > Date of birth",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact & office' tab.",
+          "Choose the date in the 'Date of birth' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "The date of birth cannot be in the future."
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Settings > Contact > Date of birth",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact' tab.",
+          "Choose the date in the 'Date of birth' field.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "The date of birth cannot be in the future."
+      }
+    ],
+    "related": [
+      "change_doj"
+    ]
+  },
+  {
+    "id": "update_phone_numbers",
+    "title": "Update your phone number or emergency contact",
+    "kind": "howto",
+    "aliases": [
+      "phone number",
+      "mobile number change",
+      "number badalna",
+      "contact number update",
+      "personal contact",
+      "emergency contact",
+      "e contact",
+      "phone number galat hai",
+      "mobile no update",
+      "emergency number add",
+      "change mobile number",
+      "update phone",
+      "mobile number",
+      "फोन नंबर बदलें"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee"
+        ],
+        "path": "Settings > Contact info",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact info' tab.",
+          "Enter the new 10-digit number in 'Personal contact' or 'Emergency contact'.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "Both numbers must be exactly 10 digits, and the emergency contact must be different from the personal contact."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Settings > Contact & office",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact & office' tab.",
+          "Enter the new 10-digit number in 'Personal contact' or 'Emergency contact'.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "Both numbers must be exactly 10 digits, and the emergency contact must be different from the personal contact."
+      },
+      {
+        "roles": [
+          "admin"
+        ],
+        "path": "Settings > Contact",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Contact' tab.",
+          "Enter the new 10-digit number in 'Personal contact' or 'Emergency contact'.",
+          "Click 'Save contact info'."
+        ],
+        "notes": "Both numbers must be exactly 10 digits, and the emergency contact must be different from the personal contact."
+      }
+    ],
+    "related": [
+      "change_doj"
+    ]
+  },
+  {
+    "id": "change_profile_photo",
+    "title": "Change your profile photo or avatar",
+    "kind": "howto",
+    "aliases": [
+      "profile photo",
+      "profile picture",
+      "photo change",
+      "dp badalni hai",
+      "avatar",
+      "profile pic upload",
+      "photo upload karna",
+      "avatar change",
+      "apni photo lagani hai",
+      "profile image",
+      "change photo",
+      "upload picture",
+      "प्रोफाइल फोटो"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "manager",
+          "admin"
+        ],
+        "path": "Settings > Avatar",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Avatar' tab.",
+          "Upload a photo, or pick an avatar with 'Choose a style'.",
+          "To remove the photo, click 'Remove avatar'."
+        ],
+        "notes": "If no avatar is set, a default avatar with your initials is shown."
+      }
+    ]
+  },
+  {
+    "id": "update_bank_details",
+    "title": "Add or update bank account details",
+    "kind": "howto",
+    "aliases": [
+      "bank details",
+      "bank account",
+      "account number update",
+      "ifsc code",
+      "bank name badlna",
+      "salary account change",
+      "bank details galat hai",
+      "bank account add karna",
+      "account holder name",
+      "banking details",
+      "change bank account",
+      "ifsc",
+      "salary account",
+      "बैंक डिटेल"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "admin"
+        ],
+        "path": "Settings > Documents & Banking",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Documents & Banking' tab.",
+          "Enter Bank name, Account holder name, Account number and IFSC code.",
+          "Click 'Save banking details'."
+        ],
+        "notes": "The account number must be 9 to 18 digits and the IFSC code must be in the correct format (for example ABCD0123456)."
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Settings > Documents",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Documents' tab.",
+          "In the Banking section, enter Bank name, Account holder name, Account number and IFSC code.",
+          "Click 'Save banking details'."
+        ],
+        "notes": "The account number must be 9 to 18 digits and the IFSC code must be in the correct format (for example ABCD0123456)."
+      }
+    ],
+    "related": [
+      "upload_profile_documents"
+    ]
+  },
+  {
+    "id": "upload_profile_documents",
+    "title": "Upload resume, Aadhaar, PAN or experience letter",
+    "kind": "howto",
+    "aliases": [
+      "resume upload",
+      "aadhaar upload",
+      "pan card upload",
+      "experience letter upload",
+      "documents upload profile",
+      "aadhar card add",
+      "kyc documents",
+      "apna resume daalna",
+      "pan card lagana",
+      "personal documents",
+      "upload aadhaar",
+      "upload pan",
+      "upload resume",
+      "experience letter"
+    ],
+    "variants": [
+      {
+        "roles": [
+          "employee",
+          "admin"
+        ],
+        "path": "Settings > Documents & Banking",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Documents & Banking' tab.",
+          "Upload the file in the Resume, Aadhaar card, PAN card or Experience letter field.",
+          "Click 'Save documents'."
+        ]
+      },
+      {
+        "roles": [
+          "manager"
+        ],
+        "path": "Settings > Documents",
+        "steps": [
+          "Open Settings from the sidebar.",
+          "Select the 'Documents' tab.",
+          "Upload the file in the Resume or other document field.",
+          "Click 'Save documents'."
+        ]
+      }
+    ],
+    "related": [
+      "upload_documents_files"
+    ]
+  }
+]

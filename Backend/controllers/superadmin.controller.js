@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { parseRejectionReason } = require("../utils/leaveRejection.utils");
 
 const SuperAdminModel = require("../Models/superadmin.model");
 const {
@@ -13,6 +14,7 @@ const AdminModel = require("../Models/Admin.model");
 const Managermodel = require("../Models/manager.model");
 const Usermodel = require("../Models/user.model");
 const announcementmodel = require("../Models/announcement.model");
+const { notifyAnnouncement } = require("../utils/announcementNotify.utils");
 const uidmodel = require("../Models/UIDmodel.model");
 const LeaveBalance = require("../Models/leavebalance.model");
 const Leave = require("../Models/leave.model");
@@ -951,7 +953,7 @@ const verifyOtp = async (req, res, next) => {
       email: superAdmin.email,
     },
     process.env.JWT_SECRET,
-    { expiresIn: "7d" },
+    { expiresIn: "15d" },
   );
 
   const resetToken = jwt.sign(
@@ -966,7 +968,7 @@ const verifyOtp = async (req, res, next) => {
 
   res.cookie("token", token, {
     ...cookieOpts,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: 15 * 24 * 60 * 60 * 1000,
   });
   res.cookie("superResetToken", resetToken, {
     ...cookieOpts,
@@ -1277,7 +1279,7 @@ const createAdmin = async (req, res, next) => {
     const verifyToken = jwt.sign(
       { adminid: admin._id },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" },
+      { expiresIn: "15d" },
     );
     const verifyLink = `${process.env.BASE_URL}/talent/api/admin/verify/${verifyToken}`;
 
@@ -2796,6 +2798,8 @@ const rejectleavebyadmin = async (req, res, next) => {
   const { id } = req.params;
   const { leaveFor } = req.query;
   const organisation_id = req.superAdmin._id;
+  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
+  if (reasonError) return next(reasonError);
 
   if (leaveFor === "employee") {
     const leave = await Leave.findOne({
@@ -2814,7 +2818,7 @@ const rejectleavebyadmin = async (req, res, next) => {
     leave.status = "rejected_superadmin";
     leave.rejectedBy = req.superAdmin._id;
     leave.rejectedByModel = "SuperAdmin";
-    leave.remarks = req.body?.remarks || "Rejected by SuperAdmin";
+    leave.remarks = rejectReason;
     leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await leave.save();
 
@@ -2854,7 +2858,7 @@ const rejectleavebyadmin = async (req, res, next) => {
     leave.status = "rejected_superadmin";
     leave.rejectedBy = req.superAdmin._id;
     leave.rejectedByModel = "SuperAdmin";
-    leave.remarks = req.body?.remarks || "Rejected by SuperAdmin";
+    leave.remarks = rejectReason;
     leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await leave.save();
 
@@ -2899,6 +2903,7 @@ const rejectleavebyadmin = async (req, res, next) => {
   leave.rejectedBy = req.superAdmin._id;
   leave.rejectedByModel = "SuperAdmin";
   leave.rejectedAt = new Date();
+  leave.remarks = rejectReason;
   leave.deleteAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await leave.save();
 
@@ -2913,7 +2918,7 @@ const rejectleavebyadmin = async (req, res, next) => {
     decidedByName:
       `${req.superAdmin.f_name || ""} ${req.superAdmin.l_name || ""}`.trim() ||
       "SuperAdmin",
-    remarks: `Rejected by SuperAdmin`,
+    remarks: rejectReason,
   });
 
   res.status(200).json({ message: "Leave rejected successfully", leave });
@@ -2984,6 +2989,13 @@ const createannouncement = async (req, res, next) => {
       expiresAt,
       createdBy: req.superAdmin._id,
       createdByModel: "SuperAdmin",
+    });
+
+    // bell notification for everyone in the audience (never blocks the response)
+    notifyAnnouncement({
+      announcement,
+      creatorId: req.superAdmin._id,
+      creatorModel: "SuperAdmin",
     });
 
     res.status(201).json({
