@@ -1,7 +1,11 @@
 const ActiveTimer = require("../Models/Activetimer.model");
 const TSJob = require("../Models/Tsjob.model");
 const TimeLog = require("../Models/Timelog.model");
-const { resolveActor, resolveOrgId, httpError } = require("../utils/heirarchy.utils");
+const {
+  resolveActor,
+  resolveOrgId,
+  httpError,
+} = require("../utils/heirarchy.utils");
 const { endOfISTDay, startOfISTDay } = require("../utils/Istdate.utils");
 const { classifyNonWorkingDay } = require("../automatic/weekoffcalendar");
 const {
@@ -28,9 +32,28 @@ const startTimer = async (req, res, next) => {
   if (!job) return next(httpError("job is required", 400));
 
   // Holiday / week-off: timer can't be started (day is paid automatically).
-  const todayStatus = await classifyNonWorkingDay(new Date(), organisation_id, actor.id, actor.model);
+  const todayStatus = await classifyNonWorkingDay(
+    new Date(),
+    organisation_id,
+    actor.id,
+    actor.model,
+  );
   if (todayStatus.type === "holiday" || todayStatus.type === "week_off") {
     return next(httpError(offDayBlockMessage(todayStatus), 400));
+  }
+
+  // One timesheet entry per person per day.
+  const alreadyFilled = await TimeLog.exists({
+    organisation_id,
+    logged_by: actor.id,
+    logged_by_model: actor.model,
+    log_date: {
+      $gte: startOfISTDay(new Date()),
+      $lte: endOfISTDay(new Date()),
+    },
+  });
+  if (alreadyFilled) {
+    return next(httpError("Timesheet is already filled for today", 409));
   }
 
   // Block if any timer (running OR paused) already exists
@@ -40,12 +63,14 @@ const startTimer = async (req, res, next) => {
     user_model: actor.model,
   });
   if (existing) {
-    return next(httpError(
-      existing.status === "paused"
-        ? "You have a paused timer. Resume or stop it before starting a new one."
-        : "A timer is already running. Stop it first.",
-      409
-    ));
+    return next(
+      httpError(
+        existing.status === "paused"
+          ? "You have a paused timer. Resume or stop it before starting a new one."
+          : "A timer is already running. Stop it first.",
+        409,
+      ),
+    );
   }
 
   // Verify the job is assigned to this user
@@ -56,7 +81,9 @@ const startTimer = async (req, res, next) => {
     jobDoc.assigned_to.toString() === actor.id.toString() &&
     jobDoc.assigned_to_model === actor.model;
   if (!isAssignee) {
-    return next(httpError("You can only track time on jobs assigned to you", 403));
+    return next(
+      httpError("You can only track time on jobs assigned to you", 403),
+    );
   }
 
   // Auto-move job out of "not_started" the moment the assignee actually starts working on it
@@ -98,7 +125,13 @@ const heartbeatTimer = async (req, res, next) => {
   if (!timer) return next(httpError("No active timer found", 404));
 
   if (timer.status !== "running") {
-    return res.status(200).json({ success: true, message: "Timer is paused, heartbeat ignored", timer });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Timer is paused, heartbeat ignored",
+        timer,
+      });
   }
 
   const now = new Date();
@@ -135,13 +168,14 @@ const pauseTimer = async (req, res, next) => {
     user_model: actor.model,
   });
   if (!timer) return next(httpError("No active timer found", 404));
-  if (timer.status === "paused") return next(httpError("Timer is already paused", 400));
+  if (timer.status === "paused")
+    return next(httpError("Timer is already paused", 400));
 
   const now = new Date();
   // Cap partial interval since last heartbeat
   const secondsSinceHeartbeat = Math.min(
     Math.max(0, Math.floor((now - timer.last_heartbeat_at) / 1000)),
-    HEARTBEAT_CAP_SECONDS
+    HEARTBEAT_CAP_SECONDS,
   );
   timer.accumulated_seconds += secondsSinceHeartbeat;
   timer.status = "paused";
@@ -166,7 +200,8 @@ const resumeTimer = async (req, res, next) => {
     user_model: actor.model,
   });
   if (!timer) return next(httpError("No active timer found", 404));
-  if (timer.status === "running") return next(httpError("Timer is already running", 400));
+  if (timer.status === "running")
+    return next(httpError("Timer is already running", 400));
 
   const now = new Date();
   timer.status = "running";
@@ -202,7 +237,7 @@ const stopTimer = async (req, res, next) => {
   if (timer.status === "running") {
     const remaining = Math.min(
       Math.max(0, Math.floor((new Date() - timer.last_heartbeat_at) / 1000)),
-      HEARTBEAT_CAP_SECONDS
+      HEARTBEAT_CAP_SECONDS,
     );
     finalSeconds += remaining;
   }
@@ -228,7 +263,7 @@ const stopTimer = async (req, res, next) => {
     existingMinutes,
     durationMinutes,
     dailyLimitMinutes,
-    dayType
+    dayType,
   );
 
   const timeLog = await TimeLog.create({
@@ -257,7 +292,9 @@ const stopTimer = async (req, res, next) => {
   await ActiveTimer.deleteOne({ _id: timer._id });
   await recomputeJobHours(jobDoc._id);
 
-  res.status(200).json({ success: true, message: "Timer stopped and logged", timeLog });
+  res
+    .status(200)
+    .json({ success: true, message: "Timer stopped and logged", timeLog });
 };
 
 // ─── getActiveTimer ───────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import LeaveDatePicker, { isWeekendStr } from "../../components/leave/LeaveDatePicker";
+import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import {
   useApplyLeave,
   useGetAllLeaves,
@@ -840,6 +840,10 @@ const LeaveApplyTab = ({ employee, showToast }) => {
     if (!form.leaveType) e.leaveType = "Select a leave type";
     if (!form.startDate) e.startDate = "Required";
     else if (isWeekendStr(form.startDate)) e.startDate = "Leave cannot start on a Saturday or Sunday";
+    else if (form.startDate < minLeaveStart(form.leaveType))
+      e.startDate = isSickType(form.leaveType)
+        ? "Sick leave can be applied only up to 7 days back"
+        : "Back-dated leave is allowed only for Sick Leave";
     if (!form.endDate) e.endDate = "Required";
     else if (isWeekendStr(form.endDate)) e.endDate = "Leave cannot end on a Saturday or Sunday";
     if ((form.reason || "").trim().length < 10)
@@ -942,6 +946,7 @@ const LeaveApplyTab = ({ employee, showToast }) => {
             <LeaveDatePicker
               value={form.startDate}
               onChange={(v) => set("startDate", v)}
+              min={minLeaveStart(form.leaveType)}
               className={`${inputBase} ${ib("startDate")}`}
             />
           </FormField>
@@ -949,7 +954,7 @@ const LeaveApplyTab = ({ employee, showToast }) => {
             <LeaveDatePicker
               value={form.endDate}
               onChange={(v) => set("endDate", v)}
-              min={form.startDate || undefined}
+              min={form.startDate || minLeaveStart(form.leaveType)}
               className={`${inputBase} ${ib("endDate")}`}
             />
           </FormField>

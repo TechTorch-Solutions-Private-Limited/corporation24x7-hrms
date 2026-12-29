@@ -102,9 +102,9 @@ const isCoAdmin = (n) =>
 const isConsultant = (n) =>
   n.kind === "consultant" ||
   n.isConsultant === true ||
-  /consultant/.test(norm(n.role)) ||
-  /consultant/.test(norm(n.employeeType || n.employee_type || "")) ||
-  (n.lines || []).some((l) => /\bconsultant\b/i.test(String(l || "")));
+  /consultan(t|cy)/.test(norm(n.role)) ||
+  /consultan(t|cy)/.test(norm(n.employeeType || n.employee_type || "")) ||
+  (n.lines || []).some((l) => /\bconsultan(t|cy)\b/i.test(String(l || "")));
 
 function tierOf(n) {
   if (n.kind === "sa" || n.kind === "org") return 0;
@@ -126,6 +126,9 @@ function roleLabel(n) {
   if (isConsultant(n)) return ["Consultant", "External Consultant"];
   return ["Employee", "Team Member"];
 }
+
+// card that gets the special Consultant look (own colour, bigger size, star)
+const isConsCard = (n) => tierOf(n) === 4 && !n.isTeamLead && isConsultant(n);
 
 /* ==========================================================================
    PNG EXPORT (shared by all roles) - unchanged logic
@@ -473,7 +476,7 @@ export const TREE_STYLES = `
   /* ---------- card ---------- */
   .ot-cardwrap { position:relative; z-index:1; flex-shrink:0; width:var(--cw); max-width:100%; min-width:0; }
   .ot-cardwrap--root { --ot-acc:#7a0a4a; --ot-ring:rgba(122,10,74,.15); }
-  /* Role colours (same as legend): CEO maroon, Admin orange, Co-Admin crimson, Manager and Senior Manager blue, Team Lead purple, Employee/Consultant teal */
+  /* Role colours (same as legend): CEO maroon, Admin orange, Co-Admin crimson, Manager and Senior Manager blue, Team Lead purple, Employee teal, Consultant red */
   .ot-cardwrap--sa { --ot-acc:#7a0a4a; --ot-ring:rgba(122,10,74,.15); }
   .ot-cardwrap--sa .ot-card { border-color:#e9b3d0; background:linear-gradient(180deg,#fdf2f8,#fff); }
   .ot-cardwrap--sa .ot-role { color:#7a0a4a; background:#fbe3f0; border-radius:999px; padding:2px 8px; width:max-content; margin-left:auto; margin-right:auto; }
@@ -522,6 +525,26 @@ export const TREE_STYLES = `
   .ot-cardwrap--emp .ot-card.is-muted { opacity:.8; }
   .ot-exporting .ot-cardwrap--emp .ot-card.is-muted .ot-bar { background:#0f766e; }
   .ot-exporting .ot-cardwrap--emp .ot-card.is-muted .ot-av { background:#0f766e; color:#fff; }
+  .ot-cardwrap--cons { --ot-acc:#dc2626; --ot-ring:rgba(220,38,38,.18); }
+  .ot-cardwrap--cons .ot-card { border-color:#fca5a5; background:linear-gradient(180deg,#fef2f2,#fff); }
+  .ot-cardwrap--cons .ot-role { color:#991b1b; background:#fee2e2; border-radius:999px; padding:2px 8px; width:max-content; margin-left:auto; margin-right:auto; }
+  .ot-cardwrap--cons .ot-bar { background:#dc2626; }
+  .ot-cardwrap--cons .ot-av { background:#dc2626; color:#fff; }
+  .ot-cardwrap--cons .ot-card.is-muted { opacity:.8; }
+  .ot-exporting .ot-cardwrap--cons .ot-card.is-muted .ot-bar { background:#dc2626; }
+  .ot-exporting .ot-cardwrap--cons .ot-card.is-muted .ot-av { background:#dc2626; color:#fff; }
+  /* Consultant: bigger card + gold star on the right so it stands out from everyone */
+  .ot-node.ot-cons, .ot-col.ot-cons { --cw:182px; }
+  .ot-t4 .ot-cardwrap--cons .ot-card { --fs:13px; padding:18px 12px 16px; border-width:2.5px; border-radius:14px; }
+  .ot-t4 .ot-cardwrap--cons .ot-av { width:46px; height:46px; font-size:15px; }
+  .ot-t4 .ot-cardwrap--cons .ot-bar { width:56px; margin-left:-28px; height:5px; }
+  .ot-cardwrap--cons .ot-sub { font-size:10.5px; }
+  .ot-cons-star {
+    position:absolute; top:-13px; right:-13px; z-index:7; width:28px; height:28px; border-radius:50%;
+    background:#f59e0b; color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:16px; line-height:1; pointer-events:none;
+    box-shadow:0 2px 8px rgba(245,158,11,.5), 0 0 0 2.5px #fff;
+  }
   .ot-card {
     --fs:12px;
     width:100%; background:#fff; border:1.5px solid #e5e7eb; border-radius:12px;
@@ -664,6 +687,7 @@ export const TREE_STYLES = `
     .ot-t2 { --cw:156px; }
     .ot-t3 { --cw:140px; }
     .ot-t4 { --cw:126px; }
+    .ot-node.ot-cons, .ot-col.ot-cons { --cw:156px; }
     .ot-tree-toolbar { justify-content:center; flex-wrap:wrap; }
   }
 `;
@@ -730,11 +754,14 @@ function OrgCard({ node }) {
       ? "ot-cardwrap--mgr"
       : node.isTeamLead
       ? "ot-cardwrap--tl"
+      : isConsCard(node)
+      ? "ot-cardwrap--cons"
       : "ot-cardwrap--emp";
 
   return (
     <div className={`ot-cardwrap${isRoot ? " ot-cardwrap--root" : ""}${roleCls ? " " + roleCls : ""}`}>
       {node.isYou && <span className="ot-you">You</span>}
+      {isConsCard(node) && <span className="ot-cons-star" title="Consultant">★</span>}
       <div className={cls} onClick={node.onClick}>
         <span className="ot-bar" />
         <span className="ot-role">{role[0]}</span>
@@ -805,17 +832,20 @@ const isHorizontal = (n, maxH) => {
   return k >= 2 && k <= maxH;
 };
 
-function TreeNode({ node }) {
+// parentV: this node hangs off a vertically stacked parent. Its card sits at the
+// left under the spine, so its own reportees must stack too (a side-by-side
+// row would be centred far from the card and the branch line would not reach it).
+function TreeNode({ node, parentV = false }) {
   const c = useContext(Ctx);
   const kids = node.children || [];
   const isOpen = c.forceAll || c.open.has(node.key);
   const showKids = isOpen && kids.length > 0;
-  const horizontal = isHorizontal(node, c.maxH);
+  const horizontal = !parentV && isHorizontal(node, c.maxH);
   const onIdx = kids.findIndex((k) => c.chain.has(k.key));
   const lineOn = c.chain.has(node.key) && onIdx >= 0;
 
   return (
-    <div className={`ot-node ot-t${tierOf(node)} ot-node--${horizontal ? "h" : "v"}`}>
+    <div className={`ot-node ot-t${tierOf(node)}${isConsCard(node) ? " ot-cons" : ""} ot-node--${horizontal ? "h" : "v"}`}>
       <OrgCard node={node} />
 
       {showKids && horizontal && (
@@ -830,7 +860,7 @@ function TreeNode({ node }) {
               return (
                 <div
                   key={child.key}
-                  className={`ot-col ot-t${tierOf(child)} ot-col--${posClass(i, kids.length)}${childStacked ? " ot-col--v" : ""}${lineOn && i === onIdx ? " ot-online" : ""}`}
+                  className={`ot-col ot-t${tierOf(child)}${isConsCard(child) ? " ot-cons" : ""} ot-col--${posClass(i, kids.length)}${childStacked ? " ot-col--v" : ""}${lineOn && i === onIdx ? " ot-online" : ""}`}
                 >
                   <TreeNode node={child} />
                 </div>
@@ -847,7 +877,7 @@ function TreeNode({ node }) {
               key={child.key}
               className={`ot-item${i === kids.length - 1 ? " ot-item--last" : ""}${lineOn && i === onIdx ? " ot-online" : ""}${lineOn && i < onIdx ? " ot-spine-on" : ""}`}
             >
-              <TreeNode node={child} />
+              <TreeNode node={child} parentV />
             </div>
           ))}
         </div>
@@ -892,7 +922,7 @@ const LEGEND = [
   ["Manager / Senior Manager", "#2563eb"],
   ["Team Lead", "#7c3aed"],
   ["Employee", "#0f766e"],
-  
+  ["Consultant ★", "#dc2626"],
 ];
 
 const DEFAULT_THEME = {

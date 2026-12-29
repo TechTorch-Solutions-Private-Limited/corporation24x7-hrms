@@ -283,6 +283,20 @@ const logTime = async (req, res, next) => {
     );
   }
 
+  // One timesheet entry per person per day.
+  const alreadyFilled = await TimeLog.exists({
+    organisation_id,
+    logged_by: actor.id,
+    logged_by_model: actor.model,
+    log_date: {
+      $gte: parseISTDateOnly(log_date),
+      $lte: endOfISTDay(parseISTDateOnly(log_date)),
+    },
+  });
+  if (alreadyFilled) {
+    return next(httpError("Timesheet is already filled for this date", 409));
+  }
+
   const jobDoc = await TSJob.findOne({ _id: job, organisation_id });
   if (!jobDoc) return next(httpError("Job not found", 404));
 
@@ -394,16 +408,14 @@ const getMyDayLog = async (req, res, next) => {
     0,
   );
 
-  res
-    .status(200)
-    .json({
-      success: true,
-      date,
-      totalMinutes,
-      workingMinutes,
-      overtimeMinutes,
-      logs,
-    });
+  res.status(200).json({
+    success: true,
+    date,
+    totalMinutes,
+    workingMinutes,
+    overtimeMinutes,
+    logs,
+  });
 };
 
 const getMyWeekLog = async (req, res, next) => {
@@ -476,7 +488,14 @@ const getMyWeekLog = async (req, res, next) => {
   let workingDaysCount = 0;
   dayKeys.forEach(({ key }) => {
     const info = dayTypeMap.get(key);
-    const dayType = info?.type || "working";
+    // Saturday and Sunday are always shown as week off (holiday wins).
+    const isWeekend = [0, 6].includes(new Date(`${key}T00:00:00Z`).getUTCDay());
+    const dayType =
+      info?.type === "holiday"
+        ? "holiday"
+        : isWeekend
+          ? "week_off"
+          : info?.type || "working";
     const isOff = dayType === "week_off" || dayType === "holiday";
     dayBuckets[key].dayType = dayType;
     dayBuckets[key].isOff = isOff;

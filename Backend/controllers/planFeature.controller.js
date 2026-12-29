@@ -1,4 +1,5 @@
 const SuperAdminModel = require("../Models/superadmin.model");
+const FieldAssignment = require("../Models/fieldAssignment.model");
 const FieldTeam = require("../Models/fieldTeam.model");
 const {
   UNLOCKED_PLANS,
@@ -100,7 +101,13 @@ const getPlanFeatureAccess = async (req, res, next) => {
         })
           .select("_id")
           .lean();
-        fieldAssignment.isMember = Boolean(team);
+        // Field work can also be given to one person, without a team.
+        const individual = await FieldAssignment.exists({
+          organisation_id: organisationId,
+          employee: req.employee._id,
+          active: true,
+        });
+        fieldAssignment.isMember = Boolean(team || individual);
       } else if (req.manager) {
         const team = await FieldTeam.findOne({
           organisation_id: organisationId,

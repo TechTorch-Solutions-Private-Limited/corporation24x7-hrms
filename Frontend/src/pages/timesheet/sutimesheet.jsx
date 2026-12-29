@@ -1187,7 +1187,8 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                 {isOffDay(weekDays[iso]) ? (
                   <OffDayTag info={weekDays[iso]} plain />
                 ) : (
-                  iso <= todayISO && (
+                  iso <= todayISO &&
+                  logs.length === 0 && (
                     <button
                       onClick={() => onAddLog(iso)}
                       className="w-full border border-dashed border-gray-200 rounded-lg py-1.5 text-[11px] text-gray-400 hover:border-[#730042]/40 hover:text-[#730042]/60 transition-colors min-h-[32px]"
@@ -1220,19 +1221,16 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                   offDayHeaderText(weekDays[iso], iso),
                 )}
               >
+                <div className="text-[11px] font-bold uppercase text-gray-400">
+                  {DAY_NAMES[i]}
+                </div>
                 <div
-                  className={`text-[12px] sm:text-[13px] font-bold whitespace-nowrap ${isToday ? "text-[#730042]" : "text-gray-800"}`}
+                  className={`text-lg font-extrabold ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
-                  {DAY_NAMES[i]}/{d.getDate()}
+                  {d.getDate()}
                 </div>
                 {mins > 0 ? (
-                  <div
-                    className={`mt-1 text-[9px] sm:text-[10px] font-bold rounded px-1 py-0.5 truncate ${
-                      mins >= 480
-                        ? "text-green-700 bg-green-100"
-                        : "text-red-700 bg-red-100"
-                    }`}
-                  >
+                  <div className="mt-1 text-[9px] sm:text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
                     {fmtDuration(mins)}
                   </div>
                 ) : null}
@@ -1240,7 +1238,7 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
             );
           })}
         </div>
-        <div className="grid grid-cols-7 min-h-[120px]">
+        <div className="grid grid-cols-7 min-h-[160px]">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const logs = weekDays[iso]?.logs || [];
@@ -1282,7 +1280,8 @@ function WeekGrid({ weekStart, weekDays, onAddLog }) {
                 {isOffDay(weekDays[iso]) ? (
                   <OffDayTag info={weekDays[iso]} plain />
                 ) : (
-                  iso <= todayISO && (
+                  iso <= todayISO &&
+                  logs.length === 0 && (
                     <button
                       onClick={() => onAddLog(iso)}
                       className="mt-auto w-full border border-dashed border-gray-200 rounded-lg py-1 text-[10px] sm:text-[11px] text-gray-300 hover:border-[#730042]/40 hover:text-[#730042]/60 transition-colors min-h-[28px]"

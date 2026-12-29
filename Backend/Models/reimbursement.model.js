@@ -17,7 +17,10 @@ const statusHistoryEntrySchema = new mongoose.Schema(
     status: { type: String, required: true },
     changedAt: { type: Date, default: Date.now },
     changedBy: mongoose.Schema.Types.ObjectId,
-    changedByModel: { type: String, enum: ["User", "Manager", "Admin", "SuperAdmin"] },
+    changedByModel: {
+      type: String,
+      enum: ["User", "Manager", "Admin", "SuperAdmin"],
+    },
     note: String,
   },
   { _id: false },
@@ -58,13 +61,20 @@ const reimbursementSchema = new mongoose.Schema(
     reimbursementType: {
       type: String,
       enum: [
+        "Travel & Lodging",
+        "Meals & Entertainment",
+        "Remote & Home Office",
+        "Communications & Tech",
+        "Training & Development",
+        "Relocation",
+        "Health & Wellness",
+        "Office Supplies",
+        "Other",
         "Travel",
         "Food",
         "Medical",
         "Internet",
-        "Office Supplies",
         "Training",
-        "Other",
       ],
       required: true,
     },
@@ -92,7 +102,11 @@ const reimbursementSchema = new mongoose.Schema(
     paymentReference: { type: String, default: "" },
     paidAt: { type: Date, default: null },
     paidBy: { type: mongoose.Schema.Types.ObjectId, default: null },
-    paidByModel: { type: String, enum: ["Admin", "SuperAdmin", null], default: null },
+    paidByModel: {
+      type: String,
+      enum: ["Admin", "SuperAdmin", null],
+      default: null,
+    },
 
     approverModel: {
       type: String,
@@ -132,12 +146,20 @@ const reimbursementSchema = new mongoose.Schema(
     employeeSignature: { type: String, default: "" },
 
     approvedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
-    approvedByModel: { type: String, enum: ["Manager", "Admin", "SuperAdmin", null], default: null },
+    approvedByModel: {
+      type: String,
+      enum: ["Manager", "Admin", "SuperAdmin", null],
+      default: null,
+    },
     approvedAt: { type: Date, default: null },
     approverComments: { type: String, default: "" },
 
     rejectedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
-    rejectedByModel: { type: String, enum: ["Manager", "Admin", "SuperAdmin", null], default: null },
+    rejectedByModel: {
+      type: String,
+      enum: ["Manager", "Admin", "SuperAdmin", null],
+      default: null,
+    },
     rejectedAt: { type: Date, default: null },
     rejectionReason: { type: String, default: "" },
 
@@ -189,10 +211,15 @@ reimbursementSchema.pre("save", async function () {
 
 reimbursementSchema.index({ organisation_id: 1, submitterModel: 1, status: 1 });
 reimbursementSchema.index({ organisation_id: 1, approverModel: 1, status: 1 });
-reimbursementSchema.index({ currentHandler: 1, currentHandlerModel: 1, status: 1 });
+reimbursementSchema.index({
+  currentHandler: 1,
+  currentHandlerModel: 1,
+  status: 1,
+});
 reimbursementSchema.index({ approverPool: 1, status: 1 });
 reimbursementSchema.index({ submittedBy: 1, submitterModel: 1 });
 reimbursementSchema.index({ createdAt: -1 });
 
 module.exports =
-  mongoose.models.Reimbursement || mongoose.model("Reimbursement", reimbursementSchema);
+  mongoose.models.Reimbursement ||
+  mongoose.model("Reimbursement", reimbursementSchema);

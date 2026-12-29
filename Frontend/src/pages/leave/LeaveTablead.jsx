@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import LeaveDatePicker, { isWeekendStr } from "../../components/leave/LeaveDatePicker";
+import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import { useGetMeAdmin } from "../../auth/server-state/adminauth/adminauth.hook";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
 import {
@@ -823,6 +823,10 @@ const ApplyLeavePanel = ({ admin, leaveBalance, showToast }) => {
     if (!form.leaveType) e.leaveType = "Select a leave type";
     if (!form.startDate) e.startDate = "Required";
     else if (isWeekendStr(form.startDate)) e.startDate = "Leave cannot start on a Saturday or Sunday";
+    else if (form.startDate < minLeaveStart(form.leaveType))
+      e.startDate = isSickType(form.leaveType)
+        ? "Sick leave can be applied only up to 7 days back"
+        : "Back-dated leave is allowed only for Sick Leave";
     if (!form.endDate)   e.endDate   = "Required";
     else if (isWeekendStr(form.endDate)) e.endDate = "Leave cannot end on a Saturday or Sunday";
     if ((form.reason || "").trim().length < 10) e.reason = "Minimum 10 characters";
@@ -925,6 +929,7 @@ const ApplyLeavePanel = ({ admin, leaveBalance, showToast }) => {
             <LeaveDatePicker
               value={form.startDate}
               onChange={(v) => set("startDate", v)}
+              min={minLeaveStart(form.leaveType)}
               className="w-full px-3 sm:px-3.5 py-2.5 rounded-[12px] text-[13px] text-[#1C1028] outline-none transition-all focus:ring-[3px] focus:ring-[rgba(139,58,138,0.10)] min-h-[44px]"
               style={{ background: "#FDFBFF", border: `1.5px solid ${ib("startDate")}` }}
             />
@@ -933,7 +938,7 @@ const ApplyLeavePanel = ({ admin, leaveBalance, showToast }) => {
             <LeaveDatePicker
               value={form.endDate}
               onChange={(v) => set("endDate", v)}
-              min={form.startDate || undefined}
+              min={form.startDate || minLeaveStart(form.leaveType)}
               className="w-full px-3 sm:px-3.5 py-2.5 rounded-[12px] text-[13px] text-[#1C1028] outline-none transition-all focus:ring-[3px] focus:ring-[rgba(139,58,138,0.10)] min-h-[44px]"
               style={{ background: "#FDFBFF", border: `1.5px solid ${ib("endDate")}` }}
             />
