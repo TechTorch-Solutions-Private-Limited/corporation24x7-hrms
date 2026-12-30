@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
+import RevokeLeaves from "../../components/leave/RevokeLeaves";
 import {
   LeaveTrackerDropdown,
   getLeaveStatusLabel,
@@ -600,39 +601,6 @@ const countForwardedToMePending = (data, kind) =>
     : (data?.managerLeaves?.leaves || []).filter((l) =>
         isForwardedToMePending(l, "manager"),
       ).length);
-
-// WFH requests waiting for this manager: own team's pending ones + the ones
-// forwarded to him that are still undecided.
-// Role of the person who applied for WFH (Employee / Manager / Admin)
-const wfhRoleLabel = (wfh) => {
-  const m = String(wfh?.requesterModel || wfh?.requester?.role || wfh?.applicantRole || "").toLowerCase();
-  if (m.includes("admin")) return "Admin";
-  if (m.includes("manager")) return "Manager";
-  return "Employee";
-};
-
-const WFH_WAITING_STATUSES = [
-  "pending_manager",
-  "pending_reporting_manager",
-  "forwarded_reporting_manager",
-];
-const wfhList = (d) => {
-  const raw = d?.wfhList || d || [];
-  return Array.isArray(raw) ? raw : [];
-};
-// A WFH request counts as "Forwarded" only when somebody actually forwarded it
-// to this manager (forwardedBy is set). A request that simply waits for him
-// (e.g. applied directly by his reportee) stays under "Pending".
-const isForwardedWfh = (w) =>
-  w?.status === "pending_reporting_manager" && !!w?.forwardedBy;
-// Pending + Forwarded can contain the same request - count each request once.
-const countWfhWaiting = (pending, forwarded) => {
-  const ids = new Set();
-  [...wfhList(pending), ...wfhList(forwarded)].forEach((w, i) => {
-    if (WFH_WAITING_STATUSES.includes(w?.status)) ids.add(String(w?._id ?? `i${i}`));
-  });
-  return ids.size;
-};
 
 const NON_ACTIONABLE = [
   "approved_manager",
@@ -2198,31 +2166,19 @@ const ForwardedLeavesPanel = ({ showToast, onlyType, pendingOnly = false }) => {
                 )}
               </>
             ) : (
-              (() => {
-                const isApproved = /^approved/.test(leave.status);
-                const isRejected = /^rejected/.test(leave.status);
-                return (
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: isApproved
-                        ? "#14803D"
-                        : isRejected
-                          ? "#991B1B"
-                          : "#9B8BAE",
-                      fontFamily: "'DM Sans',sans-serif",
-                      padding: "5px 9px",
-                    }}
-                  >
-                    {isApproved
-                      ? "Approved"
-                      : isRejected
-                        ? "Rejected"
-                        : "Forwarded by you"}
-                  </span>
-                );
-              })()
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: "#9B8BAE",
+                  fontFamily: "'DM Sans',sans-serif",
+                  padding: "5px 9px",
+                }}
+              >
+                {/^(approved|rejected)/.test(leave.status)
+                  ? "Decided"
+                  : "Forwarded by you"}
+              </span>
             )}
           </div>
         </div>
@@ -3522,21 +3478,15 @@ const TeamWFHPanel = ({ showToast }) => {
   const approveFwdMut = useManagerApproveForwardedWFH();
   const rejectFwdMut = useManagerRejectForwardedWFH();
 
-  // "Pending" = waiting for me and NOT forwarded by someone (those are under "Forwarded")
-  const pendingList = (
-    Array.isArray(pendingData?.wfhList || pendingData)
-      ? pendingData?.wfhList || pendingData
-      : []
-  ).filter((w) => !isForwardedWfh(w));
+  const pendingList = Array.isArray(pendingData?.wfhList || pendingData)
+    ? pendingData?.wfhList || pendingData
+    : [];
   const teamList = Array.isArray(teamData?.wfhList || teamData)
     ? teamData?.wfhList || teamData
     : [];
-  // "Forwarded" = only requests that somebody forwarded to me and still need my decision
-  const forwardedList = (
-    Array.isArray(fwdData?.wfhList || fwdData)
-      ? fwdData?.wfhList || fwdData
-      : []
-  ).filter(isForwardedWfh);
+  const forwardedList = Array.isArray(fwdData?.wfhList || fwdData)
+    ? fwdData?.wfhList || fwdData
+    : [];
 
   const handleTeamAction = async (wfhId, action) => {
     setProcessingId(wfhId);
@@ -3582,12 +3532,6 @@ const TeamWFHPanel = ({ showToast }) => {
         showToast("WFH rejected", "error");
         refetchFwd();
       }
-      if (action === "forward") {
-        // forward up the chain: reporting manager -> his reporting manager -> ... -> Admin
-        await forwardMut.mutateAsync({ wfhId });
-        showToast("WFH forwarded up the chain", "info");
-        refetchFwd();
-      }
     } catch (err) {
       showToast(
         err?.response?.data?.message || err?.message || "Action failed",
@@ -3630,13 +3574,7 @@ const TeamWFHPanel = ({ showToast }) => {
           <div style={{ flex: 1, minWidth: 0 }}>
             <AvatarBox
               name={fullName || "—"}
-              subtext={[
-                wfhRoleLabel(wfh),
-                requester.designation,
-                requester.work_email,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              subtext={requester.designation || requester.work_email}
             />
             <div
               style={{
@@ -3671,12 +3609,7 @@ const TeamWFHPanel = ({ showToast }) => {
                 />
                 WFH
               </span>
-              <StatusBadge
-                status={wfh.status}
-                meta={WFH_STATUS_META}
-                label={getLeaveStatusLabel({ ...wfh, kind: "wfh", employee: requester, applicantRole: wfhRoleLabel(wfh) })}
-              />
-              <LeaveTrackerDropdown leave={{ ...wfh, kind: "wfh", employee: requester, applicantRole: wfhRoleLabel(wfh) }} />
+              <StatusBadge status={wfh.status} meta={WFH_STATUS_META} />
               <DaysBadge days={d} color="#0369A1" bg="#F0F9FF" />
             </div>
             <div style={{ marginTop: 10 }}>
@@ -3688,29 +3621,6 @@ const TeamWFHPanel = ({ showToast }) => {
               accentBorder="#93C5FD"
               accentLabel="#1D4ED8"
             />
-            {wfh.decidedBy?.name && (
-              <div
-                style={{
-                  marginTop: 8,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 5,
-                  padding: "5px 10px",
-                  borderRadius: 10,
-                  fontSize: 11.5,
-                  fontFamily: "'DM Sans',sans-serif",
-                  background: wfh.decidedBy.action === "approved" ? "#F0FDF4" : "#FFF1F2",
-                  color: wfh.decidedBy.action === "approved" ? "#14803D" : "#991B1B",
-                }}
-              >
-                <b>{wfh.decidedBy.action === "approved" ? "Approved by" : "Rejected by"}</b>
-                <span style={{ fontWeight: 600 }}>{wfh.decidedBy.name}</span>
-                <span style={{ opacity: 0.8 }}>
-                  · {wfh.decidedBy.role}{wfh.decidedBy.designation ? ` (${wfh.decidedBy.designation})` : ""}
-                </span>
-              </div>
-            )}
           </div>
           {actions && (
             <div
@@ -3798,15 +3708,6 @@ const TeamWFHPanel = ({ showToast }) => {
       handler: handleFwdAction,
       icon: <IconX />,
     },
-    {
-      label: "Forward Up",
-      action: "forward",
-      bg: "#F5F3FF",
-      color: "#6B21A8",
-      shadow: "0 2px 7px rgba(107,33,168,0.11)",
-      handler: handleFwdAction,
-      icon: <IconForwardChain />,
-    },
   ];
 
   const innerTabs = [
@@ -3884,8 +3785,6 @@ const ManagerLeaveWFH = () => {
   // Same query as the Employee Leaves panel, so no extra API call.
   const { data: tabLeaves } = useGetAllManagerLeaves();
   const { data: tabForwarded } = useGetForwardedLeavesManager();
-  const { data: tabWfhPending } = useManagerGetPendingWFH();
-  const { data: tabWfhForwarded } = useManagerGetForwardedWFH();
   // own team's pending leaves + leaves forwarded to this manager that await his decision
   const tabBadges = {
     employeeLeaves:
@@ -3893,7 +3792,6 @@ const ManagerLeaveWFH = () => {
       countForwardedToMePending(tabForwarded, "employee"),
     forwardedLeaves: countForwardedToMePending(tabForwarded, "employee"),
     managerLeaves: countForwardedToMePending(tabForwarded, "manager"),
-    teamWFH: countWfhWaiting(tabWfhPending, tabWfhForwarded),
   };
 
   const showToast = (message, type = "success") => {
@@ -4072,6 +3970,7 @@ const ManagerLeaveWFH = () => {
           })}
         </div>
 
+        {["employeeLeaves", "forwardedLeaves", "managerLeaves"].includes(tab) && <RevokeLeaves as="manager" />}
         {tab === "employeeLeaves" && (
           <EmployeeLeavesPanel showToast={showToast} />
         )}
