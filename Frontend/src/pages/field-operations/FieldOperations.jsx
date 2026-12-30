@@ -74,6 +74,7 @@ import FieldMap from "./FieldMap";
 const newId = () =>
   window.crypto?.randomUUID?.() ||
   `field_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+const EMPTY_ARRAY = Object.freeze([]);
 const MIN_VISIT_MINUTES = 20;
 const formatTime = (value) =>
   value
@@ -360,7 +361,9 @@ function AccuracyBadge({ accuracy }) {
     <p
       className={`mt-1.5 flex items-start gap-1 text-[10px] font-semibold sm:mt-2 sm:items-center sm:gap-1.5 sm:text-xs ${tone}`}
     >
-      {accuracy > 200 && <FiAlertTriangle className="mt-0.5 shrink-0 sm:mt-0" />}
+      {accuracy > 200 && (
+        <FiAlertTriangle className="mt-0.5 shrink-0 sm:mt-0" />
+      )}
       <span>{message}</span>
     </p>
   );
@@ -401,9 +404,7 @@ function SearchableSelect({
 
   const selectedLabel = options.find((o) => o.value === value)?.label || "";
   const filtered = query
-    ? options.filter((o) =>
-        o.label.toLowerCase().includes(query.toLowerCase()),
-      )
+    ? options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase()))
     : options;
 
   return (
@@ -473,11 +474,11 @@ function RouteTrail({
   big = false,
 }) {
   const { data, isLoading } = useFieldRoute(employeeId, date, undefined, !date);
-  const gpsPoints = data?.points || [];
+  const gpsPoints = data?.points || EMPTY_ARRAY;
   const points = data?.routePoints || gpsPoints;
-  const sessions = data?.sessions || [];
+  const sessions = data?.sessions || EMPTY_ARRAY;
   const summary = data?.summary;
-  const dayVisits = data?.visits || [];
+  const dayVisits = data?.visits || EMPTY_ARRAY;
 
   const MIN_MOVE_METERS = 25;
   const MAX_USABLE_ACCURACY_METERS = 75;
@@ -563,7 +564,11 @@ function RouteTrail({
       roadSnapKeyRef.current = cacheKey;
     }
     if (!rawPath.length) {
-      setRoadPath([]);
+      setRoadPath((current) => {
+        if (current !== null && current.length === 0) return current;
+        return [];
+      });
+      setSnappingRoads(false);
       return;
     }
     const controller = new AbortController();
@@ -1087,7 +1092,10 @@ function EmployeeDuty({ auth }) {
     const onDeviceConflict = () => setDeviceTokenMismatch(true);
     window.addEventListener("field-duty-device-conflict", onDeviceConflict);
     return () =>
-      window.removeEventListener("field-duty-device-conflict", onDeviceConflict);
+      window.removeEventListener(
+        "field-duty-device-conflict",
+        onDeviceConflict,
+      );
   }, []);
   useEffect(() => {
     if (!openVisit) return undefined;
@@ -1818,7 +1826,8 @@ function EmployeeDuty({ auth }) {
             Your live location
             {pendingPoints.length > 0 && (
               <span className="ml-1 font-medium normal-case text-amber-600 sm:ml-2">
-                · {pendingPoints.length} pt{pendingPoints.length === 1 ? "" : "s"} offline
+                · {pendingPoints.length} pt
+                {pendingPoints.length === 1 ? "" : "s"} offline
               </span>
             )}
           </p>
@@ -3159,7 +3168,8 @@ function AssignedActivitiesPanel({ employees, visits }) {
     }
   };
   const pending = visits.filter(
-    (visit) => visit.assignmentType === "assigned" && visit.status === "pending",
+    (visit) =>
+      visit.assignmentType === "assigned" && visit.status === "pending",
   );
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-2.5 sm:rounded-2xl sm:p-4">
@@ -3388,7 +3398,10 @@ function AuditLogPanel() {
             ))}
             {!audit.isLoading && !entries.length && (
               <tr>
-                <td colSpan="4" className="py-3 text-center text-slate-500 sm:py-4">
+                <td
+                  colSpan="4"
+                  className="py-3 text-center text-slate-500 sm:py-4"
+                >
                   No audit entries yet.
                 </td>
               </tr>
@@ -4103,6 +4116,11 @@ function ManagerDashboard({ canManageTeams, isSuperAdmin }) {
           )}
         </div>
       </section>
+      {/* Create a piece of field work for one employee */}
+      <AssignedActivitiesPanel
+        employees={activityEmployees}
+        visits={overview.data?.visits || []}
+      />
       {canEditTeams && <IndividualAssignmentsPanel />}
       {teamDetail && (
         <TeamDetailModal

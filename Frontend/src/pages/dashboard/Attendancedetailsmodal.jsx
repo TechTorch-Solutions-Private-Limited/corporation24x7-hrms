@@ -279,7 +279,7 @@ function MonthlyRow({ p, onHistoryClick }) {
  * (useGetAttendanceOverview from adminother.hook.js or suother.hook.js) -
  * passed in so this component stays shared between both dashboards.
  */
-export default function AttendanceDetailsModal({ open, onClose, useOverviewHook, useHistoryHook, fetchHistory }) {
+export default function AttendanceDetailsModal({ open, onClose, useOverviewHook, useHistoryHook, fetchHistory, hideNonPunching = false }) {
   const [tab, setTab] = useState("today");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -313,7 +313,17 @@ export default function AttendanceDetailsModal({ open, onClose, useOverviewHook,
   // working_status isn't "working" must never appear in this directory —
   // no name, no attendance data — regardless of tab, filters, or search.
   const isActiveEmployee = (p) => (p?.working_status || "working").toLowerCase() === "working";
-  const rows = (activeQuery.data?.data ?? []).filter(isActiveEmployee);
+  // Optional: pass `hideNonPunching` to leave Consultants / Contract employees
+  // (who fill timesheets instead of punching) out of this directory. By default
+  // (Admin and SuperAdmin) EVERYONE who is still working is listed.
+  const isAttendanceRequired = (p) => {
+    if (!hideNonPunching) return true;
+    const type = String(p?.employeeType ?? p?.employee_type ?? p?.employment_type ?? "")
+      .toLowerCase()
+      .replace(/[\s_-]+/g, " ");
+    return !/\b(consultant|contract|contractor|contractual)\b/.test(type);
+  };
+  const rows = (activeQuery.data?.data ?? []).filter(isActiveEmployee).filter(isAttendanceRequired);
 
   const STATUS_FILTER_OPTIONS = [
     { value: "all", label: "All Status" },

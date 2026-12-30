@@ -6,7 +6,14 @@ import React, {
   useMemo,
 } from "react";
 import ApprovedHistory from "./ApprovedHistory";
-import { OffDayTag, OffDayNotice, isOffDay } from "./OffDayTag";
+import {
+  OffDayTag,
+  OffDayNotice,
+  isOffDay,
+  offDayBg,
+  offDayHeaderText,
+  offDayMobileText,
+} from "./OffDayTag";
 import {
   TimesheetTrackerDropdown,
   getTimesheetRemark,
@@ -920,7 +927,7 @@ function MiniBtn({ tone = "neutral", onClick, children }) {
 // Prev / label / next week control (Insights + My Work)
 function WeekSwitcher({ label, onPrev, onNext }) {
   return (
-    <div className="inline-flex items-center bg-white border border-gray-300 rounded-lg overflow-hidden self-start max-w-full">
+    <div className="inline-flex items-center bg-white border border-gray-400 rounded-lg overflow-hidden self-start max-w-full">
       <button
         type="button"
         onClick={onPrev}
@@ -2222,7 +2229,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
 
   return (
     <Card className="overflow-hidden">
-      <div className="lg:hidden flex flex-col divide-y divide-gray-100">
+      <div className="sm:hidden flex flex-col divide-y divide-gray-300">
         {days.map((d, i) => {
           const iso = d.toISOString().slice(0, 10);
           const isToday = iso === today;
@@ -2231,7 +2238,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
           return (
             <div
               key={iso}
-              className={`px-3.5 py-3 min-w-0 ${isToday ? "bg-[#730042]/[0.04]" : ""}`}
+              className={`px-3.5 py-3 min-w-0 ${isToday ? "bg-[#730042]/[0.04]" : ""} ${offDayBg(weekDays[iso], iso)} ${offDayMobileText(weekDays[iso], iso)}`}
             >
               <div className="flex items-center justify-between mb-2 gap-2">
                 <div className="flex items-center gap-2 min-w-0">
@@ -2272,9 +2279,10 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
                 </div>
               )}
               {isOffDay(weekDays[iso]) ? (
-                <OffDayTag info={weekDays[iso]} />
+                <OffDayTag info={weekDays[iso]} plain />
               ) : (
-                iso <= today && (
+                iso <= today &&
+                logs.length === 0 && (
                   <button
                     onClick={() => onAddLog(iso)}
                     className="bg-transparent border border-dashed border-gray-200 rounded-lg py-1.5 px-2 cursor-pointer text-gray-400 text-[11px] font-semibold w-full transition-colors hover:border-[#730042]/50 hover:text-[#730042] min-h-[36px]"
@@ -2288,8 +2296,8 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
         })}
       </div>
 
-      <div className="hidden lg:block min-w-0">
-        <div className="grid grid-cols-7 border-b border-gray-100">
+      <div className="hidden sm:block min-w-0">
+        <div className="grid grid-cols-7 border-b border-gray-400">
           {days.map((d, i) => {
             const iso = d.toISOString().slice(0, 10);
             const isToday = iso === today;
@@ -2297,13 +2305,13 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
             return (
               <div
                 key={iso}
-                className={`px-2 pt-3 pb-2.5 text-center min-w-0 ${i < 6 ? "border-r border-gray-100" : ""} ${isToday ? "bg-[#730042]/[0.05]" : ""}`}
+                className={`px-2 py-1.5 text-center min-w-0 ${i < 6 ? "border-r border-gray-400" : ""} ${isToday ? "bg-[#730042]/[0.05]" : ""} ${offDayBg(weekDays[iso], iso)} ${offDayHeaderText(weekDays[iso], iso)}`}
               >
-                <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wide">
+                <div className="text-[11px] font-bold uppercase text-gray-400">
                   {DAY_NAMES[i]}
                 </div>
                 <div
-                  className={`text-lg font-extrabold mt-0.5 ${isToday ? "text-[#730042]" : "text-gray-800"}`}
+                  className={`text-lg font-extrabold ${isToday ? "text-[#730042]" : "text-gray-800"}`}
                 >
                   {d.getDate()}
                 </div>
@@ -2311,9 +2319,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
                   <div className="mt-1.5 text-[10px] font-bold text-[#730042] bg-[#730042]/[0.08] rounded px-1 py-0.5 truncate">
                     {fmtDuration(mins)}
                   </div>
-                ) : (
-                  <div className="mt-1.5 h-[20px]" />
-                )}
+                ) : null}
               </div>
             );
           })}
@@ -2326,7 +2332,7 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
             return (
               <div
                 key={iso}
-                className={`${i < 6 ? "border-r border-gray-100" : ""} ${isToday ? "bg-[#730042]/[0.02]" : ""} px-1.5 py-2 flex flex-col gap-1 min-w-0`}
+                className={`${i < 6 ? "border-r border-gray-400" : ""} ${isToday ? "bg-[#730042]/[0.02]" : ""} px-1.5 py-2 flex flex-col gap-1 min-w-0 ${offDayBg(weekDays[iso], iso)}`}
               >
                 {logs.map((log) => (
                   <div
@@ -2345,9 +2351,10 @@ function CalendarWeekGrid({ weekStart, weekDays, onAddLog }) {
                   </div>
                 ))}
                 {isOffDay(weekDays[iso]) ? (
-                  <OffDayTag info={weekDays[iso]} />
+                  <OffDayTag info={weekDays[iso]} plain />
                 ) : (
-                  iso <= today && (
+                  iso <= today &&
+                  logs.length === 0 && (
                     <button
                       onClick={() => onAddLog(iso)}
                       className="mt-auto bg-transparent border border-dashed border-gray-200 rounded-lg py-1 px-1 cursor-pointer text-gray-300 text-[11px] font-semibold w-full transition-colors hover:border-[#730042]/50 hover:text-[#730042]"

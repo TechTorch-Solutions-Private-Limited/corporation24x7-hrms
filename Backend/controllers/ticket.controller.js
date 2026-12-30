@@ -8,7 +8,9 @@ require("dotenv").config();
 const sendTicketEmail = async ({ to, ticketNumber, type, status, note }) => {
   if (!to) return;
   const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
-  const statusLabel = status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const statusLabel = status
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
   await sendEmail({
     to,
     subject: `[${ticketNumber}] Your ${typeLabel} ticket status: ${statusLabel}`,
@@ -20,30 +22,42 @@ const sendTicketEmail = async ({ to, ticketNumber, type, status, note }) => {
 const getAllTickets = async (req, res, next) => {
   try {
     const {
-      type, status, severity, category,
-      isOverdue, isEscalated, search,
-      page = 1, limit = 20,
-      sortBy = "createdAt", sortOrder = "desc",
-      dateFrom, dateTo,
+      type,
+      status,
+      severity,
+      category,
+      isOverdue,
+      isEscalated,
+      search,
+      page = 1,
+      limit = 20,
+      sortBy = "createdAt",
+      sortOrder = "desc",
+      dateFrom,
+      dateTo,
     } = req.query;
 
     const filter = { isDeleted: false, organisation_id: req.superAdmin._id };
-    if (type)     filter.type     = type;
-    if (status)   filter.status   = status;
+    if (type) filter.type = type;
+    if (status) filter.status = status;
     if (severity) filter.severity = severity;
     if (category) filter.category = category;
-    if (isOverdue === "true")   filter.isOverdue   = true;
+    if (isOverdue === "true") filter.isOverdue = true;
     if (isEscalated === "true") filter.isEscalated = true;
+    // Used by the Critical tab: leave out finished tickets (same rule as its count).
+    if (req.query.unresolved === "true" && !status) {
+      filter.status = { $nin: ["resolved", "closed", "rejected"] };
+    }
     if (dateFrom || dateTo) {
       filter.createdAt = {};
       if (dateFrom) filter.createdAt.$gte = new Date(dateFrom);
-      if (dateTo)   filter.createdAt.$lte = new Date(dateTo);
+      if (dateTo) filter.createdAt.$lte = new Date(dateTo);
     }
     if (search) {
       filter.$or = [
         { ticketNumber: { $regex: search, $options: "i" } },
-        { title:        { $regex: search, $options: "i" } },
-        { againstName:  { $regex: search, $options: "i" } },
+        { title: { $regex: search, $options: "i" } },
+        { againstName: { $regex: search, $options: "i" } },
       ];
     }
 
@@ -52,7 +66,7 @@ const getAllTickets = async (req, res, next) => {
     const [tickets, total, stats] = await Promise.all([
       Ticket.find(filter)
         .populate("submittedBy", "f_name l_name work_email department")
-        .populate("against",     "f_name l_name work_email department")
+        .populate("against", "f_name l_name work_email department")
         .select("-internalNotes -timeline")
         .sort(sort)
         .skip((page - 1) * limit)
@@ -67,7 +81,7 @@ const getAllTickets = async (req, res, next) => {
       tickets,
       pagination: {
         total,
-        page:  Number(page),
+        page: Number(page),
         pages: Math.ceil(total / limit),
         limit: Number(limit),
       },
@@ -81,30 +95,39 @@ const getAllTickets = async (req, res, next) => {
 const getTicketById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const ticket = await Ticket.findOne({ _id: id, isDeleted: false, organisation_id: req.superAdmin._id })
-      .populate("submittedBy", "f_name l_name work_email department designation")
-      .populate("against",     "f_name l_name work_email department designation");
+    const ticket = await Ticket.findOne({
+      _id: id,
+      isDeleted: false,
+      organisation_id: req.superAdmin._id,
+    })
+      .populate(
+        "submittedBy",
+        "f_name l_name work_email department designation",
+      )
+      .populate("against", "f_name l_name work_email department designation");
 
     if (!ticket) return res.status(404).json({ message: "Ticket not found" });
 
     if (ticket.status === "open") {
-      ticket.status         = "acknowledged";
+      ticket.status = "acknowledged";
       ticket.acknowledgedAt = new Date();
-      ticket.firstResponseHours = Math.round((Date.now() - new Date(ticket.createdAt)) / 3600000);
+      ticket.firstResponseHours = Math.round(
+        (Date.now() - new Date(ticket.createdAt)) / 3600000,
+      );
 
       ticket.timeline.push({
-        action:  "acknowledgement_sent",
-        note:    "Ticket viewed and acknowledged by Super Admin.",
+        action: "acknowledgement_sent",
+        note: "Ticket viewed and acknowledged by Super Admin.",
         byModel: "SuperAdmin",
-        byName:  `${req.superAdmin.f_name} ${req.superAdmin.l_name}`,
-        by:      req.superAdmin._id,
+        byName: `${req.superAdmin.f_name} ${req.superAdmin.l_name}`,
+        by: req.superAdmin._id,
       });
 
       ticket.statusHistory.push({
-        status:    "acknowledged",
+        status: "acknowledged",
         changedAt: new Date(),
         changedBy: req.superAdmin._id,
-        note:      "Auto-acknowledged on first view",
+        note: "Auto-acknowledged on first view",
       });
 
       await ticket.save();
@@ -119,70 +142,145 @@ const getTicketById = async (req, res, next) => {
 const updateTicketStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status, note, internalNote, resolutionSummary, rejectionReason, priority } = req.body;
+    const {
+      status,
+      note,
+      internalNote,
+      resolutionSummary,
+      rejectionReason,
+      priority,
+    } = req.body;
 
-    const ticket = await Ticket.findOne({ _id: id, isDeleted: false, organisation_id: req.superAdmin._id });
+    const ticket = await Ticket.findOne({
+      _id: id,
+      isDeleted: false,
+      organisation_id: req.superAdmin._id,
+    });
     if (!ticket) return res.status(404).json({ message: "Ticket not found" });
 
     const prevStatus = ticket.status;
     const byName = `${req.superAdmin.f_name} ${req.superAdmin.l_name}`;
 
     const terminalStatuses = ["resolved", "closed", "rejected"];
-    if (terminalStatuses.includes(prevStatus) && status && status !== "reopened")
-      return res.status(400).json({ message: `Cannot change status of a ${prevStatus} ticket. Reopen it first.` });
+    if (
+      terminalStatuses.includes(prevStatus) &&
+      status &&
+      status !== "reopened"
+    )
+      return res
+        .status(400)
+        .json({
+          message: `Cannot change status of a ${prevStatus} ticket. Reopen it first.`,
+        });
 
     if (status && status !== prevStatus) {
       ticket.status = status;
-      ticket.statusHistory.push({ status, changedAt: new Date(), changedBy: req.superAdmin._id, note: note || "" });
+      ticket.statusHistory.push({
+        status,
+        changedAt: new Date(),
+        changedBy: req.superAdmin._id,
+        note: note || "",
+      });
 
       if (status === "resolved" || status === "closed") {
         ticket.resolvedAt = new Date();
-        ticket.resolutionTimeHours = Math.round((Date.now() - new Date(ticket.createdAt)) / 3600000);
+        ticket.resolutionTimeHours = Math.round(
+          (Date.now() - new Date(ticket.createdAt)) / 3600000,
+        );
         if (resolutionSummary) ticket.resolutionSummary = resolutionSummary;
       }
-      if (status === "rejected" && rejectionReason) ticket.rejectionReason = rejectionReason;
+      if (status === "rejected" && rejectionReason)
+        ticket.rejectionReason = rejectionReason;
       if (status === "reopened") {
         ticket.reopenCount = (ticket.reopenCount || 0) + 1;
-        ticket.resolvedAt  = undefined;
+        ticket.resolvedAt = undefined;
       }
 
       ticket.timeline.push({
-        action: "status_changed", fromStatus: prevStatus, toStatus: status,
+        action: "status_changed",
+        fromStatus: prevStatus,
+        toStatus: status,
         note: note || `Status changed to ${status}.`,
-        by: req.superAdmin._id, byModel: "SuperAdmin", byName,
+        by: req.superAdmin._id,
+        byModel: "SuperAdmin",
+        byName,
       });
     }
 
     if (note && status === prevStatus) {
       ticket.superAdminNote = note;
-      ticket.timeline.push({ action: "note_added", note, by: req.superAdmin._id, byModel: "SuperAdmin", byName });
+      ticket.timeline.push({
+        action: "note_added",
+        note,
+        by: req.superAdmin._id,
+        byModel: "SuperAdmin",
+        byName,
+      });
     }
 
     if (internalNote) {
-      ticket.internalNotes.push({ note: internalNote, addedBy: req.superAdmin._id, byName, addedAt: new Date() });
-      ticket.timeline.push({ action: "internal_note_added", internalNote, by: req.superAdmin._id, byModel: "SuperAdmin", byName });
+      ticket.internalNotes.push({
+        note: internalNote,
+        addedBy: req.superAdmin._id,
+        byName,
+        addedAt: new Date(),
+      });
+      ticket.timeline.push({
+        action: "internal_note_added",
+        internalNote,
+        by: req.superAdmin._id,
+        byModel: "SuperAdmin",
+        byName,
+      });
     }
 
     if (priority && priority !== ticket.severity) {
       const oldSev = ticket.severity;
       ticket.severity = priority;
-      ticket.timeline.push({ action: "priority_changed", note: `Priority changed from ${oldSev} to ${priority}.`, by: req.superAdmin._id, byModel: "SuperAdmin", byName });
+      ticket.timeline.push({
+        action: "priority_changed",
+        note: `Priority changed from ${oldSev} to ${priority}.`,
+        by: req.superAdmin._id,
+        byModel: "SuperAdmin",
+        byName,
+      });
     }
 
     await ticket.save();
 
-    if (!ticket.isAnonymous && ticket.submittedBy && status && status !== prevStatus) {
-      const modelMap = { User: Usermodel, Manager: Managermodel, Admin: AdminModel };
+    if (
+      !ticket.isAnonymous &&
+      ticket.submittedBy &&
+      status &&
+      status !== prevStatus
+    ) {
+      const modelMap = {
+        User: Usermodel,
+        Manager: Managermodel,
+        Admin: AdminModel,
+      };
       const Model = modelMap[ticket.submitterModel];
       if (Model) {
-        const submitter = await Model.findById(ticket.submittedBy).select("work_email").lean();
+        const submitter = await Model.findById(ticket.submittedBy)
+          .select("work_email")
+          .lean();
         if (submitter?.work_email) {
-          await sendTicketEmail({ to: submitter.work_email, ticketNumber: ticket.ticketNumber, type: ticket.type, status, note });
+          await sendTicketEmail({
+            to: submitter.work_email,
+            ticketNumber: ticket.ticketNumber,
+            type: ticket.type,
+            status,
+            note,
+          });
         }
       }
     }
 
-    res.json({ success: true, message: "Ticket updated successfully.", ticket });
+    res.json({
+      success: true,
+      message: "Ticket updated successfully.",
+      ticket,
+    });
   } catch (err) {
     next(err);
   }
@@ -193,19 +291,28 @@ const escalateTicket = async (req, res, next) => {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const ticket = await Ticket.findOne({ _id: id, isDeleted: false, organisation_id: req.superAdmin._id });
+    const ticket = await Ticket.findOne({
+      _id: id,
+      isDeleted: false,
+      organisation_id: req.superAdmin._id,
+    });
     if (!ticket) return res.status(404).json({ message: "Ticket not found" });
 
-    ticket.isEscalated     = true;
+    ticket.isEscalated = true;
     ticket.escalationCount = (ticket.escalationCount || 0) + 1;
-    ticket.severity        = ticket.severity === "high" ? "critical" : ticket.severity === "medium" ? "high" : ticket.severity;
+    ticket.severity =
+      ticket.severity === "high"
+        ? "critical"
+        : ticket.severity === "medium"
+          ? "high"
+          : ticket.severity;
 
     ticket.timeline.push({
-      action:  "escalated",
-      note:    reason || "Ticket escalated by Super Admin.",
-      by:      req.superAdmin._id,
+      action: "escalated",
+      note: reason || "Ticket escalated by Super Admin.",
+      by: req.superAdmin._id,
       byModel: "SuperAdmin",
-      byName:  `${req.superAdmin.f_name} ${req.superAdmin.l_name}`,
+      byName: `${req.superAdmin.f_name} ${req.superAdmin.l_name}`,
     });
 
     await ticket.save();
@@ -218,7 +325,11 @@ const escalateTicket = async (req, res, next) => {
 const deleteTicket = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const ticket = await Ticket.findOne({ _id: id, isDeleted: false, organisation_id: req.superAdmin._id });
+    const ticket = await Ticket.findOne({
+      _id: id,
+      isDeleted: false,
+      organisation_id: req.superAdmin._id,
+    });
     if (!ticket) return res.status(404).json({ message: "Ticket not found" });
 
     ticket.isDeleted = true;
@@ -243,10 +354,27 @@ const getTicketStats = async (req, res, next) => {
 
 const markOverdueTickets = async () => {
   const result = await Ticket.updateMany(
-    { isDeleted: false, isOverdue: false, slaDeadline: { $lt: new Date() }, status: { $nin: ["resolved", "closed", "rejected"] } },
-    { $set: { isOverdue: true }, $push: { timeline: { action: "escalated", note: "Ticket automatically flagged as overdue (SLA breached).", byModel: "System", byName: "System" } } }
+    {
+      isDeleted: false,
+      isOverdue: false,
+      slaDeadline: { $lt: new Date() },
+      status: { $nin: ["resolved", "closed", "rejected"] },
+    },
+    {
+      $set: { isOverdue: true },
+      $push: {
+        timeline: {
+          action: "escalated",
+          note: "Ticket automatically flagged as overdue (SLA breached).",
+          byModel: "System",
+          byName: "System",
+        },
+      },
+    },
   );
-  console.log(`[TICKET CRON] Marked ${result.modifiedCount} tickets as overdue.`);
+  console.log(
+    `[TICKET CRON] Marked ${result.modifiedCount} tickets as overdue.`,
+  );
 };
 
 module.exports = {

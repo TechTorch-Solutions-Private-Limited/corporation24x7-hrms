@@ -31,12 +31,14 @@ const C = {
 };
 
 const TYPES = [
-  "Travel",
-  "Food",
-  "Medical",
-  "Internet",
+  "Travel & Lodging",
+  "Meals & Entertainment",
+  "Remote & Home Office",
+  "Communications & Tech",
+  "Training & Development",
+  "Relocation",
+  "Health & Wellness",
   "Office Supplies",
-  "Training",
   "Other",
 ];
 const PAYMENT_METHODS = ["Bank Transfer", "UPI", "Cash", "Cheque"];
@@ -578,7 +580,7 @@ function ClaimForm({
   bankDetailsAvailable = true,
 }) {
   const [form, setForm] = useState({
-    reimbursementType: initial?.reimbursementType || "Travel",
+    reimbursementType: initial?.reimbursementType || TYPES[0],
     expenseDate: initial?.expenseDate ? initial.expenseDate.slice(0, 10) : "",
     amountClaimed: initial?.amountClaimed || "",
     currency: initial?.currency || "INR",
@@ -714,7 +716,7 @@ function ClaimForm({
             value={form.reimbursementType}
             onChange={update("reimbursementType")}
           >
-            {TYPES.map((t) => (
+            {[...new Set([...TYPES, form.reimbursementType])].map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
@@ -1289,7 +1291,12 @@ function FilterBar({ claims, filters, onChange }) {
           onChange={set("type")}
         >
           <option value="">All Types</option>
-          {TYPES.map((t) => (
+          {[
+            ...new Set([
+              ...TYPES,
+              ...claims.map((c) => c.reimbursementType).filter(Boolean),
+            ]),
+          ].map((t) => (
             <option key={t} value={t}>
               {t}
             </option>

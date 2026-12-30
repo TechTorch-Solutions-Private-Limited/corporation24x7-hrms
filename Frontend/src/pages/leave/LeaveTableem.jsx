@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import {
   useApplyLeave,
   useGetAllLeaves,
@@ -450,6 +451,18 @@ const SectionBox = ({ title, children, rightEl }) => (
 );
 
 const getLeaveJourneyConfig = (status, item) => {
+  // Manager-stage statuses are final at the manager: a leave that is still
+  // pending with / approved / rejected by the manager was never forwarded, so
+  // never show the Co-Admin / Admin / HR "forward" steps for it (even if a
+  // stale `forwardedBy` value is present on the record).
+  if (["pending_manager", "approved_manager", "rejected_manager"].includes(status)) {
+    return [
+      { key: "submitted", label: "Submitted" },
+      { key: "manager_review", label: "Manager Review" },
+      { key: "final", label: "Final Decision" },
+    ];
+  }
+
   const coAdminInvolved =
     ["pending_coadmin", "forwarded_admin"].includes(status) ||
     item?.approvedByRoleLabel === "Co-Admin" ||
@@ -826,7 +839,13 @@ const LeaveApplyTab = ({ employee, showToast }) => {
     const e = {};
     if (!form.leaveType) e.leaveType = "Select a leave type";
     if (!form.startDate) e.startDate = "Required";
+    else if (isWeekendStr(form.startDate)) e.startDate = "Leave cannot start on a Saturday or Sunday";
+    else if (form.startDate < minLeaveStart(form.leaveType))
+      e.startDate = isSickType(form.leaveType)
+        ? "Sick leave can be applied only up to 7 days back"
+        : "Back-dated leave is allowed only for Sick Leave";
     if (!form.endDate) e.endDate = "Required";
+    else if (isWeekendStr(form.endDate)) e.endDate = "Leave cannot end on a Saturday or Sunday";
     if ((form.reason || "").trim().length < 10)
       e.reason = "Minimum 10 characters";
     if (
@@ -924,20 +943,18 @@ const LeaveApplyTab = ({ employee, showToast }) => {
             </select>
           </FormField>
           <FormField label="Start Date" error={errors.startDate}>
-            <input
-              type="date"
+            <LeaveDatePicker
               value={form.startDate}
-              onChange={(e) => set("startDate", e.target.value)}
-              min={todayStr()}
+              onChange={(v) => set("startDate", v)}
+              min={minLeaveStart(form.leaveType)}
               className={`${inputBase} ${ib("startDate")}`}
             />
           </FormField>
           <FormField label="End Date" error={errors.endDate}>
-            <input
-              type="date"
+            <LeaveDatePicker
               value={form.endDate}
-              onChange={(e) => set("endDate", e.target.value)}
-              min={form.startDate || todayStr()}
+              onChange={(v) => set("endDate", v)}
+              min={form.startDate || minLeaveStart(form.leaveType)}
               className={`${inputBase} ${ib("endDate")}`}
             />
           </FormField>

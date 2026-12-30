@@ -1,3 +1,4 @@
+const { isFieldWorkEnabled } = require("../utils/fieldWorkConstants");
 const multer = require("multer");
 const FaceProfile = require("../Models/faceprofile.model");
 const Attendance = require("../Models/attendance.model");
@@ -7,7 +8,12 @@ const AdminUser = require("../Models/Admin.model");
 const FieldTeam = require("../Models/fieldTeam.model");
 const FieldAssignment = require("../Models/fieldAssignment.model");
 const { updateSummary } = require("../automatic/monthattendanceupdate");
-const { computeLateStanding, applyLatePenaltyToStatus, refreshLateStanding, lateForgiveMinutes } = require("../utils/Laterule.utils");
+const {
+  computeLateStanding,
+  applyLatePenaltyToStatus,
+  refreshLateStanding,
+  lateForgiveMinutes,
+} = require("../utils/Laterule.utils");
 const { getEmbedding, cosineSimilarity } = require("../utils/faceService");
 const { startOfISTDay } = require("../utils/Istdate.utils");
 const {
@@ -156,7 +162,10 @@ const scanFace = async (req, res) => {
         .status(404)
         .json({ message: "Matched employee record no longer exists" });
 
-    if (best.onModel === "User") {
+    if (
+      best.onModel === "User" &&
+      (await isFieldWorkEnabled(organisation_id))
+    ) {
       const [onFieldTeam, individualFieldAssignment] = await Promise.all([
         FieldTeam.exists({
           organisation_id,
@@ -241,7 +250,11 @@ const scanFace = async (req, res) => {
       }
 
       // Late rule: which late check-in of the month is this?
-      const { lateCountInMonth, latePenalty, rule: lateRule } = await computeLateStanding({
+      const {
+        lateCountInMonth,
+        latePenalty,
+        rule: lateRule,
+      } = await computeLateStanding({
         organisation_id,
         employee: best.employee,
         role: best.role,
@@ -286,13 +299,14 @@ const scanFace = async (req, res) => {
         : tooLate
           ? `You are quite late (by ${minutesToLabel(lateMinutes)}), but welcome! Checked in.`
           : `Checked in — late by ${minutesToLabel(lateMinutes)} (grace period was ${shift.startTime} to +${grace} min)`;
-      const lateNote = !isLate || !lateRule?.enabled
-        ? ""
-        : latePenalty
-          ? (lateCountInMonth
+      const lateNote =
+        !isLate || !lateRule?.enabled
+          ? ""
+          : latePenalty
+            ? lateCountInMonth
               ? ` Late check-in #${lateCountInMonth} this month (limit ${lateRule.allowedLatePerMonth}) — today will be counted as a Half Day.`
-              : ` You are more than 1 hour late — today will be counted as a Half Day.`)
-          : ` Late check-in ${lateCountInMonth} of ${lateRule.allowedLatePerMonth} allowed this month.`;
+              : ` You are more than 1 hour late — today will be counted as a Half Day.`
+            : ` Late check-in ${lateCountInMonth} of ${lateRule.allowedLatePerMonth} allowed this month.`;
       const checkinMessage = baseCheckinMessage + lateNote;
 
       // Exact instant checkout unlocks, so the kiosk can show a live
@@ -354,7 +368,8 @@ const scanFace = async (req, res) => {
 
     // Already counted as Half Day by autoCheckoutAll() (org has auto
     // check-out OFF) - keep that status and don't re-add it to the summary.
-    const alreadyCountedAsMissed = attendance.checkoutRemark === "missed_checkout";
+    const alreadyCountedAsMissed =
+      attendance.checkoutRemark === "missed_checkout";
 
     attendance.checkOut = now;
     attendance.checkOutGate = gateName;
@@ -371,7 +386,12 @@ const scanFace = async (req, res) => {
     // so lateness alone never makes it a half day (only late #N+1 onward does).
     const lateStanding = await refreshLateStanding(attendance);
     const forgive = lateForgiveMinutes(attendance, shift, lateStanding);
-    attendance.status = alreadyCountedAsMissed ? "half_day" : applyLatePenaltyToStatus(attendance, calculateFaceStatus(durationMinutes + forgive, shift));
+    attendance.status = alreadyCountedAsMissed
+      ? "half_day"
+      : applyLatePenaltyToStatus(
+          attendance,
+          calculateFaceStatus(durationMinutes + forgive, shift),
+        );
     attendance.checkoutRemark = remark;
     attendance.overtimeMinutes = isOvertime ? overtimeMinutes : 0;
     await attendance.save();

@@ -160,7 +160,7 @@ app.use("/approval-flow", approvalFlowRoute);
 app.use("/permission", permissionroute);
 app.use("/timesheet", timesheetroute);
 app.use("/kiosk", kioskrouter);
-app.use("/faceattendance", faceattendancerouter);
+app.use(["/faceattendance", "/api/faceattendance"], faceattendancerouter);
 app.use("/admin", shiftrouter);
 app.use("/admin", departmentrouter);
 app.use("/admin/holiday-policy", holidaypolicyrouter); // was: app.use('/admin', holidaypolicyrouter);

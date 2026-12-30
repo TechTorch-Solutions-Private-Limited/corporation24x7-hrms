@@ -39,10 +39,20 @@ const {
   GPS_NOISE_FLOOR_METERS,
   resolveMinDurationMinutes,
 } = require("../utils/fieldWorkConstants");
-const { checkLocationPlausibility } = require("../utils/locationPlausibility.utils");
+const {
+  checkLocationPlausibility,
+} = require("../utils/locationPlausibility.utils");
 const { startOfISTDay } = require("../utils/Istdate.utils");
-const { resolveEmployeeShift, evaluateCheckinWindow, evaluateCheckoutWindow, calculateFaceStatus } = require("../utils/shift.utils");
-const { computeLateStanding, applyLatePenaltyToStatus } = require("../utils/Laterule.utils");
+const {
+  resolveEmployeeShift,
+  evaluateCheckinWindow,
+  evaluateCheckoutWindow,
+  calculateFaceStatus,
+} = require("../utils/shift.utils");
+const {
+  computeLateStanding,
+  applyLatePenaltyToStatus,
+} = require("../utils/Laterule.utils");
 const { updateSummary } = require("../automatic/monthattendanceupdate");
 
 const OPEN_STATUSES = ["active", "paused", "offline"];
@@ -80,7 +90,10 @@ async function notifyFieldSecurity({
       User.findById(employeeId).select("f_name l_name").lean(),
       managerOnly
         ? []
-        : Admin.find({ organisation_id, working_status: { $nin: ["resigned", "fired", "terminated"] } })
+        : Admin.find({
+            organisation_id,
+            working_status: { $nin: ["resigned", "fired", "terminated"] },
+          })
             .select("_id")
             .lean(),
       session?.team
@@ -91,17 +104,26 @@ async function notifyFieldSecurity({
       ? []
       : [
           { recipientModel: "SuperAdmin", recipientId: organisation_id },
-          ...admins.map((admin) => ({ recipientModel: "Admin", recipientId: admin._id })),
+          ...admins.map((admin) => ({
+            recipientModel: "Admin",
+            recipientId: admin._id,
+          })),
         ];
     (team?.managers || []).forEach((managerId) =>
       recipients.push({ recipientModel: "Manager", recipientId: managerId }),
     );
-    const uniqueRecipients = [...new Map(
-      recipients.map((recipient) => [`${recipient.recipientModel}:${recipient.recipientId}`, recipient]),
-    ).values()];
+    const uniqueRecipients = [
+      ...new Map(
+        recipients.map((recipient) => [
+          `${recipient.recipientModel}:${recipient.recipientId}`,
+          recipient,
+        ]),
+      ).values(),
+    ];
     if (!uniqueRecipients.length) return;
     const employeeName = employee
-      ? `${employee.f_name || ""} ${employee.l_name || ""}`.trim() || "A field employee"
+      ? `${employee.f_name || ""} ${employee.l_name || ""}`.trim() ||
+        "A field employee"
       : "A field employee";
     await createBulkNotifications({
       recipients: uniqueRecipients,
@@ -111,7 +133,12 @@ async function notifyFieldSecurity({
       title: title.replace("{employee}", employeeName),
       message: message.replace("{employee}", employeeName),
       link: `/field-operations?employeeId=${employeeId}`,
-      meta: { employeeId, sessionId: session?._id, flaggedAt: new Date(), ...meta },
+      meta: {
+        employeeId,
+        sessionId: session?._id,
+        flaggedAt: new Date(),
+        ...meta,
+      },
     });
   } catch (err) {
     console.error("[field-security] notification failed:", err?.stack || err);
@@ -192,7 +219,11 @@ async function assertDeviceToken(session, req, actor) {
       module: "field_work",
       action: "duty_session_on_another_device",
       actor: { id: actor.id, model: actor.model, name: actor.name || "" },
-      target: { id: session._id, model: "FieldDutySession", name: `Session ${session._id}` },
+      target: {
+        id: session._id,
+        model: "FieldDutySession",
+        name: `Session ${session._id}`,
+      },
       meta: {
         sessionId: session._id,
         tokenMismatch: true,
@@ -205,7 +236,8 @@ async function assertDeviceToken(session, req, actor) {
         employeeId: session.employee,
         session,
         title: "Field duty accessed from an unrecognized device — {employee}",
-        message: "A field-duty request for {employee} was rejected because it came from an unrecognized device.",
+        message:
+          "A field-duty request for {employee} was rejected because it came from an unrecognized device.",
         meta: { source: "device_lock_conflict" },
       });
     }
@@ -479,8 +511,14 @@ async function ensureFieldAttendance(session, employeeDoc) {
     );
   }
 
-  const shift = await resolveEmployeeShift(employeeDoc, session.organisation_id);
-  const { isLate, lateMinutes } = evaluateCheckinWindow(shift, session.startedAt);
+  const shift = await resolveEmployeeShift(
+    employeeDoc,
+    session.organisation_id,
+  );
+  const { isLate, lateMinutes } = evaluateCheckinWindow(
+    shift,
+    session.startedAt,
+  );
   const lateStanding = await computeLateStanding({
     organisation_id: session.organisation_id,
     employee: session.employee,
@@ -530,12 +568,15 @@ async function ensureFieldAttendance(session, employeeDoc) {
 
 async function syncFieldAttendanceCheckout(session, employeeDoc, endedAt) {
   let attendance = await getFieldAttendance(session);
-  if (!attendance) attendance = await ensureFieldAttendance(session, employeeDoc);
+  if (!attendance)
+    attendance = await ensureFieldAttendance(session, employeeDoc);
 
   if (!attendance.checkOut) {
     const durationMinutes = Math.max(
       0,
-      Math.round((endedAt.getTime() - new Date(attendance.checkIn).getTime()) / 60000),
+      Math.round(
+        (endedAt.getTime() - new Date(attendance.checkIn).getTime()) / 60000,
+      ),
     );
     let shift = attendance.shift
       ? await Shift.findOne({
@@ -543,8 +584,13 @@ async function syncFieldAttendanceCheckout(session, employeeDoc, endedAt) {
           organisation_id: session.organisation_id,
         }).lean()
       : null;
-    if (!shift) shift = await resolveEmployeeShift(employeeDoc, session.organisation_id);
-    const checkoutWindow = evaluateCheckoutWindow(shift, endedAt, attendance.checkIn);
+    if (!shift)
+      shift = await resolveEmployeeShift(employeeDoc, session.organisation_id);
+    const checkoutWindow = evaluateCheckoutWindow(
+      shift,
+      endedAt,
+      attendance.checkIn,
+    );
 
     attendance.checkOut = endedAt;
     attendance.activeMinutes = durationMinutes;
@@ -644,17 +690,14 @@ exports.startDuty = async (req, res) => {
       employee: actor.id,
       clientEventId,
     });
+    if (existing) await ensureFieldAttendance(existing, actor);
     if (existing)
-      await ensureFieldAttendance(existing, actor);
-    if (existing)
-      return res
-        .status(200)
-        .json({
-          success: true,
-          session: withoutDeviceToken(existing),
-          activeDeviceToken: existing.activeDeviceToken,
-          idempotent: true,
-        });
+      return res.status(200).json({
+        success: true,
+        session: withoutDeviceToken(existing),
+        activeDeviceToken: existing.activeDeviceToken,
+        idempotent: true,
+      });
   }
 
   const open = await FieldDutySession.findOne({
@@ -662,8 +705,7 @@ exports.startDuty = async (req, res) => {
     employee: actor.id,
     status: { $in: OPEN_STATUSES },
   }).sort({ startedAt: -1 });
-  if (open)
-    await ensureFieldAttendance(open, actor);
+  if (open) await ensureFieldAttendance(open, actor);
   if (open)
     return res.status(409).json({
       success: false,
@@ -683,13 +725,17 @@ exports.startDuty = async (req, res) => {
     employee: actor.id,
     role: "employee",
     date: startOfISTDay(startedAt),
-  }).select("source checkOut").lean();
+  })
+    .select("source checkOut")
+    .lean();
   if (priorAttendance && priorAttendance.source !== "agent")
     throw httpError(
       "Today's attendance was already recorded. Field duty can only be started once attendance is resolved.",
       409,
     );
-  const team = teamId ? await FieldTeam.findById(teamId).select("geofence").lean() : null;
+  const team = teamId
+    ? await FieldTeam.findById(teamId).select("geofence").lean()
+    : null;
   const session = await FieldDutySession.create({
     organisation_id,
     employee: actor.id,
@@ -762,7 +808,11 @@ exports.myDuty = async (req, res) => {
     FieldTeam.findOne({ organisation_id, members: actor.id, active: true })
       .select("_id")
       .lean(),
-    FieldAssignment.findOne({ organisation_id, employee: actor.id, active: true })
+    FieldAssignment.findOne({
+      organisation_id,
+      employee: actor.id,
+      active: true,
+    })
       .select("_id")
       .lean(),
   ]);
@@ -834,7 +884,11 @@ exports.addLocation = async (req, res) => {
   if (!eventId)
     throw httpError("eventId is required for safe offline sync", 400);
 
-  const team = session.team ? await FieldTeam.findById(session.team).select("geofence managers notifyOnGeofenceExit name").lean() : null;
+  const team = session.team
+    ? await FieldTeam.findById(session.team)
+        .select("geofence managers notifyOnGeofenceExit name")
+        .lean()
+    : null;
   const movement = getMovement({
     previous: session.lastLocation,
     point,
@@ -848,8 +902,7 @@ exports.addLocation = async (req, res) => {
   // A browser can't read a native "mock provider" flag, so this is a
   // heuristic: treat an implausible jump (or an explicit flag from a
   // native wrapper, once one exists) as suspicious rather than trusting it.
-  const isMocked =
-    Boolean(req.body.isMocked) || plausibility.isMocked;
+  const isMocked = Boolean(req.body.isMocked) || plausibility.isMocked;
   const provider = ["gps", "network", "fused"].includes(req.body.provider)
     ? req.body.provider
     : "unknown";
@@ -904,7 +957,9 @@ exports.addLocation = async (req, res) => {
         message: `{employee}'s GPS jump of ${(plausibility.distanceMeters || 0) / 1000} km at ${plausibility.speedKph || "unknown"} km/h was flagged as implausible.`,
         meta: {
           speedKph: plausibility.speedKph,
-          distanceKm: Number(((plausibility.distanceMeters || 0) / 1000).toFixed(2)),
+          distanceKm: Number(
+            ((plausibility.distanceMeters || 0) / 1000).toFixed(2),
+          ),
           source: "gps_ping",
         },
       });
@@ -1008,7 +1063,10 @@ exports.submitCheckIn = async (req, res) => {
   session.lastCheckInAt = point.capturedAt;
   // A live check-in also refreshes the live marker, same as a normal GPS ping.
   // But a mocked check-in must not overwrite the trusted lastLocation.
-  if (!plausibility.isMocked && (!session.lastSeenAt || point.capturedAt >= session.lastSeenAt)) {
+  if (
+    !plausibility.isMocked &&
+    (!session.lastSeenAt || point.capturedAt >= session.lastSeenAt)
+  ) {
     session.lastLocation = point;
     session.lastSeenAt = point.capturedAt;
   }
@@ -1027,7 +1085,9 @@ exports.submitCheckIn = async (req, res) => {
       message: `{employee}'s check-in jump of ${(plausibility.distanceMeters || 0) / 1000} km at ${plausibility.speedKph || "unknown"} km/h was flagged as implausible.`,
       meta: {
         speedKph: plausibility.speedKph,
-        distanceKm: Number(((plausibility.distanceMeters || 0) / 1000).toFixed(2)),
+        distanceKm: Number(
+          ((plausibility.distanceMeters || 0) / 1000).toFixed(2),
+        ),
         source: "check_in",
       },
     });
@@ -1044,7 +1104,10 @@ exports.submitCheckIn = async (req, res) => {
 exports.checkoutDuty = async (req, res) => {
   const { actor } = actorContext(req);
   if (actor.model !== "User")
-    throw httpError("Only field employees can check out of a duty session", 403);
+    throw httpError(
+      "Only field employees can check out of a duty session",
+      403,
+    );
   const session = await getOwnedSession(req, req.params.sessionId, {
     employeeOnly: true,
   });
@@ -1053,8 +1116,16 @@ exports.checkoutDuty = async (req, res) => {
     rejectOtherDevice();
   }
   if (session.status === "checked_out") {
-    await syncFieldAttendanceCheckout(session, actor, session.endedAt || new Date());
-    return res.json({ success: true, session: withoutDeviceToken(session), idempotent: true });
+    await syncFieldAttendanceCheckout(
+      session,
+      actor,
+      session.endedAt || new Date(),
+    );
+    return res.json({
+      success: true,
+      session: withoutDeviceToken(session),
+      idempotent: true,
+    });
   }
   // Nothing previously stopped checking out while a customer visit was
   // still "in_progress" — the visit was simply left stuck in the database
@@ -1120,7 +1191,8 @@ exports.takeOverDuty = async (req, res) => {
     employeeId: actor.id,
     session,
     title: "Field duty taken over on a new device — {employee}",
-    message: "{employee} completed face verification and took over this field duty on a new device.",
+    message:
+      "{employee} completed face verification and took over this field duty on a new device.",
     priority: "medium",
     managerOnly: true,
     meta: { source: "face_verified_takeover" },
@@ -1152,7 +1224,8 @@ exports.startVisit = async (req, res) => {
       clientEventId,
     });
     if (existing) {
-      const orgSettingsForDuration = await assertFieldOperationsEnabled(organisation_id);
+      const orgSettingsForDuration =
+        await assertFieldOperationsEnabled(organisation_id);
       return res.json({
         success: true,
         visit: withMinDuration(existing, orgSettingsForDuration),
@@ -1165,7 +1238,8 @@ exports.startVisit = async (req, res) => {
   const activityType = ACTIVITY_TYPES.includes(req.body.activityType)
     ? req.body.activityType
     : "customer_visit";
-  const orgSettingsForDuration = await assertFieldOperationsEnabled(organisation_id);
+  const orgSettingsForDuration =
+    await assertFieldOperationsEnabled(organisation_id);
 
   // ── Starting a pre-assigned activity (spec section 32) ────────────────
   // The employee is executing work a manager/admin already created ahead of
@@ -1399,10 +1473,14 @@ exports.uploadVisitPhoto = async (req, res) => {
   // here, would silently wipe the per-type minimum the UI is using for the
   // "Complete" button gate and fall back to the wrong default the moment
   // someone adds a photo. See startVisit for the full explanation.
-  const orgSettingsForDuration = await assertFieldOperationsEnabled(organisation_id);
+  const orgSettingsForDuration =
+    await assertFieldOperationsEnabled(organisation_id);
   return res
     .status(201)
-    .json({ success: true, visit: withMinDuration(visit, orgSettingsForDuration) });
+    .json({
+      success: true,
+      visit: withMinDuration(visit, orgSettingsForDuration),
+    });
 };
 
 exports.getOverview = async (req, res) => {
@@ -1615,8 +1693,7 @@ exports.getRoute = async (req, res) => {
           point: {
             latitude: session.startLocation.latitude,
             longitude: session.startLocation.longitude,
-            capturedAt:
-              session.startLocation.capturedAt || session.startedAt,
+            capturedAt: session.startLocation.capturedAt || session.startedAt,
           },
         });
         isMocked = plausibility.isMocked;
@@ -1631,7 +1708,8 @@ exports.getRoute = async (req, res) => {
             ],
           },
           accuracy: session.startLocation.accuracy,
-          deviceTimestamp: session.startLocation.capturedAt || session.startedAt,
+          deviceTimestamp:
+            session.startLocation.capturedAt || session.startedAt,
           session: session._id,
           isMocked,
           source: "duty_start",
@@ -1815,6 +1893,32 @@ exports.listTeams = async (req, res) => {
   return res.json({ success: true, teams });
 };
 
+// Tell people they were added to a field team. A failure here must not undo the save.
+async function notifyTeamAssigned({
+  organisation_id,
+  teamName,
+  memberIds,
+  managerIds,
+}) {
+  const recipients = [
+    ...memberIds.map((id) => ({ recipientId: id, recipientModel: "User" })),
+    ...managerIds.map((id) => ({ recipientId: id, recipientModel: "Manager" })),
+  ];
+  if (!recipients.length) return;
+  try {
+    await createBulkNotifications({
+      recipients,
+      organisation_id,
+      type: "general",
+      title: "Added to a field team",
+      message: `You have been added to the field team "${teamName}".`,
+      link: "/field-operations",
+    });
+  } catch (err) {
+    console.error("[field-team] notification failed:", err.message);
+  }
+}
+
 exports.createTeam = async (req, res) => {
   const { actor, organisation_id } = actorContext(req);
   if (!["SuperAdmin", "Admin"].includes(actor.model))
@@ -1931,6 +2035,12 @@ exports.createTeam = async (req, res) => {
     actor,
     target: { id: team._id, model: "FieldTeam", name: team.name },
     meta: { memberCount: members.length, managerCount: managers.length },
+  });
+  await notifyTeamAssigned({
+    organisation_id,
+    teamName: team.name,
+    memberIds: members,
+    managerIds: managers,
   });
   return res.status(201).json({ success: true, team });
 };
@@ -2058,9 +2168,19 @@ exports.updateTeam = async (req, res) => {
     team.notifyOnGeofenceExit = Boolean(req.body.notifyOnGeofenceExit);
   if (req.body.geofence !== undefined)
     team.geofence = parseGeofence(req.body.geofence);
+  // Compare with the old list BEFORE replacing it, to notify only new managers.
+  const newlyAddedManagers = managers.filter(
+    (id) => !team.managers.map(String).includes(String(id)),
+  );
   team.managers = managers;
   team.members = members;
   await team.save();
+  await notifyTeamAssigned({
+    organisation_id,
+    teamName: team.name,
+    memberIds: newlyAddedMembers,
+    managerIds: newlyAddedManagers,
+  });
   await logAudit({
     organisation_id,
     module: "field_work",
@@ -2100,7 +2220,10 @@ exports.deleteTeam = async (req, res) => {
 
 exports.getSettings = async (req, res) => {
   const { actor, organisation_id } = actorContext(req);
-  if (!["SuperAdmin", "Admin"].includes(actor.model) && !(actor.model === "User" && req.actorModel === "User"))
+  if (
+    !["SuperAdmin", "Admin"].includes(actor.model) &&
+    !(actor.model === "User" && req.actorModel === "User")
+  )
     throw httpError(
       "Only an administrator can view Field Operations settings",
       403,
@@ -2126,7 +2249,10 @@ exports.getSettings = async (req, res) => {
 
 exports.updateSettings = async (req, res) => {
   const { actor, organisation_id } = actorContext(req);
-  if (!["SuperAdmin", "Admin"].includes(actor.model) && !(actor.model === "User" && req.actorModel === "User"))
+  if (
+    !["SuperAdmin", "Admin"].includes(actor.model) &&
+    !(actor.model === "User" && req.actorModel === "User")
+  )
     throw httpError(
       "Only an administrator can change Field Operations settings",
       403,
@@ -3112,15 +3238,12 @@ exports.getAllFieldVisits = async (req, res) => {
   const from = req.query.from
     ? new Date(`${req.query.from}T00:00:00.000Z`)
     : null;
-  const to = req.query.to
-    ? new Date(`${req.query.to}T23:59:59.999Z`)
-    : null;
+  const to = req.query.to ? new Date(`${req.query.to}T23:59:59.999Z`) : null;
   if (from && Number.isNaN(from.getTime()))
     throw httpError("Invalid 'from' date", 400);
   if (to && Number.isNaN(to.getTime()))
     throw httpError("Invalid 'to' date", 400);
-  if (from && to && from > to)
-    throw httpError("Invalid date range", 400);
+  if (from && to && from > to) throw httpError("Invalid date range", 400);
 
   const queryParts = [{ organisation_id }];
   let roleEmployeeIds = null;
@@ -3158,9 +3281,7 @@ exports.getAllFieldVisits = async (req, res) => {
         totalPages: 0,
       });
     }
-    queryParts.push(
-      roleScope.length === 1 ? roleScope[0] : { $or: roleScope },
-    );
+    queryParts.push(roleScope.length === 1 ? roleScope[0] : { $or: roleScope });
   }
 
   if (teamId) {
@@ -3171,26 +3292,19 @@ exports.getAllFieldVisits = async (req, res) => {
       .select("members")
       .lean();
     if (!team) throw httpError("Field team not found", 404);
-    if (
-      actor.model === "Manager" &&
-      !managedTeamIds.includes(String(team._id))
-    )
+    if (actor.model === "Manager" && !managedTeamIds.includes(String(team._id)))
       throw httpError("This field team is not assigned to you", 403);
 
     const teamMemberIds = team.members.map(String);
     const teamScope = [{ team: team._id }];
     if (teamMemberIds.length)
       teamScope.push({ employee: { $in: teamMemberIds } });
-    queryParts.push(
-      teamScope.length === 1 ? teamScope[0] : { $or: teamScope },
-    );
+    queryParts.push(teamScope.length === 1 ? teamScope[0] : { $or: teamScope });
   }
 
   if (employeeSearch) {
     const searchEmployeeIds =
-      actor.model === "Manager"
-        ? roleEmployeeIds
-        : null;
+      actor.model === "Manager" ? roleEmployeeIds : null;
     const matchedEmployees = await User.find({
       ...(searchEmployeeIds
         ? { _id: { $in: searchEmployeeIds } }
@@ -3281,7 +3395,10 @@ function toCsvValue(value) {
 exports.exportFieldActivitiesCsv = async (req, res) => {
   const { actor, organisation_id } = actorContext(req);
   if (!["SuperAdmin", "Admin", "Manager"].includes(actor.model))
-    throw httpError("Only an administrator or manager can export Field Work data", 403);
+    throw httpError(
+      "Only an administrator or manager can export Field Work data",
+      403,
+    );
   await assertFieldOperationsEnabled(organisation_id);
 
   const from = req.query.from
@@ -3298,7 +3415,11 @@ exports.exportFieldActivitiesCsv = async (req, res) => {
 
   // Apply team filter
   if (req.query.teamId) {
-    const team = await FieldTeam.findOne({ _id: req.query.teamId, organisation_id, active: true })
+    const team = await FieldTeam.findOne({
+      _id: req.query.teamId,
+      organisation_id,
+      active: true,
+    })
       .select("members")
       .lean();
     if (team) {
@@ -3442,7 +3563,11 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
 
   // Apply team filter
   if (req.query.teamId) {
-    const team = await FieldTeam.findOne({ _id: req.query.teamId, organisation_id, active: true })
+    const team = await FieldTeam.findOne({
+      _id: req.query.teamId,
+      organisation_id,
+      active: true,
+    })
       .select("members")
       .lean();
     if (team) {
@@ -3488,7 +3613,9 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
 
   // Build team manager cache
   const teamManagerCache = new Map();
-  const allTeamIds = [...new Set(employees.flatMap(e => e.team ? String(e.team) : []))];
+  const allTeamIds = [
+    ...new Set(employees.flatMap((e) => (e.team ? String(e.team) : []))),
+  ];
   for (const teamId of allTeamIds) {
     if (teamId) {
       const teamDoc = await FieldTeam.findById(teamId)
@@ -3498,7 +3625,9 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
       if (teamDoc) {
         teamManagerCache.set(teamId, {
           name: teamDoc.name,
-          managers: (teamDoc.managers || []).map(m => `${m.f_name || ""} ${m.l_name || ""}`.trim()).join("; "),
+          managers: (teamDoc.managers || [])
+            .map((m) => `${m.f_name || ""} ${m.l_name || ""}`.trim())
+            .join("; "),
         });
       }
     }
@@ -3521,7 +3650,10 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
   ];
 
   // Add visit detail columns (expand each visit)
-  const maxVisits = Math.max(...Array.from(visitsByEmployee.values()).map(v => v.length), 0);
+  const maxVisits = Math.max(
+    ...Array.from(visitsByEmployee.values()).map((v) => v.length),
+    0,
+  );
   for (let i = 1; i <= Math.min(maxVisits, 10); i++) {
     header.push(`Visit ${i} Date`);
     header.push(`Visit ${i} Customer`);
@@ -3538,13 +3670,22 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
 
   for (const emp of employees) {
     const empVisits = visitsByEmployee.get(String(emp._id)) || [];
-    const completed = empVisits.filter(v => v.status === "completed").length;
-    const inProgress = empVisits.filter(v => v.status === "in_progress").length;
-    const skipped = empVisits.filter(v => v.status === "skipped").length;
-    const followUp = empVisits.filter(v => v.status === "follow_up_required").length;
+    const completed = empVisits.filter((v) => v.status === "completed").length;
+    const inProgress = empVisits.filter(
+      (v) => v.status === "in_progress",
+    ).length;
+    const skipped = empVisits.filter((v) => v.status === "skipped").length;
+    const followUp = empVisits.filter(
+      (v) => v.status === "follow_up_required",
+    ).length;
     const totalDuration = empVisits
-      .filter(v => v.startedAt && v.endedAt)
-      .reduce((sum, v) => sum + Math.round((new Date(v.endedAt) - new Date(v.startedAt)) / 60000), 0);
+      .filter((v) => v.startedAt && v.endedAt)
+      .reduce(
+        (sum, v) =>
+          sum +
+          Math.round((new Date(v.endedAt) - new Date(v.startedAt)) / 60000),
+        0,
+      );
 
     const teamInfo = emp.team ? teamManagerCache.get(String(emp.team)) : null;
 
@@ -3566,9 +3707,10 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
     // Add visit details
     for (let i = 0; i < Math.min(empVisits.length, 10); i++) {
       const v = empVisits[i];
-      const duration = v.startedAt && v.endedAt
-        ? Math.round((new Date(v.endedAt) - new Date(v.startedAt)) / 60000)
-        : "";
+      const duration =
+        v.startedAt && v.endedAt
+          ? Math.round((new Date(v.endedAt) - new Date(v.startedAt)) / 60000)
+          : "";
       row.push(
         v.startedAt ? new Date(v.startedAt).toISOString().slice(0, 10) : "",
         v.customerName || "",
@@ -3578,7 +3720,7 @@ exports.exportFieldEmployeesWithVisits = async (req, res) => {
         v.endedAt ? new Date(v.endedAt).toISOString() : "",
         duration,
         v.status || "",
-        v.startLocation ? "yes" : "no"
+        v.startLocation ? "yes" : "no",
       );
     }
 
@@ -3617,8 +3759,10 @@ exports.exportMyVisitsCsv = async (req, res) => {
   const type = String(req.query.activityType || "").trim();
   const from = req.query.from ? new Date(req.query.from) : null;
   const to = req.query.to ? new Date(req.query.to) : null;
-  if (from && Number.isNaN(from.getTime())) throw httpError("Invalid 'from' date", 400);
-  if (to && Number.isNaN(to.getTime())) throw httpError("Invalid 'to' date", 400);
+  if (from && Number.isNaN(from.getTime()))
+    throw httpError("Invalid 'from' date", 400);
+  if (to && Number.isNaN(to.getTime()))
+    throw httpError("Invalid 'to' date", 400);
 
   const query = { organisation_id, employee: actor.id };
   if (status) query.status = status;
