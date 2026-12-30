@@ -11,7 +11,7 @@ const leaveDocumentUpload = require("../middleware/upload/Leavedocument.middlewa
 const {
   requirePolicyAcknowledged,
 } = require("../middleware/auth/policyGate.middleware");
-const { applyGate, decisionGate } = require("../utils/approvalFlow.utils");
+const { decisionGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const checkPermission = require("../middleware/auth/Checkpermission.middleware");
 const {
@@ -129,7 +129,6 @@ managerrouter.post(
   managermiddleware,
   requirePolicyAcknowledged,
   leaveDocumentUpload.single("supportingDocument"),
-  applyGate("leave", "manager"),
   asyncHandler(managercontroller.applyleavem),
 );
 
@@ -137,7 +136,6 @@ managerrouter.put(
   "/editleavem/:id",
   managermiddleware,
   leaveDocumentUpload.single("supportingDocument"),
-  applyGate("leave", "manager"),
   asyncHandler(managercontroller.editleavem),
 );
 managerrouter.delete(

@@ -1,6 +1,5 @@
 const express = require("express");
 const userrouter = express.Router();
-const { applyGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const employeemiddleware = require("../middleware/auth/employee.middleware");
 const checkPermission = require("../middleware/auth/Checkpermission.middleware");
@@ -122,7 +121,6 @@ userrouter.post(
     { name: "document", maxCount: 1 },
     { name: "file", maxCount: 1 },
   ]),
-  applyGate("leave"),
   asyncHandler(applyleave),
 );
 
@@ -130,7 +128,6 @@ userrouter.put(
   "/editleave/:id",
   employeemiddleware,
   leaveDocumentUpload.single("supportingDocument"),
-  applyGate("leave"),
   asyncHandler(editleave),
 );
 userrouter.delete(
