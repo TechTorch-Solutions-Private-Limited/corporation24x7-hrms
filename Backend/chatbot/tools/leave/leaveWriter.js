@@ -201,10 +201,7 @@ const createLeaveWriter = ({ models, utils } = {}) => {
       leaveType: leaveType,
       role: "apply",
     });
-    if (
-      ctx.role === "employee" &&
-      notice.isTooLate(need, `${startKey}T12:00:00+05:30`)
-    )
+    if (notice.isTooLate(need, `${startKey}T12:00:00+05:30`))
       return { ok: false, code: "VALIDATION_FAILED", reason: "notice_period" };
     const user = await getApplicant(ctx);
     if (!user) return { ok: false, code: "NOT_FOUND" };

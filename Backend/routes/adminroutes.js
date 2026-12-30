@@ -1,7 +1,7 @@
 const express = require("express");
 const adminrouter = express.Router();
 const { requireDpdpPin } = require("../middleware/security/dpdp.middleware");
-const { decisionGate } = require("../utils/approvalFlow.utils");
+const { applyGate, decisionGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const adminauthmiddleware = require("../middleware/auth/admin.middleware");
 const adminOrSuperAdminAuth = require("../middleware/auth/adminOrSuperadmin.middleware");
@@ -306,6 +306,7 @@ adminrouter.post(
   "/applyleave",
   adminauthmiddleware,
   leaveDocumentUpload.single("supportingDocument"),
+  applyGate("leave", "admin"),
   asyncHandler(applyleave),
 );
 
@@ -313,6 +314,7 @@ adminrouter.put(
   "/editleave/:id",
   adminauthmiddleware,
   leaveDocumentUpload.single("supportingDocument"),
+  applyGate("leave", "admin"),
   asyncHandler(editleaveadmin),
 );
 adminrouter.delete(
