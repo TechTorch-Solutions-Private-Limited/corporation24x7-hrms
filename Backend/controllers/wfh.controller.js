@@ -1,6 +1,7 @@
 const WFH = require("../Models/wfh.model");
 const Manager = require("../Models/manager.model");
 const Admin = require("../Models/Admin.model");
+const SuperAdmin = require("../Models/superadmin.model");
 const {
   resolveCustomRouting,
   isAdminHandlerCurrent,
@@ -16,6 +17,47 @@ const {
   notifyWFHDecision,
   resolvePerson,
 } = require("../utils/notify.utils");
+
+// Adds `decidedBy` ({ name, role, designation, action }) to every approved /
+// rejected request, and `forwardedByInfo` to forwarded ones, so every screen
+// can show WHO approved / rejected it with name + role.
+const ADMIN_ROLE_LABEL = {
+  admin: "Admin",
+  senior_admin: "Senior Admin",
+  official: "Official",
+  super_admin: "Super Admin",
+};
+const attachDeciders = async (list) => {
+  const rows = Array.isArray(list) ? list : [];
+  const ids = new Set();
+  rows.forEach((w) => {
+    [w.approvedBy, w.rejectedBy, w.forwardedBy].forEach((x) => x && ids.add(String(x)));
+  });
+  if (!ids.size) return rows;
+  const idList = [...ids];
+  const [managers, admins, supers] = await Promise.all([
+    Manager.find({ _id: { $in: idList } }).select("f_name l_name designation").lean(),
+    Admin.find({ _id: { $in: idList } }).select("f_name l_name designation role").lean(),
+    SuperAdmin.find({ _id: { $in: idList } }).lean(),
+  ]);
+  const map = new Map();
+  managers.forEach((m) => map.set(String(m._id), { ...m, roleLabel: "Manager" }));
+  admins.forEach((a) => map.set(String(a._id), { ...a, roleLabel: ADMIN_ROLE_LABEL[a.role] || "Admin" }));
+  supers.forEach((x) => map.set(String(x._id), { ...x, roleLabel: "Super Admin" }));
+  const info = (id, action) => {
+    const u = id && map.get(String(id));
+    if (!u) return null;
+    const name = [u.f_name, u.l_name].filter(Boolean).join(" ") || u.name || u.username || "";
+    return { _id: u._id, name, role: u.roleLabel, designation: u.designation || "", action };
+  };
+  rows.forEach((w) => {
+    const st = String(w.status || "");
+    if (st.startsWith("approved")) w.decidedBy = info(w.approvedBy, "approved");
+    else if (st.startsWith("rejected")) w.decidedBy = info(w.rejectedBy, "rejected");
+    if (w.forwardedBy) w.forwardedByInfo = info(w.forwardedBy, "forwarded");
+  });
+  return rows;
+};
 
 const getAdminScopeIds = async (adminId, organisation_id) => {
   const admins = await Admin.find({ organisation_id })
@@ -151,6 +193,7 @@ const getMyWFH = async (req, res, next) => {
     .populate("currentHandler", "f_name l_name work_email designation")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
@@ -164,6 +207,7 @@ const getPendingWFH = async (req, res, next) => {
     .populate("requester", "f_name l_name work_email department designation")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
@@ -175,6 +219,7 @@ const getAllTeamWFH = async (req, res, next) => {
     .populate("requester", "f_name l_name work_email department designation")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
@@ -256,16 +301,17 @@ const forwardWFH = async (req, res, next) => {
   if (!["pending_manager", "pending_reporting_manager"].includes(wfh.status))
     return next(Object.assign(new Error("WFH request is not awaiting your action"), { statusCode: 400 }));
 
+  // A WFH request can be forwarded up the whole reporting chain, up to the SuperAdmin.
   const nextTarget = await resolveNextEscalationTarget({
     currentHandlerId: req.manager._id,
     currentHandlerModel: "Manager",
     organisation_id: req.manager.organisation_id,
-    allowSuperAdmin: false,
+    allowSuperAdmin: true,
     visited: wfh.handlerChain || [],
   });
 
   if (!nextTarget)
-    return next(Object.assign(new Error("No non-SuperAdmin reporting manager available to forward WFH."), { statusCode: 400 }));
+    return next(Object.assign(new Error("No reporting manager available to forward this WFH request."), { statusCode: 400 }));
 
   wfh.handlerChain = wfh.handlerChain || [];
   wfh.handlerChain.push(req.manager._id);
@@ -274,7 +320,12 @@ const forwardWFH = async (req, res, next) => {
   wfh.forwardedBy = req.manager._id;
   wfh.remarks = remarks || "";
   wfh.handler_assigned_at = new Date();
-  wfh.status = nextTarget.model === "Admin" ? "pending_admin" : "pending_reporting_manager";
+  wfh.status =
+    nextTarget.model === "SuperAdmin"
+      ? "pending_superadmin"
+      : nextTarget.model === "Admin"
+        ? "pending_admin"
+        : "pending_reporting_manager";
 
   await wfh.save();
 
@@ -387,6 +438,7 @@ const managerGetMyWFH = async (req, res, next) => {
     .populate("currentHandler", "f_name l_name work_email designation")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
@@ -394,24 +446,33 @@ const adminGetPendingWFH = async (req, res, next) => {
   if (!req.admin)
     return next(Object.assign(new Error("Unauthorized"), { statusCode: 401 }));
 
-  const adminScopeIds = await getAdminScopeIds(req.admin._id, req.admin.organisation_id);
-  const wfhList = await WFH.find({
-
-    currentHandler: { $in: adminScopeIds },
-    currentHandlerModel: "Admin",
-
-    $or: [
-      { currentHandler: req.admin._id, currentHandlerModel: "Admin" },
-      { approverPool: req.admin._id },
-    ],
+  const adminScopeIds = (await getAdminScopeIds(req.admin._id, req.admin.organisation_id)).map(String);
+  const myId = String(req.admin._id);
+  // Admin sees EVERY WFH request of the organisation (pending, approved,
+  // rejected, forwarded), except the admin's own.
+  const all = await WFH.find({
     organisation_id: req.admin.organisation_id,
-    status: { $in: ["pending_admin", "forwarded_admin"] },
     $nor: [{ requesterModel: "Admin", requester: req.admin._id }],
   })
     .populate("requester", "f_name l_name work_email department designation role")
     .sort({ createdAt: -1 })
     .lean();
-  res.status(200).json({ success: true, count: wfhList.length, wfhList });
+  const wfhList = all.map((w) => ({
+    ...w,
+    actionableByMe:
+      ["pending_admin", "forwarded_admin", "forwarded_reporting_manager"].includes(w.status) &&
+      w.currentHandlerModel === "Admin" &&
+      adminScopeIds.includes(String(w.currentHandler)) &&
+      (String(w.currentHandler) === myId ||
+        (w.approverPool || []).some((x) => String(x) === myId)),
+  }));
+  await attachDeciders(wfhList);
+  res.status(200).json({
+    success: true,
+    count: wfhList.length,
+    pendingCount: wfhList.filter((w) => w.actionableByMe).length,
+    wfhList,
+  });
 };
 
 const adminApproveWFH = async (req, res, next) => {
@@ -511,24 +572,25 @@ const adminForwardWFH = async (req, res, next) => {
   const coAdmin = await Admin.findOne({ _id: req.admin._id, organisation_id })
     .select("f_name l_name reporting_manager reporting_manager_model")
     .lean();
-  if (!coAdmin || coAdmin.reporting_manager_model !== "Admin" || !coAdmin.reporting_manager)
-    return next(Object.assign(new Error("Only a Co-Admin can forward this request to its reporting Admin"), { statusCode: 403 }));
+  if (!coAdmin)
+    return next(Object.assign(new Error("Admin not found"), { statusCode: 404 }));
 
+  // Co-Admin -> reporting Admin; top-level Admin -> SuperAdmin.
   const nextTarget = await resolveNextEscalationTarget({
     currentHandlerId: req.admin._id,
     currentHandlerModel: "Admin",
     organisation_id,
-    allowSuperAdmin: false,
+    allowSuperAdmin: true,
   });
   if (!nextTarget)
-    return next(Object.assign(new Error("No non-SuperAdmin reporting manager available to forward WFH."), { statusCode: 400 }));
+    return next(Object.assign(new Error("No reporting manager available to forward this WFH request."), { statusCode: 400 }));
 
   const wfh = await WFH.findOne({
     _id: wfhId,
     organisation_id,
     currentHandler: req.admin._id,
     currentHandlerModel: "Admin",
-    status: "pending_admin",
+    status: { $in: ["pending_admin", "forwarded_admin", "forwarded_reporting_manager"] },
   });
   if (!wfh)
     return next(Object.assign(new Error("This WFH request is not pending in your queue"), { statusCode: 404 }));
@@ -539,7 +601,12 @@ const adminForwardWFH = async (req, res, next) => {
   wfh.handlerChain.push(req.admin._id);
   wfh.currentHandler = nextTarget.handler;
   wfh.currentHandlerModel = nextTarget.model;
-  wfh.status = nextTarget.model === "Admin" ? "forwarded_admin" : "pending_reporting_manager";
+  wfh.status =
+    nextTarget.model === "SuperAdmin"
+      ? "pending_superadmin"
+      : nextTarget.model === "Admin"
+        ? "forwarded_admin"
+        : "pending_reporting_manager";
   wfh.forwardedBy = req.admin._id;
   wfh.forwardedByModel = "Admin";
   wfh.handler_assigned_at = new Date();
@@ -558,7 +625,7 @@ const adminForwardWFH = async (req, res, next) => {
     reason: wfh.reason,
   });
 
-  return res.status(200).json({ success: true, message: "WFH request forwarded to reporting Admin", wfh });
+  return res.status(200).json({ success: true, message: nextTarget.model === "SuperAdmin" ? "WFH request forwarded to Super Admin" : "WFH request forwarded to reporting Admin", wfh });
 };
 
 const adminApplyWFH = async (req, res, next) => {
@@ -646,6 +713,7 @@ const adminGetMyWFH = async (req, res, next) => {
     .populate("superadmin", "f_name l_name work_email")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
@@ -653,17 +721,24 @@ const superadminGetPendingWFH = async (req, res, next) => {
   if (!req.superAdmin)
     return next(Object.assign(new Error("Unauthorized"), { statusCode: 401 }));
 
-  const wfhList = await WFH.find({
-    organisation_id: req.superAdmin._id,
-    $or: [
-      { currentHandler: req.superAdmin._id, currentHandlerModel: "SuperAdmin" },
-      { superadmin: req.superAdmin._id, requesterModel: "Admin", currentHandlerModel: { $in: ["SuperAdmin", null] } },
-    ],
-  })
-    .populate("requester", "f_name l_name work_email department designation")
+  // Super Admin sees EVERY WFH request of the organisation
+  // (pending, approved, rejected, forwarded) - like the leave list.
+  const all = await WFH.find({ organisation_id: req.superAdmin._id })
+    .populate("requester", "f_name l_name work_email department designation role")
     .sort({ createdAt: -1 })
     .lean();
-  res.status(200).json({ success: true, count: wfhList.length, wfhList });
+  // actionableByMe: true only for requests waiting for the Super Admin's decision
+  const wfhList = all.map((w) => ({
+    ...w,
+    actionableByMe: w.status === "pending_superadmin",
+  }));
+  await attachDeciders(wfhList);
+  res.status(200).json({
+    success: true,
+    count: wfhList.length,
+    pendingCount: wfhList.filter((w) => w.actionableByMe).length,
+    wfhList,
+  });
 };
 
 const superadminApproveWFH = async (req, res, next) => {
@@ -758,6 +833,7 @@ const getForwardedWFH = async (req, res, next) => {
     .populate("requester", "f_name l_name work_email department designation")
     .sort({ createdAt: -1 })
     .lean();
+  await attachDeciders(wfhList);
   res.status(200).json({ success: true, count: wfhList.length, wfhList });
 };
 
