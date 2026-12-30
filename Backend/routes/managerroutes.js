@@ -4,11 +4,14 @@ const { requireDpdpPin } = require("../middleware/security/dpdp.middleware");
 const managercontroller = require("../controllers/manager.controller");
 const managermiddleware = require("../middleware/auth/manager.middleware");
 const profilePhotoUpload = require("../middleware/upload/ProfilePhoto.middleware");
-const { uploadProfilePhoto } = require("../controllers/profilePhoto.controller");
+const {
+  uploadProfilePhoto,
+} = require("../controllers/profilePhoto.controller");
 const leaveDocumentUpload = require("../middleware/upload/Leavedocument.middleware");
 const {
   requirePolicyAcknowledged,
 } = require("../middleware/auth/policyGate.middleware");
+const { decisionGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const checkPermission = require("../middleware/auth/Checkpermission.middleware");
 const {
@@ -80,7 +83,12 @@ managerrouter.put(
   managermiddleware,
   asyncHandler(managercontroller.editprofilemanager),
 );
-managerrouter.post("/profile-photo", managermiddleware, profilePhotoUpload, asyncHandler(uploadProfilePhoto));
+managerrouter.post(
+  "/profile-photo",
+  managermiddleware,
+  profilePhotoUpload,
+  asyncHandler(uploadProfilePhoto),
+);
 managerrouter.put(
   "/manager/change-password",
   managermiddleware,
@@ -121,14 +129,14 @@ managerrouter.post(
   managermiddleware,
   requirePolicyAcknowledged,
   leaveDocumentUpload.single("supportingDocument"),
-  asyncHandler(managercontroller.applyleavem)
+  asyncHandler(managercontroller.applyleavem),
 );
 
 managerrouter.put(
   "/editleavem/:id",
   managermiddleware,
   leaveDocumentUpload.single("supportingDocument"),
-  asyncHandler(managercontroller.editleavem)
+  asyncHandler(managercontroller.editleavem),
 );
 managerrouter.delete(
   "/deleteleavem/:id",
@@ -148,11 +156,13 @@ managerrouter.get(
 managerrouter.post(
   "/acceptleaverequest",
   managermiddleware,
+  decisionGate("Manager", "leave"),
   asyncHandler(managercontroller.acceptleaverequest),
 );
 managerrouter.post(
   "/rejectleaverequest",
   managermiddleware,
+  decisionGate("Manager", "leave"),
   asyncHandler(managercontroller.rejectleaverequest),
 );
 managerrouter.post(
@@ -168,11 +178,13 @@ managerrouter.get(
 managerrouter.post(
   "/acceptforwardedleave",
   managermiddleware,
+  decisionGate("Manager", "leave", (req) => req.body.leaveFor),
   asyncHandler(managercontroller.acceptforwardedleave),
 );
 managerrouter.post(
   "/rejectforwardedleave",
   managermiddleware,
+  decisionGate("Manager", "leave", (req) => req.body.leaveFor),
   asyncHandler(managercontroller.rejectforwardedleave),
 );
 managerrouter.post(

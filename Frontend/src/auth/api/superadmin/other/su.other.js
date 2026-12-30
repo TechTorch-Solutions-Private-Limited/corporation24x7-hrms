@@ -1,10 +1,9 @@
-import axios from 'axios';
+import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/',
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/",
   withCredentials: true,
 });
-
 
 export const reviewToAdmin = async (data) => {
   const res = await api.post("superadmin/reviewtoadmin", data);
@@ -33,7 +32,11 @@ export const getTodayCheckins = async () => {
 
 // Powers the "Attendance Details" modal (Today + Monthly tabs) opened from
 // the Live Attendance Map card.
-export const getAttendanceOverview = async ({ type = "today", month, year } = {}) => {
+export const getAttendanceOverview = async ({
+  type = "today",
+  month,
+  year,
+} = {}) => {
   const params = { type };
   if (type === "monthly") {
     if (month) params.month = month;
@@ -46,11 +49,16 @@ export const getAttendanceOverview = async ({ type = "today", month, year } = {}
 // Powers the "History" button on the Monthly tab — day-wise check-in/out,
 // source (face/system), active/idle minutes for one employee, optionally
 // filtered by a startDate/endDate range (YYYY-MM-DD).
-export const getAttendanceHistory = async (employeeId, { startDate, endDate } = {}) => {
+export const getAttendanceHistory = async (
+  employeeId,
+  { startDate, endDate } = {},
+) => {
   const params = {};
   if (startDate) params.startDate = startDate;
   if (endDate) params.endDate = endDate;
-  const res = await api.get(`superadmin/attendance-history/${employeeId}`, { params });
+  const res = await api.get(`superadmin/attendance-history/${employeeId}`, {
+    params,
+  });
   return res.data;
 };
 
@@ -71,9 +79,6 @@ export const getStorageFiles = async (params) => {
   const res = await api.get("superadmin/storage-usage/files", { params });
   return res.data;
 };
-
-
-
 
 export const changeSuperAdminPassword = async (data) => {
   const res = await api.put("superadmin/changepassword", data);
@@ -142,32 +147,27 @@ export const getAllEmployees = async () => {
 // 1. Promote Employee to Team Lead
 export const promoteEmployeeToTeamLead = async (employeeId) => {
   const res = await api.patch(
-    `superadmin/employee/${employeeId}/promote-team-lead`
+    `superadmin/employee/${employeeId}/promote-team-lead`,
   );
   return res.data;
 };
 
 // 2. Assign Employee to Team Lead
 export const assignEmployeeToTeamLead = async (data) => {
-  const res = await api.patch(
-    "superadmin/employee/assign-team-lead",
-    data
-  );
+  const res = await api.patch("superadmin/employee/assign-team-lead", data);
   return res.data;
 };
 
 // Get all employees assigned to a Team Lead
 export const getTeamLeadMembers = async (teamLeadId) => {
-  const res = await api.get(
-    `superadmin/team-lead/${teamLeadId}/members`
-  );
+  const res = await api.get(`superadmin/team-lead/${teamLeadId}/members`);
   return res.data;
 };
 
 // 4. Remove Employee from Team Lead
 export const removeEmployeeFromTeamLead = async (employeeId) => {
   const res = await api.patch(
-    `superadmin/employee/${employeeId}/remove-team-lead`
+    `superadmin/employee/${employeeId}/remove-team-lead`,
   );
   return res.data;
 };
@@ -200,8 +200,6 @@ export const deleteEmployee = async (uid) => {
   return res.data;
 };
 
-
-
 export const getNoOfEmployees = async () => {
   const res = await api.get("superadmin/noofemployee");
   return res.data;
@@ -218,15 +216,14 @@ export const getAllExpenseDocumentsSuperAdmin = async () => {
 };
 
 export const getDocumentDetailsSuperAdmin = async (documentId) => {
-  const res = await api.get(
-    `superadmin/getdocumentdetails/${documentId}`
-  );
+  const res = await api.get(`superadmin/getdocumentdetails/${documentId}`);
   return res.data;
 };
 
-
 export const getPermissions = async (id, user_model) => {
-  const res = await api.get(`superadmin/getpermissions/${id}`, { params: { user_model } });
+  const res = await api.get(`superadmin/getpermissions/${id}`, {
+    params: { user_model },
+  });
   return res.data;
 };
 
@@ -235,9 +232,11 @@ export const updatePermissions = async ({ id, data }) => {
   return res.data;
 };
 
-
 export const setAdminWorkingStatus = async (id, working_status, extra = {}) => {
-  const res = await api.patch(`superadmin/admin/${id}/working-status`, { working_status, ...extra });
+  const res = await api.patch(`superadmin/admin/${id}/working-status`, {
+    working_status,
+    ...extra,
+  });
   return res.data;
 };
 
@@ -300,3 +299,8 @@ export const getParticularAdmin = async (uid) => {
   const res = await api.get(`superadmin/getperticularadmin/${uid}`);
   return res.data;
 };
+
+export const getNoticeRules = async () =>
+  (await api.get("superadmin/notice-rules")).data.rules;
+export const setNoticeRules = async (body) =>
+  (await api.put("superadmin/notice-rules", body)).data.rules;

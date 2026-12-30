@@ -264,9 +264,11 @@ export function buildHierarchy({
 
   employees.forEach((e) => {
     let mid = idStr(e.Under_manager);
-    if (!mid && e.teamLeadId) {
+    // An assigned member sits under their Team Lead on the chart, even when
+    // their own manager is different. Under_manager itself is not changed.
+    if (e.teamLeadId && !isTeamLead(e)) {
       const tl = empById.get(idStr(e.teamLeadId));
-      if (tl) mid = idStr(tl.Under_manager);
+      if (tl && isTeamLead(tl)) mid = idStr(tl.Under_manager) || mid;
     }
     if (mid) push(employeesOf, mid, e);
   });

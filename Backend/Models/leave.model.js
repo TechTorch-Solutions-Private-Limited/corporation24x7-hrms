@@ -26,7 +26,16 @@ const leaveSchema = new mongoose.Schema({
   applicantRole: { type: String, default: "Employee" },
   leaveType: {
     type: String,
-    enum: ["el", "sl", "ml", "pl", "half_day_el", "half_day_sl", "lwp", "comp_off"],
+    enum: [
+      "el",
+      "sl",
+      "ml",
+      "pl",
+      "half_day_el",
+      "half_day_sl",
+      "lwp",
+      "comp_off",
+    ],
     required: true,
   },
   startDate: { type: Date, required: true },
@@ -84,7 +93,11 @@ const leaveSchema = new mongoose.Schema({
   last_escalated_at: { type: Date, default: null },
   // Custom approval flow: admins allowed to act on this request (any one).
   approverPool: [{ type: mongoose.Schema.Types.ObjectId, ref: "Admin" }],
-  forwardedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", default: null },
+  forwardedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Admin",
+    default: null,
+  },
   forwardedByModel: { type: String, enum: ["Admin"], default: null },
   approvedBy: { type: mongoose.Schema.Types.ObjectId },
   approvedByModel: { type: String, enum: ["Manager", "Admin", "SuperAdmin"] },

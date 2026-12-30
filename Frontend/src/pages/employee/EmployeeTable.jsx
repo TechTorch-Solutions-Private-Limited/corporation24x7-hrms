@@ -50,6 +50,10 @@ import { uploadDocument } from "../../../src/auth/api/adminapi/document/addocume
 import { prepareUploadFile } from "../../lib/prepareUploadFile";
 // ^ actual path apne project structure ke hisaab se adjust karo — jis file me aapne ye upload wala code (uploadDocument function) rakha hai
 import BulkOnboardingModal from "./BulkOnboardingModal";
+import {
+  getOrgTeams,
+  assignTeamLead,
+} from "../../auth/api/orgteam/orgteam.api";
 
 import {
   useGetAllEmployee,
@@ -1385,7 +1389,6 @@ function ReportingManagerSelect({
   name = "reporting_manager",
   excludeId = null,
 }) {
-
   const managersList = (managersOnly?.managers ?? []).filter(
     (m) => m._id !== excludeId,
   );
@@ -1418,8 +1421,8 @@ function ReportingManagerSelect({
           <optgroup label="SuperAdmins">
             {superAdminList.map((superAdmin) => (
               <option key={superAdmin._id} value={superAdmin._id}>
-                {superAdmin.f_name} {superAdmin.l_name} — {superAdmin.work_email} (
-                SuperAdmin)
+                {superAdmin.f_name} {superAdmin.l_name} —{" "}
+                {superAdmin.work_email} ( SuperAdmin)
               </option>
             ))}
           </optgroup>
@@ -1435,8 +1438,88 @@ function ReportingManagerSelect({
           </optgroup>
         )}
       </select>
-      
     </Field>
+  );
+}
+
+// Team Lead dropdown for the Edit Employee form. Saves on its own button.
+function TeamLeadField({ employeeId }) {
+  const [data, setData] = useState(null);
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getOrgTeams()
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        const me = res.people.find((p) => p._id === employeeId);
+        setValue(me?.teamLeadId || "");
+      })
+      .catch((err) => active && setMessage(err.message));
+    return () => {
+      active = false;
+    };
+  }, [employeeId]);
+
+  const me = data?.people.find((p) => p._id === employeeId);
+  const isLead = me?.employeeType === "Team Lead" || me?.isTeamLead;
+  const leads = (data?.teamLeads ?? []).filter((t) => t._id !== employeeId);
+
+  const save = async () => {
+    setSaving(true);
+    setMessage("");
+    try {
+      await assignTeamLead({ employeeId, teamLeadId: value || null });
+      setMessage("Team Lead saved.");
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isLead) return null;
+
+  return (
+    <div className="col-span-1 sm:col-span-2">
+      <Field label="Team Lead">
+        <div className="flex gap-2">
+          <select
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setMessage("");
+            }}
+            disabled={!data}
+            className={inputCls}
+          >
+            <option value="">No Team Lead</option>
+            {leads.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={save}
+            disabled={!data || saving}
+            className="px-4 rounded-lg bg-[#730042] text-white text-xs font-semibold shrink-0 disabled:opacity-50"
+          >
+            {saving ? "Saving..." : "Save Team Lead"}
+          </button>
+        </div>
+        {data && leads.length === 0 && (
+          <p className="text-xs text-gray-500 mt-1">
+            No Team Lead yet. Ask the Super Admin to promote one.
+          </p>
+        )}
+        {message && <p className="text-xs text-gray-600 mt-1">{message}</p>}
+      </Field>
+    </div>
   );
 }
 
@@ -3602,7 +3685,11 @@ function ContractFields({ form, onChange, errors = {} }) {
             />
           </Field>
         )}
-        <Field label="Contract Start" required error={errors.contract_startDate}>
+        <Field
+          label="Contract Start"
+          required
+          error={errors.contract_startDate}
+        >
           <input
             type="date"
             name="contract_startDate"
@@ -5236,7 +5323,8 @@ export default function EmployeeTable() {
         e_contact: empForm.e_contact,
         role: "employee",
         employeeType: empForm.employeeType || "Regular Employee",
-        workerType: empForm.workerType === "contractor" ? "contractor" : undefined,
+        workerType:
+          empForm.workerType === "contractor" ? "contractor" : undefined,
         contract:
           empForm.workerType === "contractor"
             ? buildContractPayload(empForm)
@@ -6318,6 +6406,9 @@ export default function EmployeeTable() {
                 managersData={managersWithAdmin}
               />
             </div>
+          )}
+          {editTarget.role === "employee" && (
+            <TeamLeadField key={editTarget._id} employeeId={editTarget._id} />
           )}
           {(editTarget.role === "manager" ||
             editTarget.role === "senior_manager") && (

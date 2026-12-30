@@ -403,7 +403,8 @@ const rejectleaverequest = async (req, res, next) => {
       Object.assign(new Error("Leave ID is required"), { statusCode: 400 }),
     );
 
-  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
+  const { reason: rejectReason, error: reasonError } =
+    parseRejectionReason(req);
   if (reasonError) return next(reasonError);
 
   const leave = await leavemodel.findOne({
@@ -1316,7 +1317,8 @@ const rejectforwardedleave = async (req, res, next) => {
     );
 
   const organisation_id = req.manager.organisation_id;
-  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
+  const { reason: rejectReason, error: reasonError } =
+    parseRejectionReason(req);
   if (reasonError) return next(reasonError);
 
   if (leaveFor === "manager") {

@@ -1,4 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { useAuth } from "./auth/store/getmeauth/getmeauth";
 import LandingPage from "./pages/announcement/landingpage";
@@ -22,8 +28,12 @@ const Login = lazy(() => import("./pages/auth/Login"));
 const Signup = lazy(() => import("./pages/auth/signup"));
 const CompanionLogin = lazy(() => import("./pages/auth/CompanionLogin"));
 const SsoCallback = lazy(() => import("./pages/auth/Ssocallback"));
-const TalentPricingCalculator = lazy(() => import("./components/marketing/TalentPricingCalculator"));
-const FieldOperations = lazy(() => import("./pages/field-operations/FieldOperations"));
+const TalentPricingCalculator = lazy(
+  () => import("./components/marketing/TalentPricingCalculator"),
+);
+const FieldOperations = lazy(
+  () => import("./pages/field-operations/FieldOperations"),
+);
 
 const ComingSoon = lazy(() => import("./components/ComingSoon"));
 
@@ -34,22 +44,36 @@ const MainLayout = lazy(() => import("./layout/MainLayout"));
 const ProtectedRoute = lazy(() => import("./components/Protectedroute"));
 
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
-const EmployeeDashboard = lazy(() => import("./pages/dashboard/EmployeeDashboard"));
+const EmployeeDashboard = lazy(
+  () => import("./pages/dashboard/EmployeeDashboard"),
+);
 const Managerdashboard = lazy(() => import("./pages/dashboard/Dashboardma"));
 
 const EmployeeTable = lazy(() => import("./pages/employee/EmployeeTable"));
-const ContractorAdmin = lazy(() => import("./pages/contractor/ContractorAdmin"));
-const ContractorPortal = lazy(() => import("./pages/contractor/ContractorPortal"));
-const ContractorInvoicesManager = lazy(() => import("./pages/contractor/ContractorInvoicesManager"));
+const ContractorAdmin = lazy(
+  () => import("./pages/contractor/ContractorAdmin"),
+);
+const ContractorPortal = lazy(
+  () => import("./pages/contractor/ContractorPortal"),
+);
+const ContractorInvoicesManager = lazy(
+  () => import("./pages/contractor/ContractorInvoicesManager"),
+);
 
 const LeaveTable = lazy(() => import("./pages/leave/LeaveTable"));
 const LeaveTableem = lazy(() => import("./pages/leave/LeaveTableem"));
 const LeaveTablema = lazy(() => import("./pages/leave/LeaveTablema"));
 const LeaveTablead = lazy(() => import("./pages/leave/LeaveTablead"));
 
-const Announce = lazy(() => import("./pages/announcement/admin/AnnouncementPage"));
-const Announceem = lazy(() => import("./pages/announcement/employee/Announceem"));
-const Announcema = lazy(() => import("./pages/announcement/manager/Announcema"));
+const Announce = lazy(
+  () => import("./pages/announcement/admin/AnnouncementPage"),
+);
+const Announceem = lazy(
+  () => import("./pages/announcement/employee/Announceem"),
+);
+const Announcema = lazy(
+  () => import("./pages/announcement/manager/Announcema"),
+);
 
 const Doc = lazy(() => import("./pages/document/Doc"));
 const Docma = lazy(() => import("./pages/document/Docma"));
@@ -63,8 +87,12 @@ const Fileem = lazy(() => import("./pages/file/Fileem"));
 const Filema = lazy(() => import("./pages/file/Filema"));
 
 const Organisation = lazy(() => import("./pages/organisation/Organisation"));
-const Organisationem = lazy(() => import("./pages/organisation/organisationem"));
-const Organisationma = lazy(() => import("./pages/organisation/organisationma"));
+const Organisationem = lazy(
+  () => import("./pages/organisation/organisationem"),
+);
+const Organisationma = lazy(
+  () => import("./pages/organisation/organisationma"),
+);
 
 const Reviewad = lazy(() => import("./pages/review/reviewad"));
 const Reviewma = lazy(() => import("./pages/review/reviewma"));
@@ -73,8 +101,12 @@ const Reviewem = lazy(() => import("./pages/review/MyReviews"));
 const Attendancepage = lazy(() => import("./pages/attendance/attendancepage"));
 
 const SuperAdminDashboard = lazy(() => import("./pages/dashboard/sudashboard"));
-const SuperAdminOrganisations = lazy(() => import("./pages/organisation/suorganization"));
-const SuperAdminAnnouncements = lazy(() => import("./pages/announcement/suannounce"));
+const SuperAdminOrganisations = lazy(
+  () => import("./pages/organisation/suorganization"),
+);
+const SuperAdminAnnouncements = lazy(
+  () => import("./pages/announcement/suannounce"),
+);
 const SuperAdminLeaves = lazy(() => import("./pages/leave/suleave"));
 const SuperAdminReviews = lazy(() => import("./pages/review/sureview"));
 const SuperAdminSettings = lazy(() => import("./pages/settings/susetting"));
@@ -85,12 +117,18 @@ const SuperAdminComplaints = lazy(() => import("./pages/ticketpage/suticket"));
 const AdminComplaints = lazy(() => import("./pages/ticketpage/adticket"));
 const EmployeeComplaints = lazy(() => import("./pages/ticketpage/emticket"));
 const ManagerComplaints = lazy(() => import("./pages/ticketpage/maticket"));
-const Managerrecruitment = lazy(() => import("./pages/recruitment/recruitmentma"));
-const Adminrecruitment = lazy(() => import("./pages/recruitment/recruitmentad"));
+const Managerrecruitment = lazy(
+  () => import("./pages/recruitment/recruitmentma"),
+);
+const Adminrecruitment = lazy(
+  () => import("./pages/recruitment/recruitmentad"),
+);
 const OfferResponse = lazy(() => import("./pages/recruitment/OfferResponse"));
 const Managerdocument = lazy(() => import("./pages/document/managerdocument"));
 const Admindocument = lazy(() => import("./pages/document/admindocument"));
-const Adminteamdocument = lazy(() => import("./pages/document/adminteamdocument"));
+const Adminteamdocument = lazy(
+  () => import("./pages/document/adminteamdocument"),
+);
 const Adminrimesheet = lazy(() => import("./pages/timesheet/adtimesheet"));
 const Managertimesheet = lazy(() => import("./pages/timesheet/matimesheet"));
 const Employeetimesheet = lazy(() => import("./pages/timesheet/emtimesheet"));
@@ -100,26 +138,46 @@ const Adminasset = lazy(() => import("./pages/asset/adminasset"));
 const Superadminasset = lazy(() => import("./pages/asset/superadminasset"));
 const Payroll = lazy(() => import("./pages/payroll/Payroll"));
 const Reports = lazy(() => import("./pages/reports/Reports"));
-const ReimbursementEmployee = lazy(() => import("./pages/reimbursement/ReimbursementEmployee"));
-const ReimbursementManager = lazy(() => import("./pages/reimbursement/ReimbursementManager"));
-const ReimbursementAdmin = lazy(() => import("./pages/reimbursement/ReimbursementAdmin"));
-const ReimbursementSuperadmin = lazy(() => import("./pages/reimbursement/ReimbursementSuperadmin"));
+const ReimbursementEmployee = lazy(
+  () => import("./pages/reimbursement/ReimbursementEmployee"),
+);
+const ReimbursementManager = lazy(
+  () => import("./pages/reimbursement/ReimbursementManager"),
+);
+const ReimbursementAdmin = lazy(
+  () => import("./pages/reimbursement/ReimbursementAdmin"),
+);
+const ReimbursementSuperadmin = lazy(
+  () => import("./pages/reimbursement/ReimbursementSuperadmin"),
+);
 const Overtime = lazy(() => import("./pages/overtime/Overtime"));
 
 // NOTE: renamed to PascalCase — lowercase-first identifiers are
 // interpreted by JSX as native DOM tags (e.g. <adminmanagement />
 // would render as an unrecognized custom element, not your component).
-const AdminManagement = lazy(() => import("./pages/torchx-management/adminmanagement"));
-const SuperAdminManagement = lazy(() => import("./pages/torchx-management/superadminmanagement"));
+const AdminManagement = lazy(
+  () => import("./pages/torchx-management/adminmanagement"),
+);
+const SuperAdminManagement = lazy(
+  () => import("./pages/torchx-management/superadminmanagement"),
+);
 
 const HelpCenter = lazy(() => import("./components/help/Helpcenter"));
-const NotificationsPage = lazy(() => import("./pages/notifications/NotificationsPage"));
+const NotificationsPage = lazy(
+  () => import("./pages/notifications/NotificationsPage"),
+);
 const PolicyManagement = lazy(() => import("./pages/policy/PolicyManagement"));
 const MyPolicies = lazy(() => import("./pages/policy/MyPolicies"));
-const SelfServicePortal = lazy(() => import("./pages/self-service/SelfServicePortal"));
+const SelfServicePortal = lazy(
+  () => import("./pages/self-service/SelfServicePortal"),
+);
 const TrainingPage = lazy(() => import("./pages/training/TrainingPage"));
-const GamificationHub = lazy(() => import("./pages/gamification/GamificationHub"));
-const GamificationAdmin = lazy(() => import("./pages/gamification/GamificationAdmin"));
+const GamificationHub = lazy(
+  () => import("./pages/gamification/GamificationHub"),
+);
+const GamificationAdmin = lazy(
+  () => import("./pages/gamification/GamificationAdmin"),
+);
 
 // Pure-CSS fallback: no Lottie player, no loader.json request, no state/effects.
 // The keyframes live in a single <style> so nothing extra is shipped in JS.
@@ -175,7 +233,12 @@ function PageSkeleton() {
 // The 404 page needs working buttons; this wrapper gives it router access.
 function NotFoundRoute() {
   const navigate = useNavigate();
-  return <Pagenotfound onLogin={() => navigate("/login")} onContact={() => navigate("/about")} />;
+  return (
+    <Pagenotfound
+      onLogin={() => navigate("/login")}
+      onContact={() => navigate("/about")}
+    />
+  );
 }
 
 // Full-page redirect to another app on the same domain (e.g. /peple).
@@ -192,9 +255,11 @@ function RoleBasedRedirect() {
 
   if (isLoading) return <PageSkeleton />;
   if (!auth) return <Navigate to="/login" replace />;
-  if (auth.role === "superadmin") return <Navigate to="/superadmin-dashboard" replace />;
+  if (auth.role === "superadmin")
+    return <Navigate to="/superadmin-dashboard" replace />;
   if (auth.role === "admin") return <Navigate to="/dashboard" replace />;
-  if (auth.role === "manager") return <Navigate to="/manager-dashboard" replace />;
+  if (auth.role === "manager")
+    return <Navigate to="/manager-dashboard" replace />;
   return <Navigate to="/employee-dashboard" replace />;
 }
 
@@ -213,8 +278,11 @@ function App() {
               "Guide" in the footer (logged in or not) land here instead
               of being redirected to /login. */}
           <Route path="/guide" element={<Guide />} />
-          <Route path="/blog" element={<BlogPage />} /> 
-          <Route path="/pricing-calculator" element={<TalentPricingCalculator />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route
+            path="/pricing-calculator"
+            element={<TalentPricingCalculator />}
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
 
@@ -223,9 +291,13 @@ function App() {
           <Route path="/guides" element={<GuidesIndex />} />
           <Route path="/guides/:slug" element={<ArticlePage />} />
           {landingPages.map((p) => (
-            <Route key={p.slug} path={`/${p.slug}`} element={<SEOLandingPage slug={p.slug} />} />
+            <Route
+              key={p.slug}
+              path={`/${p.slug}`}
+              element={<SEOLandingPage slug={p.slug} />}
+            />
           ))}
-          <Route path="/coming-soon" element={<ComingSoon />} /> 
+          <Route path="/coming-soon" element={<ComingSoon />} />
           <Route path="/redirect" element={<RoleBasedRedirect />} />
           {/* Public — opened from a companion sign-in link generated on a
               different, already-logged-in browser. No session required to
@@ -263,49 +335,248 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/dashboard"                element={<Dashboard />} />
-            <Route path="/training-admin" element={<ProtectedRoute allowedRoles={["admin"]}><TrainingPage /></ProtectedRoute>} />
-            <Route path="/training" element={<ProtectedRoute permission="navigation.can_view_training"><TrainingPage /></ProtectedRoute>} />
-            <Route path="/employee-dashboard"       element={<ProtectedRoute permission="navigation.can_view_dashboard"><EmployeeDashboard /></ProtectedRoute>} />
-            <Route path="/manager-dashboard"        element={<Managerdashboard />} />
-            <Route path="/employee"                 element={<ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_onboarding"><EmployeeTable /></ProtectedRoute>} />
-            <Route path="/contractors" element={<ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_onboarding"><ContractorAdmin /></ProtectedRoute>} />
-            <Route path="/contractor-portal" element={<ProtectedRoute allowedRoles={["employee"]}><ContractorPortal /></ProtectedRoute>} />
-            <Route path="/contractor-invoices" element={<ProtectedRoute allowedRoles={["manager"]}><ContractorInvoicesManager /></ProtectedRoute>} />
-            <Route path="/leave-manager"            element={<ProtectedRoute><LeaveTablema /></ProtectedRoute>} />
-            <Route path="/leave-employee"           element={<ProtectedRoute permission="leave.can_apply_leave"><LeaveTableem /></ProtectedRoute>} />
-            <Route path="/leave-admin"              element={<ProtectedRoute><LeaveTablead /></ProtectedRoute>} />
-            <Route path="/leave"                    element={<LeaveTable />} />
-            <Route path="/file"                     element={<File />} />
-            <Route path="/file-employee"            element={<ProtectedRoute><Fileem /></ProtectedRoute>} />
-            <Route path="/file-manager"             element={<ProtectedRoute><Filema /></ProtectedRoute>} />
-            <Route path="/settings"                 element={<Set />} />
-            <Route path="/privacy"                  element={<PrivacyCenter />} />
-            <Route path="/superadmin-dpdp"          element={<DpdpSettingsPage />} />
-            <Route path="/settings-employee"        element={<ProtectedRoute permission="navigation.can_view_settings"><Setem /></ProtectedRoute>} />
-            <Route path="/settings-manager"         element={<ProtectedRoute permission="navigation.can_view_settings"><Setma /></ProtectedRoute>} />
-            <Route path="/organisation"             element={<Organisation />} />
-            <Route path="/organisation-employee"    element={<ProtectedRoute permission="navigation.can_view_organisation"><Organisationem /></ProtectedRoute>} />
-            <Route path="/organisation-manager"     element={<ProtectedRoute permission="navigation.can_view_organisation"><Organisationma /></ProtectedRoute>} />
-            <Route path="/review-admin"             element={<ProtectedRoute planFeature="review"><Reviewad /></ProtectedRoute>} />
-            <Route path="/review-manager"           element={<ProtectedRoute permission="review.can_access" planFeature="review"><Reviewma /></ProtectedRoute>} />
-            <Route path="/review-employee"          element={<ProtectedRoute permission="review.can_access" planFeature="review"><Reviewem /></ProtectedRoute>} />
-            <Route path="/mark-attendance"          element={<Attendancepage />} />
-            <Route path="/admin-timesheet"          element={<ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_timesheet_admin" planFeature="timesheet"><Adminrimesheet /></ProtectedRoute>} />
-            <Route path="/manager-timesheet"        element={<ProtectedRoute permission="timesheet.can_access" planFeature="timesheet"><Managertimesheet /></ProtectedRoute>} />
-            <Route path="/employee-timesheet"       element={<ProtectedRoute permission="timesheet.can_access" planFeature="timesheet"><Employeetimesheet /></ProtectedRoute>} />
-            <Route path="/admin-asset-management"   element={<ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_asset_management" planFeature="asset"><Adminasset /></ProtectedRoute>} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route
+              path="/training-admin"
+              element={
+                <ProtectedRoute allowedRoles={["admin"]}>
+                  <TrainingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/training"
+              element={
+                <ProtectedRoute permission="navigation.can_view_training">
+                  <TrainingPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/employee-dashboard"
+              element={
+                <ProtectedRoute permission="navigation.can_view_dashboard">
+                  <EmployeeDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/manager-dashboard" element={<Managerdashboard />} />
+            <Route
+              path="/employee"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_onboarding"
+                >
+                  <EmployeeTable />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contractors"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_onboarding"
+                >
+                  <ContractorAdmin />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contractor-portal"
+              element={
+                <ProtectedRoute allowedRoles={["employee"]}>
+                  <ContractorPortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/contractor-invoices"
+              element={
+                <ProtectedRoute allowedRoles={["manager"]}>
+                  <ContractorInvoicesManager />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leave-manager"
+              element={
+                <ProtectedRoute>
+                  <LeaveTablema />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leave-employee"
+              element={
+                <ProtectedRoute permission="leave.can_apply_leave">
+                  <LeaveTableem />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/leave-admin"
+              element={
+                <ProtectedRoute>
+                  <LeaveTablead />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/leave" element={<LeaveTable />} />
+            <Route path="/file" element={<File />} />
+            <Route
+              path="/file-employee"
+              element={
+                <ProtectedRoute>
+                  <Fileem />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/file-manager"
+              element={
+                <ProtectedRoute>
+                  <Filema />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/settings" element={<Set />} />
+            <Route path="/privacy" element={<PrivacyCenter />} />
+            <Route path="/superadmin-dpdp" element={<DpdpSettingsPage />} />
+            <Route
+              path="/settings-employee"
+              element={
+                <ProtectedRoute permission="navigation.can_view_settings">
+                  <Setem />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings-manager"
+              element={
+                <ProtectedRoute permission="navigation.can_view_settings">
+                  <Setma />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/organisation" element={<Organisation />} />
+            <Route
+              path="/organisation-employee"
+              element={
+                <ProtectedRoute permission="navigation.can_view_organisation">
+                  <Organisationem />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/organisation-manager"
+              element={
+                <ProtectedRoute permission="navigation.can_view_organisation">
+                  <Organisationma />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/review-admin"
+              element={
+                <ProtectedRoute planFeature="review">
+                  <Reviewad />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/review-manager"
+              element={
+                <ProtectedRoute
+                  permission="review.can_access"
+                  planFeature="review"
+                >
+                  <Reviewma />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/review-employee"
+              element={
+                <ProtectedRoute
+                  permission="review.can_access"
+                  planFeature="review"
+                >
+                  <Reviewem />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/mark-attendance" element={<Attendancepage />} />
+            <Route
+              path="/admin-timesheet"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_timesheet_admin"
+                  planFeature="timesheet"
+                >
+                  <Adminrimesheet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/manager-timesheet"
+              element={
+                <ProtectedRoute
+                  permission="timesheet.can_access"
+                  planFeature="timesheet"
+                >
+                  <Managertimesheet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/employee-timesheet"
+              element={
+                <ProtectedRoute
+                  permission="timesheet.can_access"
+                  planFeature="timesheet"
+                >
+                  <Employeetimesheet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin-asset-management"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_asset_management"
+                  planFeature="asset"
+                >
+                  <Adminasset />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/reimbursement-admin"
-              element={<ProtectedRoute><ReimbursementAdmin /></ProtectedRoute>}
+              element={
+                <ProtectedRoute>
+                  <ReimbursementAdmin />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/reimbursement-manager"
-              element={<ProtectedRoute permission="reimbursement.can_submit_claim"><ReimbursementManager /></ProtectedRoute>}
+              element={
+                <ProtectedRoute permission="reimbursement.can_submit_claim">
+                  <ReimbursementManager />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/reimbursement-employee"
-              element={<ProtectedRoute permission="reimbursement.can_submit_claim"><ReimbursementEmployee /></ProtectedRoute>}
+              element={
+                <ProtectedRoute permission="reimbursement.can_submit_claim">
+                  <ReimbursementEmployee />
+                </ProtectedRoute>
+              }
             />
 
             {/* Employees receive this page only when explicitly granted full
@@ -313,7 +584,10 @@ function App() {
             <Route
               path="/payroll"
               element={
-                <ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="payroll.can_manage_payroll">
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="payroll.can_manage_payroll"
+                >
                   <Payroll />
                 </ProtectedRoute>
               }
@@ -335,7 +609,10 @@ function App() {
             <Route
               path="/admin-management"
               element={
-                <ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_torchx_management">
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_torchx_management"
+                >
                   <AdminManagement />
                 </ProtectedRoute>
               }
@@ -346,7 +623,10 @@ function App() {
             <Route
               path="/admin-policy-management"
               element={
-                <ProtectedRoute allowedRoles={["admin", "employee", "manager"]} permission="adminAccess.can_manage_policy_management">
+                <ProtectedRoute
+                  allowedRoles={["admin", "employee", "manager"]}
+                  permission="adminAccess.can_manage_policy_management"
+                >
                   <PolicyManagement />
                 </ProtectedRoute>
               }
@@ -418,7 +698,10 @@ function App() {
             <Route
               path="/admin-complaints"
               element={
-                <ProtectedRoute permission="tickets.can_raise_ticket" planFeature="tickets">
+                <ProtectedRoute
+                  permission="tickets.can_raise_ticket"
+                  planFeature="tickets"
+                >
                   <AdminComplaints />
                 </ProtectedRoute>
               }
@@ -426,7 +709,10 @@ function App() {
             <Route
               path="/manager-complaints"
               element={
-                <ProtectedRoute permission="tickets.can_raise_ticket" planFeature="tickets">
+                <ProtectedRoute
+                  permission="tickets.can_raise_ticket"
+                  planFeature="tickets"
+                >
                   <ManagerComplaints />
                 </ProtectedRoute>
               }
@@ -434,7 +720,10 @@ function App() {
             <Route
               path="/employee-complaints"
               element={
-                <ProtectedRoute permission="tickets.can_raise_ticket" planFeature="tickets">
+                <ProtectedRoute
+                  permission="tickets.can_raise_ticket"
+                  planFeature="tickets"
+                >
                   <EmployeeComplaints />
                 </ProtectedRoute>
               }
@@ -497,23 +786,105 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/superadmin-dashboard"          element={<SuperAdminDashboard />} />
-            <Route path="/superadmin-training" element={<TrainingPage superAdminView />} />
-            <Route path="/superadmin-organisations"      element={<SuperAdminOrganisations />} />
-            <Route path="/superadmin-announcements"      element={<SuperAdminAnnouncements />} />
-            <Route path="/superadmin-leaves"              element={<ProtectedRoute><SuperAdminLeaves /></ProtectedRoute>} />
-            <Route path="/superadmin-reviews"             element={<ProtectedRoute planFeature="review"><SuperAdminReviews /></ProtectedRoute>} />
-            <Route path="/superadmin-settings"            element={<SuperAdminSettings />} />
-            <Route path="/superadmin-documents"           element={<ProtectedRoute><SuperAdminDocuments /></ProtectedRoute>} />
-            <Route path="/superadmin-complaints"          element={<ProtectedRoute planFeature="tickets"><SuperAdminComplaints /></ProtectedRoute>} />
-            <Route path="/superadmin-timesheet"           element={<ProtectedRoute planFeature="timesheet"><SuperAdmintimesheet /></ProtectedRoute>} />
-            <Route path="/superadmin-asset-management"    element={<ProtectedRoute planFeature="asset"><Superadminasset /></ProtectedRoute>} />
-            <Route path="/superadmin-management"          element={<SuperAdminManagement />} />
-            <Route path="/superadmin-recruitment" element={<ProtectedRoute planFeature="recruitment"><Adminrecruitment /></ProtectedRoute>} />
-            <Route path="/superadmin-recruitment-approvals" element={<Navigate to="/superadmin-recruitment?tab=approvals" replace />} />
-            <Route path="/superadmin-policy-management"   element={<PolicyManagement />} />
-            <Route path="/superadmin-payroll"              element={<Payroll />} />
-            <Route path="/superadmin-reimbursement"        element={<ProtectedRoute><ReimbursementSuperadmin /></ProtectedRoute>} />
+            <Route
+              path="/superadmin-dashboard"
+              element={<SuperAdminDashboard />}
+            />
+            <Route
+              path="/superadmin-training"
+              element={<TrainingPage superAdminView />}
+            />
+            <Route
+              path="/superadmin-organisations"
+              element={<SuperAdminOrganisations />}
+            />
+            <Route
+              path="/superadmin-announcements"
+              element={<SuperAdminAnnouncements />}
+            />
+            <Route
+              path="/superadmin-leaves"
+              element={
+                <ProtectedRoute>
+                  <SuperAdminLeaves />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-reviews"
+              element={
+                <ProtectedRoute planFeature="review">
+                  <SuperAdminReviews />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-settings"
+              element={<SuperAdminSettings />}
+            />
+            <Route
+              path="/superadmin-documents"
+              element={
+                <ProtectedRoute>
+                  <SuperAdminDocuments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-complaints"
+              element={
+                <ProtectedRoute planFeature="tickets">
+                  <SuperAdminComplaints />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-timesheet"
+              element={
+                <ProtectedRoute planFeature="timesheet">
+                  <SuperAdmintimesheet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-asset-management"
+              element={
+                <ProtectedRoute planFeature="asset">
+                  <Superadminasset />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-management"
+              element={<SuperAdminManagement />}
+            />
+            <Route
+              path="/superadmin-recruitment"
+              element={
+                <ProtectedRoute planFeature="recruitment">
+                  <Adminrecruitment />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/superadmin-recruitment-approvals"
+              element={
+                <Navigate to="/superadmin-recruitment?tab=approvals" replace />
+              }
+            />
+            <Route
+              path="/superadmin-policy-management"
+              element={<PolicyManagement />}
+            />
+            <Route path="/superadmin-payroll" element={<Payroll />} />
+            <Route
+              path="/superadmin-reimbursement"
+              element={
+                <ProtectedRoute>
+                  <ReimbursementSuperadmin />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
           {/* Shared across every logged-in role. These previously lived duplicated
@@ -526,26 +897,86 @@ function App() {
               source of truth, fixes that for every role at once. */}
           <Route
             element={
-              <ProtectedRoute allowedRoles={["admin", "manager", "employee", "superadmin"]}>
+              <ProtectedRoute
+                allowedRoles={["admin", "manager", "employee", "superadmin"]}
+              >
                 <MainLayout />
               </ProtectedRoute>
             }
           >
-            <Route path="/field-operations" element={<ProtectedRoute permission="navigation.can_view_field_operations"><FieldOperations /></ProtectedRoute>} />
+            <Route
+              path="/field-operations"
+              element={
+                <ProtectedRoute permission="navigation.can_view_field_operations">
+                  <FieldOperations />
+                </ProtectedRoute>
+              }
+            />
             {/* Reports & Analytics lives in this shared block so SuperAdmin is matched too. UI gate only - the server authorises every report and export. */}
-            <Route path="/reports" element={<ProtectedRoute permission="reports.can_view_reports"><Reports /></ProtectedRoute>} />
-            <Route path="/reports/:key" element={<ProtectedRoute permission="reports.can_view_reports"><Reports /></ProtectedRoute>} />
-            <Route path="/help-center"    element={<HelpCenter />} />
-            <Route path="/notifications"  element={<NotificationsPage />} />
-            <Route path="/self-service"   element={<ProtectedRoute permission="navigation.can_view_self_service"><SelfServicePortal /></ProtectedRoute>} />
-            <Route path="/my-policies"    element={<ProtectedRoute permission="navigation.can_view_policies"><MyPolicies /></ProtectedRoute>} />
-            <Route path="/overtime"       element={<Overtime />} />
+            <Route
+              path="/reports"
+              element={
+                <ProtectedRoute permission="reports.can_view_reports">
+                  <Reports />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/reports/:key"
+              element={
+                <ProtectedRoute permission="reports.can_view_reports">
+                  <Reports />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/help-center" element={<HelpCenter />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route
+              path="/self-service"
+              element={
+                <ProtectedRoute permission="navigation.can_view_self_service">
+                  <SelfServicePortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-policies"
+              element={
+                <ProtectedRoute permission="navigation.can_view_policies">
+                  <MyPolicies />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/overtime" element={<Overtime />} />
             {/* Meetings moved to TorchX Peple. Old links/bookmarks/notifications land there. */}
-            <Route path="/meetings"       element={<ExternalRedirect to="/peple/meetings" />} />
-            <Route path="/meetings/:id"   element={<ExternalRedirect to="/peple/meetings" />} />
+            <Route
+              path="/meetings"
+              element={<ExternalRedirect to="/peple/meetings" />}
+            />
+            <Route
+              path="/meetings/:id"
+              element={<ExternalRedirect to="/peple/meetings" />}
+            />
             {/* Rewards & Gamification (all roles; SuperAdmin only sees the admin console) */}
-            <Route path="/gamification"       element={<ProtectedRoute planFeature="gamification"><GamificationHub /></ProtectedRoute>} />
-            <Route path="/gamification-admin" element={<ProtectedRoute allowedRoles={["admin", "superadmin"]} planFeature="gamification"><GamificationAdmin /></ProtectedRoute>} />
+            <Route
+              path="/gamification"
+              element={
+                <ProtectedRoute planFeature="gamification">
+                  <GamificationHub />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/gamification-admin"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["admin", "superadmin"]}
+                  planFeature="gamification"
+                >
+                  <GamificationAdmin />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
           <Route path="*" element={<NotFoundRoute />} />

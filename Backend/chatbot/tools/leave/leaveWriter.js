@@ -11,9 +11,11 @@ const defaultModels = () => ({
 
 const defaultUtils = () => ({
   parseISTDateOnly: require("../../../utils/Istdate.utils").parseISTDateOnly,
-  resolveCustomRouting: require("../../../utils/approvalFlow.utils").resolveCustomRouting,
+  resolveCustomRouting: require("../../../utils/approvalFlow.utils")
+    .resolveCustomRouting,
   notifyLeaveApplied: require("../../../utils/notify.utils").notifyLeaveApplied,
-  resolveDirectReportingManager: require("../../../utils/reportingChain.utils").resolveDirectReportingManager,
+  resolveDirectReportingManager: require("../../../utils/reportingChain.utils")
+    .resolveDirectReportingManager,
 });
 
 const CANCELLABLE_STATUS = "pending_manager";
@@ -24,7 +26,10 @@ const CANCELLABLE = {
   admin: ["pending_superadmin", "pending_reporting_manager"],
 };
 const cancellableFor = (role) => CANCELLABLE[role] || CANCELLABLE.employee;
-const OWN_LEAVE = { manager: ["ManagerLeave", "manager"], admin: ["AdminLeave", "admin"] };
+const OWN_LEAVE = {
+  manager: ["ManagerLeave", "manager"],
+  admin: ["AdminLeave", "admin"],
+};
 const ownLeaveOf = (ctx) => OWN_LEAVE[ctx.role] || ["Leave", "employee"];
 
 const createLeaveWriter = ({ models, utils } = {}) => {
@@ -39,24 +44,53 @@ const createLeaveWriter = ({ models, utils } = {}) => {
   // Employee: unchanged. Manager/Admin: same rules as the app's own apply-leave screens.
   const getApplicant = async (ctx) => {
     if (ctx.role === "manager" || ctx.role === "admin") {
-      const person = await M()[ACCOUNT[ctx.role]].findOne({ _id: ctx.userId, organisation_id: ctx.orgId }).select(PERSON_FIELDS).lean();
+      const person = await M()
+        [
+          ACCOUNT[ctx.role]
+        ].findOne({ _id: ctx.userId, organisation_id: ctx.orgId })
+        .select(PERSON_FIELDS)
+        .lean();
       if (!person) return null;
-      const direct = await U().resolveDirectReportingManager({ actorId: ctx.userId, actorModel: ACCOUNT[ctx.role], organisation_id: ctx.orgId });
+      const direct = await U().resolveDirectReportingManager({
+        actorId: ctx.userId,
+        actorModel: ACCOUNT[ctx.role],
+        organisation_id: ctx.orgId,
+      });
       // An admin with no reporting manager reports straight to the super admin (same as the app).
       const hasTarget = ctx.role === "admin" ? true : !!direct;
-      return { ...person, Under_manager: hasTarget ? (direct && direct.handler) || ctx.orgId : null, _direct: direct };
+      return {
+        ...person,
+        Under_manager: hasTarget
+          ? (direct && direct.handler) || ctx.orgId
+          : null,
+        _direct: direct,
+      };
     }
-    return M().User.findOne({ _id: ctx.userId, organisation_id: ctx.orgId }).select("gender marital_status Under_manager f_name l_name work_email").lean();
+    return M()
+      .User.findOne({ _id: ctx.userId, organisation_id: ctx.orgId })
+      .select("gender marital_status Under_manager f_name l_name work_email")
+      .lean();
   };
 
   const getRouting = (ctx) => {
     if (ctx.role === "admin") return Promise.resolve(null);
-    return U().resolveCustomRouting({ organisation_id: ctx.orgId, module: "leave", requesterRole: ctx.role === "manager" ? "Manager" : "Employee" });
+    return U().resolveCustomRouting({
+      organisation_id: ctx.orgId,
+      module: "leave",
+      requesterRole: ctx.role === "manager" ? "Manager" : "Employee",
+    });
   };
 
   const notifyHandlers = (user, handlers, payload) =>
     handlers.forEach((h) => {
-      Promise.resolve(U().notifyLeaveApplied({ requesterName: `${user.f_name} ${user.l_name || ""}`.trim(), handlerModel: h.model, handlerId: h.id, ...payload })).catch(() => null);
+      Promise.resolve(
+        U().notifyLeaveApplied({
+          requesterName: `${user.f_name} ${user.l_name || ""}`.trim(),
+          handlerModel: h.model,
+          handlerId: h.id,
+          ...payload,
+        }),
+      ).catch(() => null);
     });
 
   const createManagerLeave = async (ctx, user, customRouting, base) => {
@@ -71,8 +105,14 @@ const createLeaveWriter = ({ models, utils } = {}) => {
     } else if (handlerModel === "SuperAdmin") {
       status = "pending_superadmin";
     } else if (handlerModel === "Admin") {
-      const target = await M().Admin.findOne({ _id: handlerId, organisation_id: ctx.orgId }).select("reporting_manager_model").lean();
-      status = target && target.reporting_manager_model === "Admin" ? "pending_coadmin" : "pending_admin";
+      const target = await M()
+        .Admin.findOne({ _id: handlerId, organisation_id: ctx.orgId })
+        .select("reporting_manager_model")
+        .lean();
+      status =
+        target && target.reporting_manager_model === "Admin"
+          ? "pending_coadmin"
+          : "pending_admin";
     }
     const leave = await M().ManagerLeave.create({
       organisation_id: ctx.orgId,
@@ -92,9 +132,26 @@ const createLeaveWriter = ({ models, utils } = {}) => {
       handler_assigned_at: new Date(),
       ...(customRouting && { approverPool: customRouting.pool }),
     });
-    const handlers = customRouting ? customRouting.pool.map((id) => ({ model: "Admin", id })) : [{ model: handlerModel, id: handlerId }];
-    notifyHandlers(user, handlers, { leaveType: base.leaveType, startDate: base.start, endDate: base.end, days: base.days, reason: base.reason });
-    return { leave, status, routedTo: customRouting || handlerModel === "Admin" || handlerModel === "SuperAdmin" ? "admin" : "manager" };
+    const handlers = customRouting
+      ? customRouting.pool.map((id) => ({ model: "Admin", id }))
+      : [{ model: handlerModel, id: handlerId }];
+    notifyHandlers(user, handlers, {
+      leaveType: base.leaveType,
+      startDate: base.start,
+      endDate: base.end,
+      days: base.days,
+      reason: base.reason,
+    });
+    return {
+      leave,
+      status,
+      routedTo:
+        customRouting ||
+        handlerModel === "Admin" ||
+        handlerModel === "SuperAdmin"
+          ? "admin"
+          : "manager",
+    };
   };
 
   const createAdminLeave = async (ctx, user, base) => {
@@ -120,26 +177,67 @@ const createLeaveWriter = ({ models, utils } = {}) => {
       directed_to_model: handlerModel,
       handler_assigned_at: new Date(),
     });
-    notifyHandlers(user, [{ model: handlerModel, id: handlerId }], { leaveType: base.leaveType, startDate: base.start, endDate: base.end, days: base.days, reason: base.reason });
-    return { leave, status, routedTo: handlerModel === "Manager" ? "manager" : "admin" };
+    notifyHandlers(user, [{ model: handlerModel, id: handlerId }], {
+      leaveType: base.leaveType,
+      startDate: base.start,
+      endDate: base.end,
+      days: base.days,
+      reason: base.reason,
+    });
+    return {
+      leave,
+      status,
+      routedTo: handlerModel === "Manager" ? "manager" : "admin",
+    };
   };
 
-  const createLeave = async (ctx, { leaveType, startKey, endKey, days, reason }) => {
+  const createLeave = async (
+    ctx,
+    { leaveType, startKey, endKey, days, reason },
+  ) => {
+    const notice = require("../../../utils/approvalFlow.utils");
+    const need = notice.requiredDays(await notice.getRules(ctx.orgId), {
+      kind: "leave",
+      leaveType: leaveType,
+      role: "apply",
+    });
+    if (
+      ctx.role === "employee" &&
+      notice.isTooLate(need, `${startKey}T12:00:00+05:30`)
+    )
+      return { ok: false, code: "VALIDATION_FAILED", reason: "notice_period" };
     const user = await getApplicant(ctx);
     if (!user) return { ok: false, code: "NOT_FOUND" };
     const customRouting = await getRouting(ctx);
-    if (!user.Under_manager && !customRouting) return { ok: false, code: "VALIDATION_FAILED", reason: "no_manager" };
+    if (!user.Under_manager && !customRouting)
+      return { ok: false, code: "VALIDATION_FAILED", reason: "no_manager" };
 
     const start = U().parseISTDateOnly(startKey);
     const end = U().parseISTDateOnly(endKey);
 
     if (ctx.role === "manager" || ctx.role === "admin") {
       const base = { leaveType, start, end, days, reason };
-      const made = ctx.role === "manager" ? await createManagerLeave(ctx, user, customRouting, base) : await createAdminLeave(ctx, user, base);
-      return { ok: true, leave: { id: String(made.leave._id), leaveType, startKey, endKey, days, status: made.status, routedTo: made.routedTo } };
+      const made =
+        ctx.role === "manager"
+          ? await createManagerLeave(ctx, user, customRouting, base)
+          : await createAdminLeave(ctx, user, base);
+      return {
+        ok: true,
+        leave: {
+          id: String(made.leave._id),
+          leaveType,
+          startKey,
+          endKey,
+          days,
+          status: made.status,
+          routedTo: made.routedTo,
+        },
+      };
     }
 
-    const directTargetId = customRouting ? customRouting.primary : user.Under_manager;
+    const directTargetId = customRouting
+      ? customRouting.primary
+      : user.Under_manager;
     const directTargetModel = customRouting ? "Admin" : "Manager";
 
     const leave = await M().Leave.create({
@@ -162,33 +260,81 @@ const createLeaveWriter = ({ models, utils } = {}) => {
       ...(customRouting && { approverPool: customRouting.pool }),
     });
 
-    const handlers = customRouting ? customRouting.pool.map((id) => ({ model: "Admin", id })) : [{ model: "Manager", id: user.Under_manager }];
-    notifyHandlers(user, handlers, { leaveType, startDate: start, endDate: end, days, reason });
+    const handlers = customRouting
+      ? customRouting.pool.map((id) => ({ model: "Admin", id }))
+      : [{ model: "Manager", id: user.Under_manager }];
+    notifyHandlers(user, handlers, {
+      leaveType,
+      startDate: start,
+      endDate: end,
+      days,
+      reason,
+    });
 
-    return { ok: true, leave: { id: String(leave._id), leaveType, startKey, endKey, days, status: leave.status, routedTo: customRouting ? "admin" : "manager" } };
+    return {
+      ok: true,
+      leave: {
+        id: String(leave._id),
+        leaveType,
+        startKey,
+        endKey,
+        days,
+        status: leave.status,
+        routedTo: customRouting ? "admin" : "manager",
+      },
+    };
   };
 
   const findOwnLeaves = async (ctx, startKey, endKey) => {
     const { keyToDate, keyToEndDate } = require("../../core/dateParser");
     const [model, field] = ownLeaveOf(ctx);
     const rows = await M()
-      [model].find({ organisation_id: ctx.orgId, [field]: ctx.userId, startDate: { $lte: keyToEndDate(endKey) }, endDate: { $gte: keyToDate(startKey) } })
+      [model].find({
+        organisation_id: ctx.orgId,
+        [field]: ctx.userId,
+        startDate: { $lte: keyToEndDate(endKey) },
+        endDate: { $gte: keyToDate(startKey) },
+      })
       .select("leaveType startDate endDate days status reason")
       .sort({ startDate: 1 })
       .limit(20)
       .lean();
     return rows
       .filter((r) => !/^rejected/.test(String(r.status)))
-      .map((r) => ({ id: String(r._id), leaveType: r.leaveType, startKey: dateToKey(r.startDate), endKey: dateToKey(r.endDate), days: r.days, status: r.status, reason: r.reason || "" }));
+      .map((r) => ({
+        id: String(r._id),
+        leaveType: r.leaveType,
+        startKey: dateToKey(r.startDate),
+        endKey: dateToKey(r.endDate),
+        days: r.days,
+        status: r.status,
+        reason: r.reason || "",
+      }));
   };
 
   const deleteOwnPending = async (ctx, id) => {
     const [model, field] = ownLeaveOf(ctx);
-    const doc = await M()[model].findOneAndDelete({ _id: id, organisation_id: ctx.orgId, [field]: ctx.userId, status: cancellableFor(ctx.role).length === 1 ? cancellableFor(ctx.role)[0] : { $in: cancellableFor(ctx.role) } }).lean();
+    const doc = await M()
+      [model].findOneAndDelete({
+        _id: id,
+        organisation_id: ctx.orgId,
+        [field]: ctx.userId,
+        status:
+          cancellableFor(ctx.role).length === 1
+            ? cancellableFor(ctx.role)[0]
+            : { $in: cancellableFor(ctx.role) },
+      })
+      .lean();
     return doc ? { id: String(doc._id) } : null;
   };
 
-  return { getApplicant, getRouting, createLeave, findOwnLeaves, deleteOwnPending };
+  return {
+    getApplicant,
+    getRouting,
+    createLeave,
+    findOwnLeaves,
+    deleteOwnPending,
+  };
 };
 
 let defaultWriter = null;
@@ -197,4 +343,9 @@ const getDefaultWriter = () => {
   return defaultWriter;
 };
 
-module.exports = { createLeaveWriter, getDefaultWriter, CANCELLABLE_STATUS, cancellableFor };
+module.exports = {
+  createLeaveWriter,
+  getDefaultWriter,
+  CANCELLABLE_STATUS,
+  cancellableFor,
+};

@@ -46,6 +46,8 @@ import {
   getKioskPasswordStatus,
   setKioskPassword,
   getLeavePolicy,
+  getNoticeRules,
+  setNoticeRules,
   setLeavePolicy,
   getParticularAdmin,
   setAdminHRRole,
@@ -54,7 +56,7 @@ import {
   assignEmployeeToTeamLead,
   getTeamLeadMembers,
   removeEmployeeFromTeamLead,
-  demoteTeamLeadToEmployee, 
+  demoteTeamLeadToEmployee,
 } from "../../../api/superadmin/other/su.other";
 
 export const useReviewToAdmin = () => {
@@ -356,7 +358,6 @@ export const useGetAllEmployees = (options = {}) => {
   });
 };
 
-
 // ==========================================
 // TEAM LEAD MANAGEMENT HOOKS
 // ==========================================
@@ -390,14 +391,14 @@ export const usePromoteEmployeeToTeamLead = () => {
     onSuccess: (response) => {
       invalidateTeamLeadQueries(queryClient);
       toast.success(
-        response?.message || "Employee promoted to Team Lead successfully"
+        response?.message || "Employee promoted to Team Lead successfully",
       );
     },
 
     onError: (error) => {
       toast.error(
         error?.response?.data?.message ||
-        "Failed to promote employee to Team Lead"
+          "Failed to promote employee to Team Lead",
       );
     },
   });
@@ -413,14 +414,14 @@ export const useAssignEmployeeToTeamLead = () => {
     onSuccess: (response) => {
       invalidateTeamLeadQueries(queryClient);
       toast.success(
-        response?.message || "Employee assigned to Team Lead successfully"
+        response?.message || "Employee assigned to Team Lead successfully",
       );
     },
 
     onError: (error) => {
       toast.error(
         error?.response?.data?.message ||
-        "Failed to assign employee to Team Lead"
+          "Failed to assign employee to Team Lead",
       );
     },
   });
@@ -436,14 +437,14 @@ export const useRemoveEmployeeFromTeamLead = () => {
     onSuccess: (response) => {
       invalidateTeamLeadQueries(queryClient);
       toast.success(
-        response?.message || "Employee removed from Team Lead successfully"
+        response?.message || "Employee removed from Team Lead successfully",
       );
     },
 
     onError: (error) => {
       toast.error(
         error?.response?.data?.message ||
-        "Failed to remove employee from Team Lead"
+          "Failed to remove employee from Team Lead",
       );
     },
   });
@@ -461,12 +462,11 @@ export const useDemoteTeamLead = () => {
     },
     onError: (error) => {
       toast.error(
-        error?.response?.data?.message || "Failed to remove Team Lead role"
+        error?.response?.data?.message || "Failed to remove Team Lead role",
       );
     },
   });
 };
-
 
 export const useEditEmployee = () => {
   const queryClient = useQueryClient();
@@ -726,5 +726,20 @@ export const useDemoteAdminToManager = () => {
     onError: (error) => {
       toast.error(error?.response?.data?.message || "Failed to demote admin");
     },
+  });
+};
+
+export const useGetNoticeRules = () =>
+  useQuery({
+    queryKey: ["superadmin", "notice-rules"],
+    queryFn: getNoticeRules,
+  });
+
+export const useSetNoticeRules = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setNoticeRules,
+    onSuccess: (rules) =>
+      queryClient.setQueryData(["superadmin", "notice-rules"], rules),
   });
 };

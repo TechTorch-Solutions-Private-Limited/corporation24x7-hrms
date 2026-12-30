@@ -25,8 +25,17 @@ const leavePolicySchema = new mongoose.Schema(
       default: { type: Number, default: 12 },
     },
     locked: { type: Boolean, default: false },
+    // Days before the start date. 0 = rule off. Editable even when locked.
+    noticeDays: {
+      elApply: { type: Number, default: 15, min: 0, max: 365 },
+      elManager: { type: Number, default: 15, min: 0, max: 365 },
+      elAdmin: { type: Number, default: 7, min: 0, max: 365 },
+      wfh: { type: Number, default: 2, min: 0, max: 365 },
+      // WFH days allowed per calendar month. 0 = no limit.
+      wfhPerMonth: { type: Number, default: 1, min: 0, max: 31 },
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("LeavePolicy", leavePolicySchema);

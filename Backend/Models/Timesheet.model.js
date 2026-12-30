@@ -137,7 +137,9 @@ timesheetSchema.pre("save", function () {
 });
 
 // Leave-style tracker: records who applied / forwarded / approved / rejected (with names).
-timesheetSchema.plugin(require("../utils/timesheetHistory.plugin").timesheetHistoryPlugin);
+timesheetSchema.plugin(
+  require("../utils/timesheetHistory.plugin").timesheetHistoryPlugin,
+);
 
 timesheetSchema.plugin(require("../utils/gamification/hooks").timesheetPlugin); // gamification
 module.exports =

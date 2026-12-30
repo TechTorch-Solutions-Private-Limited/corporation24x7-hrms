@@ -1,6 +1,7 @@
 const express = require("express");
 const wfhRouter = express.Router();
 
+const { applyGate, decisionGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const managermiddleware = require("../middleware/auth/manager.middleware");
 const employeemiddleware = require("../middleware/auth/employee.middleware");
@@ -36,12 +37,14 @@ const {
 wfhRouter.post(
   "/employee/applyWFH",
   employeemiddleware,
+  applyGate("wfh"),
   asyncHandler(applyWFH),
 );
 
 wfhRouter.put(
   "/employee/editWFH/:id",
   employeemiddleware,
+  applyGate("wfh"),
   asyncHandler(editWFH),
 );
 
@@ -56,6 +59,7 @@ wfhRouter.get("/employee/getMyWFH", employeemiddleware, asyncHandler(getMyWFH));
 wfhRouter.post(
   "/manager/applyWFH",
   managermiddleware,
+  applyGate("wfh"),
   asyncHandler(managerApplyWFH),
 );
 
@@ -80,12 +84,14 @@ wfhRouter.get(
 wfhRouter.post(
   "/manager/approveWFH",
   managermiddleware,
+  decisionGate("Manager", "wfh"),
   asyncHandler(approveWFH),
 );
 
 wfhRouter.post(
   "/manager/rejectWFH",
   managermiddleware,
+  decisionGate("Manager", "wfh"),
   asyncHandler(rejectWFH),
 );
 
@@ -98,6 +104,7 @@ wfhRouter.post(
 wfhRouter.post(
   "/admin/applyWFH",
   adminauthmiddleware,
+  applyGate("wfh"),
   asyncHandler(adminApplyWFH),
 );
 
@@ -116,12 +123,14 @@ wfhRouter.get(
 wfhRouter.post(
   "/admin/approveWFH",
   adminauthmiddleware,
+  decisionGate("Admin", "wfh"),
   asyncHandler(adminApproveWFH),
 );
 
 wfhRouter.post(
   "/admin/rejectWFH",
   adminauthmiddleware,
+  decisionGate("Admin", "wfh"),
   asyncHandler(adminRejectWFH),
 );
 
@@ -157,12 +166,14 @@ wfhRouter.get(
 wfhRouter.post(
   "/manager/approveForwardedWFH",
   managermiddleware,
+  decisionGate("Manager", "wfh"),
   asyncHandler(approveForwardedWFH),
 );
 
 wfhRouter.post(
   "/manager/rejectForwardedWFH",
   managermiddleware,
+  decisionGate("Manager", "wfh"),
   asyncHandler(rejectForwardedWFH),
 );
 module.exports = wfhRouter;

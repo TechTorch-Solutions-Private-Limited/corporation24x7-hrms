@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Clock,
   CalendarDays,
@@ -20,7 +20,7 @@ import {
   Building2,
   LogOut,
   Fingerprint,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   useGetAllShiftsSuperAdmin,
   useCreateShiftSuperAdmin,
@@ -31,7 +31,7 @@ import {
   useGetShiftHistorySuperAdmin,
   useEditShiftAssignmentSuperAdmin,
   useDeleteShiftAssignmentSuperAdmin,
-} from '../../auth/server-state/superadmin/shift/Sushift.hook';
+} from "../../auth/server-state/superadmin/shift/Sushift.hook";
 import {
   useGetPolicySuperAdmin,
   useSetPolicySuperAdmin,
@@ -48,34 +48,65 @@ import {
   useListHolidaysSuperAdmin,
   useSetEmployeeOverrideSuperAdmin,
   useRemoveEmployeeOverrideSuperAdmin,
-} from '../../auth/server-state/superadmin/holidaypolicy/Suholidaypolicy.hook';
+} from "../../auth/server-state/superadmin/holidaypolicy/Suholidaypolicy.hook";
 import {
   useGetAllEmployees,
   useGetAllManagers,
   useGetAllAdmins,
   useGetLeavePolicy,
+  useGetNoticeRules,
+  useSetNoticeRules,
   useSetLeavePolicy,
-} from '../../auth/server-state/superadmin/other/suother.hook';
+} from "../../auth/server-state/superadmin/other/suother.hook";
 import {
   useGetAllDepartmentsSuperAdmin,
   useCreateDepartmentSuperAdmin,
   useUpdateDepartmentSuperAdmin,
   useDeleteDepartmentSuperAdmin,
-} from '../../auth/server-state/superadmin/department/Sudepartment.hook';
-import ApprovalFlowPanel from './ApprovalFlowPanel';
-import AttendanceSettingsPanel from './AttendanceSettingsPanel';
-import TeamsPanel from './TeamsPanel';
-import BiometricDevicesPanel from './BiometricDevicesPanel';
-import FieldWorkSettingsCard from '../field-operations/FieldWorkSettingsCard';
+} from "../../auth/server-state/superadmin/department/Sudepartment.hook";
+import ApprovalFlowPanel from "./ApprovalFlowPanel";
+import AttendanceSettingsPanel from "./AttendanceSettingsPanel";
+import TeamsPanel from "./TeamsPanel";
+import BiometricDevicesPanel from "./BiometricDevicesPanel";
+import FieldWorkSettingsCard from "../field-operations/FieldWorkSettingsCard";
 
-const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const DAY_LABEL = { monday: 'Mon', tuesday: 'Tue', wednesday: 'Wed', thursday: 'Thu', friday: 'Fri', saturday: 'Sat', sunday: 'Sun' };
-const ROLE_OPTIONS = [
-  { role: 'employee', model: 'User', label: 'Employee' },
-  { role: 'manager', model: 'Manager', label: 'Manager' },
-  { role: 'admin', model: 'Admin', label: 'Admin' },
+const DAYS = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
 ];
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAY_LABEL = {
+  monday: "Mon",
+  tuesday: "Tue",
+  wednesday: "Wed",
+  thursday: "Thu",
+  friday: "Fri",
+  saturday: "Sat",
+  sunday: "Sun",
+};
+const ROLE_OPTIONS = [
+  { role: "employee", model: "User", label: "Employee" },
+  { role: "manager", model: "Manager", label: "Manager" },
+  { role: "admin", model: "Admin", label: "Admin" },
+];
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 function today() {
   const now = new Date();
@@ -110,12 +141,16 @@ function ToastStack({ toasts }) {
         <div
           key={t.id}
           className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm text-sm font-medium min-w-0 w-full ${
-            t.type === 'error'
-              ? 'bg-rose-50/95 border-rose-200 text-rose-700'
-              : 'bg-emerald-50/95 border-emerald-200 text-emerald-700'
+            t.type === "error"
+              ? "bg-rose-50/95 border-rose-200 text-rose-700"
+              : "bg-emerald-50/95 border-emerald-200 text-emerald-700"
           }`}
         >
-          {t.type === 'error' ? <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> : <Check className="w-4 h-4 mt-0.5 shrink-0" />}
+          {t.type === "error" ? (
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          ) : (
+            <Check className="w-4 h-4 mt-0.5 shrink-0" />
+          )}
           <span className="break-words min-w-0">{t.message}</span>
         </div>
       ))}
@@ -127,10 +162,17 @@ function Modal({ open, onClose, title, children, wide }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-0 sm:p-4 overscroll-contain">
-      <div className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain`}>
+      <div
+        className={`w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"} bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden overscroll-contain`}
+      >
         <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
-          <h3 className="text-base font-semibold text-slate-800 break-words min-w-0">{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors shrink-0">
+          <h3 className="text-base font-semibold text-slate-800 break-words min-w-0">
+            {title}
+          </h3>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors shrink-0"
+          >
             <X className="w-4.5 h-4.5" />
           </button>
         </div>
@@ -143,21 +185,31 @@ function Modal({ open, onClose, title, children, wide }) {
 function Field({ label, children }) {
   return (
     <div className="flex flex-col gap-1.5 min-w-0 w-full">
-      <label className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</label>
+      <label className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+        {label}
+      </label>
       {children}
     </div>
   );
 }
 
 const inputCls =
-  'w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#730042]/30 focus:border-[#730042] transition-colors';
+  "w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#730042]/30 focus:border-[#730042] transition-colors";
 
-function Button({ children, onClick, variant = 'primary', className = '', disabled, type = 'button' }) {
+function Button({
+  children,
+  onClick,
+  variant = "primary",
+  className = "",
+  disabled,
+  type = "button",
+}) {
   const styles = {
-    primary: 'bg-[#730042] text-white hover:bg-[#5A0033] shadow-sm shadow-[#730042]/10',
-    ghost: 'bg-white text-[#730042] border border-[#730042] hover:bg-[#F9F0F5]',
-    danger: 'bg-white text-rose-600 border border-rose-200 hover:bg-rose-50',
-    subtle: 'bg-[#F9F0F5] text-[#730042] hover:bg-[#F3D9E7]',
+    primary:
+      "bg-[#730042] text-white hover:bg-[#5A0033] shadow-sm shadow-[#730042]/10",
+    ghost: "bg-white text-[#730042] border border-[#730042] hover:bg-[#F9F0F5]",
+    danger: "bg-white text-rose-600 border border-rose-200 hover:bg-rose-50",
+    subtle: "bg-[#F9F0F5] text-[#730042] hover:bg-[#F3D9E7]",
   };
   return (
     <button
@@ -180,9 +232,13 @@ function DayPicker({ value, onChange }) {
           <button
             key={d}
             type="button"
-            onClick={() => onChange(active ? value.filter((x) => x !== d) : [...value, d])}
+            onClick={() =>
+              onChange(active ? value.filter((x) => x !== d) : [...value, d])
+            }
             className={`px-2.5 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold border transition-colors ${
-              active ? 'bg-[#730042] border-[#730042] text-white' : 'bg-white border-slate-200 text-slate-500 hover:border-[#730042]'
+              active
+                ? "bg-[#730042] border-[#730042] text-white"
+                : "bg-white border-slate-200 text-slate-500 hover:border-[#730042]"
             }`}
           >
             {DAY_LABEL[d]}
@@ -203,7 +259,9 @@ function SectionCard({ icon: Icon, title, subtitle, action, children }) {
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            {subtitle && (
+              <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+            )}
           </div>
         </div>
         {action && <div className="w-full sm:w-auto">{action}</div>}
@@ -214,11 +272,16 @@ function SectionCard({ icon: Icon, title, subtitle, action, children }) {
 }
 
 function EmptyRow({ text }) {
-  return <div className="text-sm text-slate-400 text-center py-8 border border-dashed border-slate-200 rounded-xl px-3 break-words">{text}</div>;
+  return (
+    <div className="text-sm text-slate-400 text-center py-8 border border-dashed border-slate-200 rounded-xl px-3 break-words">
+      {text}
+    </div>
+  );
 }
 
 function personLabel(p) {
-  const name = `${p?.f_name || ''} ${p?.l_name || ''}`.trim() || p?.uid || 'Unnamed';
+  const name =
+    `${p?.f_name || ""} ${p?.l_name || ""}`.trim() || p?.uid || "Unnamed";
   const extra = p?.designation || p?.department || p?.work_email || p?.email;
   return extra ? `${name} — ${extra}` : name;
 }
@@ -229,7 +292,11 @@ function usePeopleByRole() {
   const adminsQuery = useGetAllAdmins();
 
   const employees = useMemo(() => {
-    const raw = employeesQuery.data?.users || employeesQuery.data?.employees || employeesQuery.data || [];
+    const raw =
+      employeesQuery.data?.users ||
+      employeesQuery.data?.employees ||
+      employeesQuery.data ||
+      [];
     return Array.isArray(raw) ? raw : [];
   }, [employeesQuery.data]);
 
@@ -245,15 +312,33 @@ function usePeopleByRole() {
 
   return {
     byRole: { employee: employees, manager: managers, admin: admins },
-    isLoading: employeesQuery.isLoading || managersQuery.isLoading || adminsQuery.isLoading,
+    isLoading:
+      employeesQuery.isLoading ||
+      managersQuery.isLoading ||
+      adminsQuery.isLoading,
   };
 }
 
-function PersonSelect({ role, value, onChange, people, loading, className, placeholder = 'Select a person' }) {
+function PersonSelect({
+  role,
+  value,
+  onChange,
+  people,
+  loading,
+  className,
+  placeholder = "Select a person",
+}) {
   const list = people?.[role] || [];
   return (
-    <select className={className || inputCls} value={value} onChange={(e) => onChange(e.target.value)} disabled={loading}>
-      <option value="">{loading ? 'Loading…' : list.length ? placeholder : 'No one found'}</option>
+    <select
+      className={className || inputCls}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={loading}
+    >
+      <option value="">
+        {loading ? "Loading…" : list.length ? placeholder : "No one found"}
+      </option>
       {list.map((p) => (
         <option key={p._id} value={p._id}>
           {personLabel(p)}
@@ -264,9 +349,9 @@ function PersonSelect({ role, value, onChange, people, loading, className, place
 }
 
 const emptyShiftForm = {
-  name: '',
-  startTime: '09:00',
-  endTime: '18:00',
+  name: "",
+  startTime: "09:00",
+  endTime: "18:00",
   graceMinutes: 15,
   earlyBufferMinutes: 60,
   minMinutesBeforeCheckout: 10,
@@ -275,44 +360,52 @@ const emptyShiftForm = {
 };
 
 function formatDateTime(d) {
-  if (!d) return '';
+  if (!d) return "";
   return new Date(d).toLocaleString(undefined, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
 function shiftLabel(shift) {
-  if (!shift) return 'Org default';
+  if (!shift) return "Org default";
   return `${shift.name} (${shift.startTime}–${shift.endTime})`;
 }
 
 function actorLabel(actor, model) {
-  if (!actor) return model || 'Unknown';
-  const name = `${actor.f_name || ''} ${actor.l_name || ''}`.trim();
+  if (!actor) return model || "Unknown";
+  const name = `${actor.f_name || ""} ${actor.l_name || ""}`.trim();
   return name || actor.email || model;
 }
 
-function ShiftHistoryModal({ open, onClose, employeeId, role, personName, shifts, notify }) {
+function ShiftHistoryModal({
+  open,
+  onClose,
+  employeeId,
+  role,
+  personName,
+  shifts,
+  notify,
+}) {
   const { data, isLoading } = useGetShiftHistorySuperAdmin(employeeId, role);
   const editMutation = useEditShiftAssignmentSuperAdmin();
   const deleteMutation = useDeleteShiftAssignmentSuperAdmin();
   const [editingId, setEditingId] = useState(null);
-  const [editShiftId, setEditShiftId] = useState('');
+  const [editShiftId, setEditShiftId] = useState("");
 
   const history = data?.history || [];
 
   const startEdit = (entry) => {
     setEditingId(entry._id);
-    setEditShiftId(entry.shift?._id || '');
+    setEditShiftId(entry.shift?._id || "");
   };
 
   const cancelEdit = () => {
     setEditingId(null);
-    setEditShiftId('');
+    setEditShiftId("");
   };
 
   const saveEdit = (entry) => {
@@ -320,23 +413,30 @@ function ShiftHistoryModal({ open, onClose, employeeId, role, personName, shifts
       { historyId: entry._id, data: { shift_id: editShiftId || null } },
       {
         onSuccess: () => {
-          notify('success', 'History entry updated');
+          notify("success", "History entry updated");
           cancelEdit();
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not update history entry')),
-      }
+        onError: (e) =>
+          notify("error", errMsg(e, "Could not update history entry")),
+      },
     );
   };
 
   const removeEntry = (entry) => {
     deleteMutation.mutate(entry._id, {
-      onSuccess: () => notify('success', 'History entry deleted'),
-      onError: (e) => notify('error', errMsg(e, 'Could not delete history entry')),
+      onSuccess: () => notify("success", "History entry deleted"),
+      onError: (e) =>
+        notify("error", errMsg(e, "Could not delete history entry")),
     });
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={personName ? `Shift history — ${personName}` : 'Shift history'} wide>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={personName ? `Shift history — ${personName}` : "Shift history"}
+      wide
+    >
       {isLoading ? (
         <div className="flex items-center justify-center py-10 text-slate-400">
           <Loader2 className="w-5 h-5 animate-spin" />
@@ -352,14 +452,23 @@ function ShiftHistoryModal({ open, onClose, employeeId, role, personName, shifts
                 <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                     <p className="text-sm text-slate-800 break-words">
-                      <span className="text-slate-400">{shiftLabel(entry.previous_shift)}</span>
+                      <span className="text-slate-400">
+                        {shiftLabel(entry.previous_shift)}
+                      </span>
                       <span className="mx-1.5 text-slate-300">→</span>
-                      <span className="font-medium">{shiftLabel(entry.shift)}</span>
+                      <span className="font-medium">
+                        {shiftLabel(entry.shift)}
+                      </span>
                     </p>
                     <p className="text-xs text-slate-400 mt-1 break-words">
-                      {formatDateTime(entry.createdAt)} · by {actorLabel(entry.assigned_by, entry.assigned_by_model)}
+                      {formatDateTime(entry.createdAt)} · by{" "}
+                      {actorLabel(entry.assigned_by, entry.assigned_by_model)}
                     </p>
-                    {entry.note && <p className="text-xs text-slate-500 mt-1 italic break-words">"{entry.note}"</p>}
+                    {entry.note && (
+                      <p className="text-xs text-slate-500 mt-1 italic break-words">
+                        "{entry.note}"
+                      </p>
+                    )}
                   </div>
                   {!isEditing && (
                     <div className="flex gap-1.5 shrink-0">
@@ -383,7 +492,11 @@ function ShiftHistoryModal({ open, onClose, employeeId, role, personName, shifts
                 </div>
                 {isEditing && (
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 rounded-lg p-3 min-w-0">
-                    <select className={`${inputCls} w-full sm:w-auto sm:flex-1 sm:min-w-[160px]`} value={editShiftId} onChange={(e) => setEditShiftId(e.target.value)}>
+                    <select
+                      className={`${inputCls} w-full sm:w-auto sm:flex-1 sm:min-w-[160px]`}
+                      value={editShiftId}
+                      onChange={(e) => setEditShiftId(e.target.value)}
+                    >
                       <option value="">Org default</option>
                       {shifts.map((s) => (
                         <option key={s._id} value={s._id}>
@@ -392,10 +505,22 @@ function ShiftHistoryModal({ open, onClose, employeeId, role, personName, shifts
                       ))}
                     </select>
                     <div className="flex gap-2 w-full sm:w-auto">
-                      <Button onClick={() => saveEdit(entry)} disabled={editMutation.isPending} className="text-xs py-1.5 min-h-0 flex-1 sm:flex-none">
-                        {editMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
+                      <Button
+                        onClick={() => saveEdit(entry)}
+                        disabled={editMutation.isPending}
+                        className="text-xs py-1.5 min-h-0 flex-1 sm:flex-none"
+                      >
+                        {editMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          "Save"
+                        )}
                       </Button>
-                      <Button variant="ghost" onClick={cancelEdit} className="text-xs py-1.5 min-h-0 flex-1 sm:flex-none">
+                      <Button
+                        variant="ghost"
+                        onClick={cancelEdit}
+                        className="text-xs py-1.5 min-h-0 flex-1 sm:flex-none"
+                      >
                         Cancel
                       </Button>
                     </div>
@@ -425,11 +550,17 @@ function ShiftsPanel({ notify }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyShiftForm);
-  const [assignForm, setAssignForm] = useState({ employee_id: '', role: 'employee', shift_id: '' });
+  const [assignForm, setAssignForm] = useState({
+    employee_id: "",
+    role: "employee",
+    shift_id: "",
+  });
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
-  const selectedPerson = (people?.[assignForm.role] || []).find((p) => p._id === assignForm.employee_id);
-  const selectedPersonName = selectedPerson ? personLabel(selectedPerson) : '';
+  const selectedPerson = (people?.[assignForm.role] || []).find(
+    (p) => p._id === assignForm.employee_id,
+  );
+  const selectedPersonName = selectedPerson ? personLabel(selectedPerson) : "";
 
   const openCreate = () => {
     setEditing(null);
@@ -454,7 +585,7 @@ function ShiftsPanel({ notify }) {
 
   const submitShift = () => {
     if (!form.name || !form.startTime || !form.endTime) {
-      notify('error', 'Name, start time and end time are required');
+      notify("error", "Name, start time and end time are required");
       return;
     }
     if (editing) {
@@ -462,55 +593,62 @@ function ShiftsPanel({ notify }) {
         { id: editing._id, data: form },
         {
           onSuccess: () => {
-            notify('success', 'Shift updated');
+            notify("success", "Shift updated");
             setModalOpen(false);
           },
-          onError: (e) => notify('error', errMsg(e, 'Could not update shift')),
-        }
+          onError: (e) => notify("error", errMsg(e, "Could not update shift")),
+        },
       );
     } else {
       createShift.mutate(form, {
         onSuccess: () => {
-          notify('success', 'Shift created');
+          notify("success", "Shift created");
           setModalOpen(false);
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not create shift')),
+        onError: (e) => notify("error", errMsg(e, "Could not create shift")),
       });
     }
   };
 
   const makeDefault = (id) => {
     setDefaultShift.mutate(id, {
-      onSuccess: () => notify('success', 'Default shift updated'),
-      onError: (e) => notify('error', errMsg(e, 'Could not set default')),
+      onSuccess: () => notify("success", "Default shift updated"),
+      onError: (e) => notify("error", errMsg(e, "Could not set default")),
     });
   };
 
   const removeShift = (shift) => {
     if (shift.isDefault) {
-      notify('error', 'Set another shift as default before deactivating this one');
+      notify(
+        "error",
+        "Set another shift as default before deactivating this one",
+      );
       return;
     }
     deleteShift.mutate(shift._id, {
-      onSuccess: () => notify('success', 'Shift deactivated'),
-      onError: (e) => notify('error', errMsg(e, 'Could not deactivate shift')),
+      onSuccess: () => notify("success", "Shift deactivated"),
+      onError: (e) => notify("error", errMsg(e, "Could not deactivate shift")),
     });
   };
 
   const submitAssign = () => {
     if (!assignForm.employee_id) {
-      notify('error', 'Please select a person');
+      notify("error", "Please select a person");
       return;
     }
     assignShift.mutate(
-      { employee_id: assignForm.employee_id, role: assignForm.role, shift_id: assignForm.shift_id || null },
+      {
+        employee_id: assignForm.employee_id,
+        role: assignForm.role,
+        shift_id: assignForm.shift_id || null,
+      },
       {
         onSuccess: () => {
-          notify('success', 'Shift assigned');
-          setAssignForm({ employee_id: '', role: 'employee', shift_id: '' });
+          notify("success", "Shift assigned");
+          setAssignForm({ employee_id: "", role: "employee", shift_id: "" });
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not assign shift')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not assign shift")),
+      },
     );
   };
 
@@ -535,46 +673,75 @@ function ShiftsPanel({ notify }) {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
             {shifts.map((s) => (
-              <div key={s._id} className="rounded-xl border border-slate-200 p-4 flex flex-col gap-3 hover:border-[#730042] transition-colors min-w-0">
+              <div
+                key={s._id}
+                className="rounded-xl border border-slate-200 p-4 flex flex-col gap-3 hover:border-[#730042] transition-colors min-w-0"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <h3 className="font-semibold text-slate-800 text-sm break-words">{s.name}</h3>
+                      <h3 className="font-semibold text-slate-800 text-sm break-words">
+                        {s.name}
+                      </h3>
                       {s.isDefault && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-md shrink-0">
-                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> Default
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />{" "}
+                          Default
                         </span>
                       )}
                     </div>
                     <p className="text-sm text-slate-500 mt-1">
                       {s.startTime} – {s.endTime}
                       <span className="text-slate-300 mx-1.5">·</span>
-                      {s.durationMinutes ? `${Math.round((s.durationMinutes / 60) * 10) / 10}h` : ''}
+                      {s.durationMinutes
+                        ? `${Math.round((s.durationMinutes / 60) * 10) / 10}h`
+                        : ""}
                     </p>
                   </div>
-                  <button onClick={() => openEdit(s)} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 shrink-0">
+                  <button
+                    onClick={() => openEdit(s)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 shrink-0"
+                  >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-slate-500 bg-slate-50 rounded-lg p-3 min-w-0">
                   <span>Grace</span>
-                  <span className="text-slate-700 font-medium text-right">{s.graceMinutes} min</span>
+                  <span className="text-slate-700 font-medium text-right">
+                    {s.graceMinutes} min
+                  </span>
                   <span>Early check-in</span>
-                  <span className="text-slate-700 font-medium text-right">{s.earlyBufferMinutes} min</span>
+                  <span className="text-slate-700 font-medium text-right">
+                    {s.earlyBufferMinutes} min
+                  </span>
                   <span>Checkout opens after</span>
-                  <span className="text-slate-700 font-medium text-right">{s.minMinutesBeforeCheckout ?? 10} min</span>
+                  <span className="text-slate-700 font-medium text-right">
+                    {s.minMinutesBeforeCheckout ?? 10} min
+                  </span>
                   <span>Absent below</span>
-                  <span className="text-slate-700 font-medium text-right">{s.absentBelowMinutes} min</span>
+                  <span className="text-slate-700 font-medium text-right">
+                    {s.absentBelowMinutes} min
+                  </span>
                   <span>Half-day below</span>
-                  <span className="text-slate-700 font-medium text-right">{s.halfDayBelowMinutes} min</span>
+                  <span className="text-slate-700 font-medium text-right">
+                    {s.halfDayBelowMinutes} min
+                  </span>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   {!s.isDefault && (
-                    <Button variant="subtle" className="flex-1 text-xs py-1.5 min-h-0" onClick={() => makeDefault(s._id)}>
+                    <Button
+                      variant="subtle"
+                      className="flex-1 text-xs py-1.5 min-h-0"
+                      onClick={() => makeDefault(s._id)}
+                    >
                       Set default
                     </Button>
                   )}
-                  <Button variant="danger" className="flex-1 text-xs py-1.5 min-h-0" onClick={() => removeShift(s)}>
+                  <Button
+                    variant="danger"
+                    className="flex-1 text-xs py-1.5 min-h-0"
+                    onClick={() => removeShift(s)}
+                  >
                     <Trash2 className="w-3.5 h-3.5" /> Deactivate
                   </Button>
                 </div>
@@ -584,13 +751,23 @@ function ShiftsPanel({ notify }) {
         )}
       </SectionCard>
 
-      <SectionCard icon={UserPlus} title="Assign shift to a person" subtitle="Choose who follows which shift; leave shift empty to use the org default">
+      <SectionCard
+        icon={UserPlus}
+        title="Assign shift to a person"
+        subtitle="Choose who follows which shift; leave shift empty to use the org default"
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
           <Field label="Role">
             <select
               className={inputCls}
               value={assignForm.role}
-              onChange={(e) => setAssignForm((f) => ({ ...f, role: e.target.value, employee_id: '' }))}
+              onChange={(e) =>
+                setAssignForm((f) => ({
+                  ...f,
+                  role: e.target.value,
+                  employee_id: "",
+                }))
+              }
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.role} value={r.role}>
@@ -609,7 +786,13 @@ function ShiftsPanel({ notify }) {
             />
           </Field>
           <Field label="Shift">
-            <select className={inputCls} value={assignForm.shift_id} onChange={(e) => setAssignForm((f) => ({ ...f, shift_id: e.target.value }))}>
+            <select
+              className={inputCls}
+              value={assignForm.shift_id}
+              onChange={(e) =>
+                setAssignForm((f) => ({ ...f, shift_id: e.target.value }))
+              }
+            >
               <option value="">Org default</option>
               {shifts.map((s) => (
                 <option key={s._id} value={s._id}>
@@ -618,8 +801,16 @@ function ShiftsPanel({ notify }) {
               ))}
             </select>
           </Field>
-          <Button onClick={submitAssign} disabled={assignShift.isPending} className="w-full h-[38px]">
-            {assignShift.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Assign'}
+          <Button
+            onClick={submitAssign}
+            disabled={assignShift.isPending}
+            className="w-full h-[38px]"
+          >
+            {assignShift.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              "Assign"
+            )}
           </Button>
         </div>
         <div className="pt-3">
@@ -627,7 +818,7 @@ function ShiftsPanel({ notify }) {
             variant="ghost"
             onClick={() => {
               if (!assignForm.employee_id) {
-                notify('error', 'Select a person above first');
+                notify("error", "Select a person above first");
                 return;
               }
               setHistoryModalOpen(true);
@@ -649,25 +840,52 @@ function ShiftsPanel({ notify }) {
         notify={notify}
       />
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit shift' : 'New shift'}>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? "Edit shift" : "New shift"}
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <Field label="Name">
-              <input className={inputCls} value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. General Shift" />
+              <input
+                className={inputCls}
+                value={form.name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
+                placeholder="e.g. General Shift"
+              />
             </Field>
           </div>
           <Field label="Start time">
-            <input type="time" className={inputCls} value={form.startTime} onChange={(e) => setForm((f) => ({ ...f, startTime: e.target.value }))} />
+            <input
+              type="time"
+              className={inputCls}
+              value={form.startTime}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, startTime: e.target.value }))
+              }
+            />
           </Field>
           <Field label="End time">
-            <input type="time" className={inputCls} value={form.endTime} onChange={(e) => setForm((f) => ({ ...f, endTime: e.target.value }))} />
+            <input
+              type="time"
+              className={inputCls}
+              value={form.endTime}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, endTime: e.target.value }))
+              }
+            />
           </Field>
           <Field label="Grace minutes">
             <input
               type="number"
               className={inputCls}
               value={form.graceMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, graceMinutes: Number(e.target.value) }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, graceMinutes: Number(e.target.value) }))
+              }
             />
           </Field>
           <Field label="Early check-in buffer">
@@ -675,7 +893,12 @@ function ShiftsPanel({ notify }) {
               type="number"
               className={inputCls}
               value={form.earlyBufferMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, earlyBufferMinutes: Number(e.target.value) }))}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  earlyBufferMinutes: Number(e.target.value),
+                }))
+              }
             />
           </Field>
           <Field label="Checkout opens after (minutes)">
@@ -683,7 +906,12 @@ function ShiftsPanel({ notify }) {
               type="number"
               className={inputCls}
               value={form.minMinutesBeforeCheckout}
-              onChange={(e) => setForm((f) => ({ ...f, minMinutesBeforeCheckout: Number(e.target.value) }))}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  minMinutesBeforeCheckout: Number(e.target.value),
+                }))
+              }
             />
           </Field>
           <Field label="Absent below (minutes)">
@@ -691,7 +919,12 @@ function ShiftsPanel({ notify }) {
               type="number"
               className={inputCls}
               value={form.absentBelowMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, absentBelowMinutes: Number(e.target.value) }))}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  absentBelowMinutes: Number(e.target.value),
+                }))
+              }
             />
           </Field>
           <Field label="Half-day below (minutes)">
@@ -699,16 +932,35 @@ function ShiftsPanel({ notify }) {
               type="number"
               className={inputCls}
               value={form.halfDayBelowMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, halfDayBelowMinutes: Number(e.target.value) }))}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  halfDayBelowMinutes: Number(e.target.value),
+                }))
+              }
             />
           </Field>
         </div>
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-5">
-          <Button variant="ghost" onClick={() => setModalOpen(false)} className="w-full sm:w-auto">
+          <Button
+            variant="ghost"
+            onClick={() => setModalOpen(false)}
+            className="w-full sm:w-auto"
+          >
             Cancel
           </Button>
-          <Button onClick={submitShift} disabled={createShift.isPending || updateShift.isPending} className="w-full sm:w-auto">
-            {createShift.isPending || updateShift.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : editing ? 'Save changes' : 'Create shift'}
+          <Button
+            onClick={submitShift}
+            disabled={createShift.isPending || updateShift.isPending}
+            className="w-full sm:w-auto"
+          >
+            {createShift.isPending || updateShift.isPending ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : editing ? (
+              "Save changes"
+            ) : (
+              "Create shift"
+            )}
           </Button>
         </div>
       </Modal>
@@ -717,7 +969,7 @@ function ShiftsPanel({ notify }) {
 }
 
 function pad2(n) {
-  return String(n).padStart(2, '0');
+  return String(n).padStart(2, "0");
 }
 
 function ymd(year, month, day) {
@@ -746,7 +998,17 @@ function dateRangeInclusive(startStr, endStr) {
   return out;
 }
 
-function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onDeleteHoliday, adding, editing, deleting }) {
+function HolidayCalendar({
+  month,
+  year,
+  holidays,
+  onAddRange,
+  onEditHoliday,
+  onDeleteHoliday,
+  adding,
+  editing,
+  deleting,
+}) {
   const holidaysByDate = useMemo(() => {
     const map = {};
     holidays.forEach((h) => {
@@ -757,10 +1019,10 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
 
   const [rangeStart, setRangeStart] = useState(null);
   const [rangeEnd, setRangeEnd] = useState(null);
-  const [rangeName, setRangeName] = useState('');
+  const [rangeName, setRangeName] = useState("");
 
   const [editingHoliday, setEditingHoliday] = useState(null);
-  const [editName, setEditName] = useState('');
+  const [editName, setEditName] = useState("");
 
   const blanks = startOfGridMonday(year, month);
   const totalDays = daysInMonth(year, month);
@@ -768,12 +1030,14 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
   for (let i = 0; i < blanks; i++) cells.push(null);
   for (let d = 1; d <= totalDays; d++) cells.push(d);
 
-  const selectedDates = rangeStart ? dateRangeInclusive(rangeStart, rangeEnd || rangeStart) : [];
+  const selectedDates = rangeStart
+    ? dateRangeInclusive(rangeStart, rangeEnd || rangeStart)
+    : [];
 
   const clearSelection = () => {
     setRangeStart(null);
     setRangeEnd(null);
-    setRangeName('');
+    setRangeName("");
   };
 
   const handleDayClick = (dateStr) => {
@@ -800,7 +1064,9 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
 
   const submitEdit = () => {
     if (!editName.trim() || !editingHoliday) return;
-    onEditHoliday(editingHoliday, editName.trim(), () => setEditingHoliday(null));
+    onEditHoliday(editingHoliday, editName.trim(), () =>
+      setEditingHoliday(null),
+    );
   };
 
   const submitDelete = () => {
@@ -812,7 +1078,10 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
     <div className="flex flex-col gap-4 min-w-0">
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {DAYS.map((d) => (
-          <div key={d} className="text-[10px] sm:text-[11px] font-semibold uppercase text-slate-400 text-center py-1">
+          <div
+            key={d}
+            className="text-[10px] sm:text-[11px] font-semibold uppercase text-slate-400 text-center py-1"
+          >
             {DAY_LABEL[d]}
           </div>
         ))}
@@ -821,21 +1090,22 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
           const dateStr = ymd(year, month, day);
           const holiday = holidaysByDate[dateStr];
           const inSelection = selectedDates.includes(dateStr);
-          const isEditingThis = editingHoliday && toISODate(editingHoliday.date) === dateStr;
+          const isEditingThis =
+            editingHoliday && toISODate(editingHoliday.date) === dateStr;
           return (
             <button
               key={dateStr}
               type="button"
               onClick={() => handleDayClick(dateStr)}
-              title={holiday ? holiday.name : 'Click to add a holiday'}
+              title={holiday ? holiday.name : "Click to add a holiday"}
               className={`aspect-square rounded-lg text-[11px] sm:text-xs font-medium flex flex-col items-center justify-center gap-0.5 border transition-colors ${
                 holiday
                   ? isEditingThis
-                    ? 'bg-[#730042] border-[#730042] text-white'
-                    : 'bg-amber-50 border-amber-200 text-amber-700 hover:border-amber-400'
+                    ? "bg-[#730042] border-[#730042] text-white"
+                    : "bg-amber-50 border-amber-200 text-amber-700 hover:border-amber-400"
                   : inSelection
-                  ? 'bg-[#F3D9E7] border-[#730042] text-[#730042]'
-                  : 'bg-white border-slate-200 text-slate-600 hover:border-[#730042]'
+                    ? "bg-[#F3D9E7] border-[#730042] text-[#730042]"
+                    : "bg-white border-slate-200 text-slate-600 hover:border-[#730042]"
               }`}
             >
               <span>{day}</span>
@@ -849,11 +1119,15 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
         <div className="rounded-xl border border-[#E8D5E2] bg-[#F9F0F5] p-4 flex flex-col sm:flex-row gap-3 sm:items-end min-w-0">
           <div className="flex-1 min-w-0 w-full">
             <p className="text-xs font-semibold text-[#730042] uppercase tracking-wide mb-1.5">
-              {selectedDates.length > 1 ? `${selectedDates.length} days selected` : '1 day selected'}
+              {selectedDates.length > 1
+                ? `${selectedDates.length} days selected`
+                : "1 day selected"}
             </p>
             <p className="text-xs text-slate-500 mb-2 break-words">
               {selectedDates[0]}
-              {selectedDates.length > 1 ? ` – ${selectedDates[selectedDates.length - 1]}` : ''}
+              {selectedDates.length > 1
+                ? ` – ${selectedDates[selectedDates.length - 1]}`
+                : ""}
             </p>
             <input
               className={inputCls}
@@ -863,11 +1137,23 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
             />
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button variant="ghost" onClick={clearSelection} className="flex-1 sm:flex-none">
+            <Button
+              variant="ghost"
+              onClick={clearSelection}
+              className="flex-1 sm:flex-none"
+            >
               Cancel
             </Button>
-            <Button onClick={submitRange} disabled={adding || !rangeName.trim()} className="flex-1 sm:flex-none">
-              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add holiday'}
+            <Button
+              onClick={submitRange}
+              disabled={adding || !rangeName.trim()}
+              className="flex-1 sm:flex-none"
+            >
+              {adding ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Add holiday"
+              )}
             </Button>
           </div>
         </div>
@@ -876,29 +1162,51 @@ function HolidayCalendar({ month, year, holidays, onAddRange, onEditHoliday, onD
       {editingHoliday && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row gap-3 sm:items-end min-w-0">
           <div className="flex-1 min-w-0 w-full">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">{toISODate(editingHoliday.date)}</p>
-            <input className={inputCls} value={editName} onChange={(e) => setEditName(e.target.value)} />
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              {toISODate(editingHoliday.date)}
+            </p>
+            <input
+              className={inputCls}
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+            />
           </div>
           <div className="flex gap-2 flex-wrap w-full sm:w-auto">
-            <Button variant="ghost" onClick={() => setEditingHoliday(null)} className="flex-1 sm:flex-none">
+            <Button
+              variant="ghost"
+              onClick={() => setEditingHoliday(null)}
+              className="flex-1 sm:flex-none"
+            >
               Cancel
             </Button>
-            <Button variant="danger" onClick={submitDelete} disabled={deleting} className="flex-1 sm:flex-none">
-              {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (
+            <Button
+              variant="danger"
+              onClick={submitDelete}
+              disabled={deleting}
+              className="flex-1 sm:flex-none"
+            >
+              {deleting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
                 <>
                   <Trash2 className="w-3.5 h-3.5" /> Delete
                 </>
               )}
             </Button>
-            <Button onClick={submitEdit} disabled={editing || !editName.trim()} className="flex-1 sm:flex-none">
-              {editing ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
+            <Button
+              onClick={submitEdit}
+              disabled={editing || !editName.trim()}
+              className="flex-1 sm:flex-none"
+            >
+              {editing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
             </Button>
           </div>
         </div>
       )}
 
       <p className="text-xs text-slate-400">
-        Click an empty day to add a holiday. Click a second day to span a range, for a multi-day holiday. Click an existing holiday to edit or delete it.
+        Click an empty day to add a holiday. Click a second day to span a range,
+        for a multi-day holiday. Click an existing holiday to edit or delete it.
       </p>
     </div>
   );
@@ -918,11 +1226,16 @@ function HolidaysPanel({ notify }) {
       { holidays: dates.map((date) => ({ date, name })) },
       {
         onSuccess: () => {
-          notify('success', dates.length > 1 ? `Holiday added for ${dates.length} days` : 'Holiday added');
+          notify(
+            "success",
+            dates.length > 1
+              ? `Holiday added for ${dates.length} days`
+              : "Holiday added",
+          );
           onDone();
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not add holiday')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not add holiday")),
+      },
     );
   };
 
@@ -931,36 +1244,52 @@ function HolidaysPanel({ notify }) {
       { holidays: [{ id: holiday._id, name }] },
       {
         onSuccess: () => {
-          notify('success', 'Holiday updated');
+          notify("success", "Holiday updated");
           onDone();
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not update holiday')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not update holiday")),
+      },
     );
   };
 
   const deleteHolidayById = (id, onDone) => {
     deleteHoliday.mutate(id, {
       onSuccess: () => {
-        notify('success', 'Holiday removed');
+        notify("success", "Holiday removed");
         onDone();
       },
-      onError: (e) => notify('error', errMsg(e, 'Could not remove holiday')),
+      onError: (e) => notify("error", errMsg(e, "Could not remove holiday")),
     });
   };
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
-      <SectionCard icon={CalendarDays} title="Holiday calendar" subtitle="Dates the whole organisation gets off, regardless of week-off policy">
+      <SectionCard
+        icon={CalendarDays}
+        title="Holiday calendar"
+        subtitle="Dates the whole organisation gets off, regardless of week-off policy"
+      >
         <div className="flex items-center gap-3 mb-4 flex-wrap">
-          <select className={`${inputCls} w-auto`} value={filter.month} onChange={(e) => setFilter((f) => ({ ...f, month: Number(e.target.value) }))}>
+          <select
+            className={`${inputCls} w-auto`}
+            value={filter.month}
+            onChange={(e) =>
+              setFilter((f) => ({ ...f, month: Number(e.target.value) }))
+            }
+          >
             {MONTH_NAMES.map((m, i) => (
               <option key={m} value={i + 1}>
                 {m}
               </option>
             ))}
           </select>
-          <select className={`${inputCls} w-auto`} value={filter.year} onChange={(e) => setFilter((f) => ({ ...f, year: Number(e.target.value) }))}>
+          <select
+            className={`${inputCls} w-auto`}
+            value={filter.year}
+            onChange={(e) =>
+              setFilter((f) => ({ ...f, year: Number(e.target.value) }))
+            }
+          >
             {[filter.year - 1, filter.year, filter.year + 1].map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -995,7 +1324,7 @@ function WeekOffPanel({ notify }) {
   const { byRole: people, isLoading: peopleLoading } = usePeopleByRole();
 
   const policyQuery = useGetPolicySuperAdmin();
-  const policy = policyQuery.data?.policy?.weekOffType || 'sunday';
+  const policy = policyQuery.data?.policy?.weekOffType || "sunday";
   const setPolicy = useSetPolicySuperAdmin();
 
   const groupsQuery = useListGroupsSuperAdmin();
@@ -1004,7 +1333,7 @@ function WeekOffPanel({ notify }) {
   const addGroupMembers = useAddGroupMembersSuperAdmin();
   const removeGroupMember = useRemoveGroupMemberSuperAdmin();
 
-  const [groupName, setGroupName] = useState('');
+  const [groupName, setGroupName] = useState("");
   const [memberDraft, setMemberDraft] = useState({});
 
   const [scheduleFilter, setScheduleFilter] = useState(today());
@@ -1014,59 +1343,85 @@ function WeekOffPanel({ notify }) {
   const setWeekSchedule = useSetWeekScheduleSuperAdmin();
   const setWeekScheduleForMonth = useSetWeekScheduleForMonthSuperAdmin();
 
-  const [weekForm, setWeekForm] = useState({ weekStartDate: '', offDays: [], group: '' });
-  const [monthForm, setMonthForm] = useState({ month: today().month, year: today().year, offDays: [], group: '' });
+  const [weekForm, setWeekForm] = useState({
+    weekStartDate: "",
+    offDays: [],
+    group: "",
+  });
+  const [monthForm, setMonthForm] = useState({
+    month: today().month,
+    year: today().year,
+    offDays: [],
+    group: "",
+  });
 
   const setEmployeeOverride = useSetEmployeeOverrideSuperAdmin();
   const removeEmployeeOverride = useRemoveEmployeeOverrideSuperAdmin();
 
-  const [overrideForm, setOverrideForm] = useState({ employee: '', role: 'employee', weekOffType: 'sunday', fixedOffDays: [] });
-  const [removeEmployeeId, setRemoveEmployeeId] = useState('');
-  const [removeRole, setRemoveRole] = useState('employee');
+  const [overrideForm, setOverrideForm] = useState({
+    employee: "",
+    role: "employee",
+    weekOffType: "sunday",
+    fixedOffDays: [],
+  });
+  const [removeEmployeeId, setRemoveEmployeeId] = useState("");
+  const [removeRole, setRemoveRole] = useState("employee");
 
   const savePolicy = (value) => {
     setPolicy.mutate(
       { weekOffType: value },
       {
-        onSuccess: () => notify('success', 'Week-off policy updated'),
-        onError: (e) => notify('error', errMsg(e, 'Could not update policy')),
-      }
+        onSuccess: () => notify("success", "Week-off policy updated"),
+        onError: (e) => notify("error", errMsg(e, "Could not update policy")),
+      },
     );
   };
 
   const createGroupSubmit = () => {
     if (!groupName.trim()) {
-      notify('error', 'Group name is required');
+      notify("error", "Group name is required");
       return;
     }
     createGroup.mutate(
       { name: groupName.trim(), members: [] },
       {
         onSuccess: () => {
-          notify('success', 'Group created');
-          setGroupName('');
+          notify("success", "Group created");
+          setGroupName("");
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not create group')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not create group")),
+      },
     );
   };
 
   const addMember = (groupId) => {
     const draft = memberDraft[groupId];
     if (!draft?.employee) {
-      notify('error', 'Please select a person');
+      notify("error", "Please select a person");
       return;
     }
-    const roleInfo = ROLE_OPTIONS.find((r) => r.role === (draft.role || 'employee'));
+    const roleInfo = ROLE_OPTIONS.find(
+      (r) => r.role === (draft.role || "employee"),
+    );
     addGroupMembers.mutate(
-      { groupId, data: { members: [{ employee: draft.employee, employeeModel: roleInfo.model }] } },
+      {
+        groupId,
+        data: {
+          members: [
+            { employee: draft.employee, employeeModel: roleInfo.model },
+          ],
+        },
+      },
       {
         onSuccess: () => {
-          notify('success', 'Member added');
-          setMemberDraft((d) => ({ ...d, [groupId]: { employee: '', role: 'employee' } }));
+          notify("success", "Member added");
+          setMemberDraft((d) => ({
+            ...d,
+            [groupId]: { employee: "", role: "employee" },
+          }));
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not add member')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not add member")),
+      },
     );
   };
 
@@ -1074,46 +1429,58 @@ function WeekOffPanel({ notify }) {
     removeGroupMember.mutate(
       { groupId, employee: employeeId },
       {
-        onSuccess: () => notify('success', 'Member removed'),
-        onError: () => notify('error', 'Could not remove member'),
-      }
+        onSuccess: () => notify("success", "Member removed"),
+        onError: () => notify("error", "Could not remove member"),
+      },
     );
   };
 
   const submitWeekForm = () => {
     if (!weekForm.weekStartDate || weekForm.offDays.length === 0) {
-      notify('error', 'Pick a week and at least one off day');
+      notify("error", "Pick a week and at least one off day");
       return;
     }
     setWeekSchedule.mutate(
-      { weekStartDate: weekForm.weekStartDate, offDays: weekForm.offDays, group: weekForm.group || null },
+      {
+        weekStartDate: weekForm.weekStartDate,
+        offDays: weekForm.offDays,
+        group: weekForm.group || null,
+      },
       {
         onSuccess: () => {
-          notify('success', 'Week schedule saved');
-          setWeekForm({ weekStartDate: '', offDays: [], group: '' });
+          notify("success", "Week schedule saved");
+          setWeekForm({ weekStartDate: "", offDays: [], group: "" });
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not save week schedule')),
-      }
+        onError: (e) =>
+          notify("error", errMsg(e, "Could not save week schedule")),
+      },
     );
   };
 
   const submitMonthForm = () => {
     if (monthForm.offDays.length === 0) {
-      notify('error', 'Pick at least one off day');
+      notify("error", "Pick at least one off day");
       return;
     }
     setWeekScheduleForMonth.mutate(
-      { month: monthForm.month, year: monthForm.year, offDays: monthForm.offDays, group: monthForm.group || null },
       {
-        onSuccess: (res) => notify('success', `Applied to ${res.weeksSet?.length || 0} week(s)`),
-        onError: (e) => notify('error', errMsg(e, 'Could not save month schedule')),
-      }
+        month: monthForm.month,
+        year: monthForm.year,
+        offDays: monthForm.offDays,
+        group: monthForm.group || null,
+      },
+      {
+        onSuccess: (res) =>
+          notify("success", `Applied to ${res.weeksSet?.length || 0} week(s)`),
+        onError: (e) =>
+          notify("error", errMsg(e, "Could not save month schedule")),
+      },
     );
   };
 
   const submitOverride = () => {
     if (!overrideForm.employee) {
-      notify('error', 'Please select a person');
+      notify("error", "Please select a person");
       return;
     }
     const roleInfo = ROLE_OPTIONS.find((r) => r.role === overrideForm.role);
@@ -1122,57 +1489,87 @@ function WeekOffPanel({ notify }) {
         employee: overrideForm.employee,
         employeeModel: roleInfo.model,
         weekOffType: overrideForm.weekOffType,
-        fixedOffDays: overrideForm.weekOffType === 'custom_fixed_days' ? overrideForm.fixedOffDays : undefined,
+        fixedOffDays:
+          overrideForm.weekOffType === "custom_fixed_days"
+            ? overrideForm.fixedOffDays
+            : undefined,
       },
       {
         onSuccess: () => {
-          notify('success', 'Override saved');
-          setOverrideForm({ employee: '', role: 'employee', weekOffType: 'sunday', fixedOffDays: [] });
+          notify("success", "Override saved");
+          setOverrideForm({
+            employee: "",
+            role: "employee",
+            weekOffType: "sunday",
+            fixedOffDays: [],
+          });
         },
-        onError: (e) => notify('error', errMsg(e, 'Could not save override')),
-      }
+        onError: (e) => notify("error", errMsg(e, "Could not save override")),
+      },
     );
   };
 
   const submitRemoveOverride = () => {
     if (!removeEmployeeId) {
-      notify('error', 'Please select a person');
+      notify("error", "Please select a person");
       return;
     }
     removeEmployeeOverride.mutate(removeEmployeeId, {
       onSuccess: () => {
-        notify('success', 'Override removed, employee now follows org policy');
-        setRemoveEmployeeId('');
+        notify("success", "Override removed, employee now follows org policy");
+        setRemoveEmployeeId("");
       },
-      onError: () => notify('error', 'Could not remove override'),
+      onError: () => notify("error", "Could not remove override"),
     });
   };
 
-  const isRotational = policy === 'rotational';
+  const isRotational = policy === "rotational";
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
-      <SectionCard icon={Settings2} title="Week-off policy" subtitle="Choose how weekly offs work across the organisation">
+      <SectionCard
+        icon={Settings2}
+        title="Week-off policy"
+        subtitle="Choose how weekly offs work across the organisation"
+      >
         {policyQuery.isLoading ? (
           <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
-              { v: 'sunday', label: 'Sunday only', desc: 'Every employee is off on Sundays' },
-              { v: 'sat_sun', label: 'Saturday & Sunday', desc: 'Weekend off, every week' },
-              { v: 'rotational', label: 'Rotational', desc: 'Off-days change week to week per team' },
+              {
+                v: "sunday",
+                label: "Sunday only",
+                desc: "Every employee is off on Sundays",
+              },
+              {
+                v: "sat_sun",
+                label: "Saturday & Sunday",
+                desc: "Weekend off, every week",
+              },
+              {
+                v: "rotational",
+                label: "Rotational",
+                desc: "Off-days change week to week per team",
+              },
             ].map((opt) => (
               <button
                 key={opt.v}
                 onClick={() => savePolicy(opt.v)}
                 disabled={setPolicy.isPending}
                 className={`text-left p-4 rounded-xl border transition-colors min-w-0 ${
-                  policy === opt.v ? 'border-[#730042] bg-[#F9F0F5] ring-1 ring-[#730042]' : 'border-slate-200 hover:border-[#730042]'
+                  policy === opt.v
+                    ? "border-[#730042] bg-[#F9F0F5] ring-1 ring-[#730042]"
+                    : "border-slate-200 hover:border-[#730042]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-slate-800">{opt.label}</span>
-                  {policy === opt.v && <Check className="w-4 h-4 text-[#730042] shrink-0" />}
+                  <span className="text-sm font-semibold text-slate-800">
+                    {opt.label}
+                  </span>
+                  {policy === opt.v && (
+                    <Check className="w-4 h-4 text-[#730042] shrink-0" />
+                  )}
                 </div>
                 <p className="text-xs text-slate-500 mt-1">{opt.desc}</p>
               </button>
@@ -1183,10 +1580,23 @@ function WeekOffPanel({ notify }) {
 
       {isRotational && (
         <>
-          <SectionCard icon={Users} title="Week-off groups" subtitle="Teams that can be given a different off-day in the same week">
+          <SectionCard
+            icon={Users}
+            title="Week-off groups"
+            subtitle="Teams that can be given a different off-day in the same week"
+          >
             <div className="flex flex-col sm:flex-row gap-2 mb-4">
-              <input className={inputCls} placeholder="New group name, e.g. Group A" value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-              <Button onClick={createGroupSubmit} disabled={createGroup.isPending} className="w-full sm:w-auto">
+              <input
+                className={inputCls}
+                placeholder="New group name, e.g. Group A"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+              />
+              <Button
+                onClick={createGroupSubmit}
+                disabled={createGroup.isPending}
+                className="w-full sm:w-auto"
+              >
                 <Plus className="w-4 h-4" /> Create
               </Button>
             </div>
@@ -1195,16 +1605,29 @@ function WeekOffPanel({ notify }) {
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {groups.map((g) => (
-                  <div key={g._id} className="rounded-xl border border-slate-200 p-4 min-w-0">
-                    <h4 className="text-sm font-semibold text-slate-800 mb-2 break-words">{g.name}</h4>
+                  <div
+                    key={g._id}
+                    className="rounded-xl border border-slate-200 p-4 min-w-0"
+                  >
+                    <h4 className="text-sm font-semibold text-slate-800 mb-2 break-words">
+                      {g.name}
+                    </h4>
                     <div className="flex flex-col gap-1.5 mb-3 max-h-32 overflow-y-auto overscroll-contain">
-                      {(g.members || []).length === 0 && <p className="text-xs text-slate-400">No members yet</p>}
+                      {(g.members || []).length === 0 && (
+                        <p className="text-xs text-slate-400">No members yet</p>
+                      )}
                       {(g.members || []).map((m) => (
-                        <div key={String(m.employee)} className="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-1.5 min-w-0">
+                        <div
+                          key={String(m.employee)}
+                          className="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-1.5 min-w-0"
+                        >
                           <span className="text-slate-600 truncate">
                             {m.employeeModel} · {String(m.employee).slice(-6)}
                           </span>
-                          <button onClick={() => removeMember(g._id, m.employee)} className="text-slate-400 hover:text-rose-500 shrink-0">
+                          <button
+                            onClick={() => removeMember(g._id, m.employee)}
+                            className="text-slate-400 hover:text-rose-500 shrink-0"
+                          >
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -1213,9 +1636,16 @@ function WeekOffPanel({ notify }) {
                     <div className="flex flex-col sm:flex-row gap-2">
                       <select
                         className={`${inputCls} text-xs py-1.5 w-full sm:w-28`}
-                        value={memberDraft[g._id]?.role || 'employee'}
+                        value={memberDraft[g._id]?.role || "employee"}
                         onChange={(e) =>
-                          setMemberDraft((d) => ({ ...d, [g._id]: { ...d[g._id], role: e.target.value, employee: '' } }))
+                          setMemberDraft((d) => ({
+                            ...d,
+                            [g._id]: {
+                              ...d[g._id],
+                              role: e.target.value,
+                              employee: "",
+                            },
+                          }))
                         }
                       >
                         {ROLE_OPTIONS.map((r) => (
@@ -1226,14 +1656,23 @@ function WeekOffPanel({ notify }) {
                       </select>
                       <PersonSelect
                         className={`${inputCls} text-xs py-1.5 w-full`}
-                        role={memberDraft[g._id]?.role || 'employee'}
-                        value={memberDraft[g._id]?.employee || ''}
-                        onChange={(v) => setMemberDraft((d) => ({ ...d, [g._id]: { ...d[g._id], employee: v } }))}
+                        role={memberDraft[g._id]?.role || "employee"}
+                        value={memberDraft[g._id]?.employee || ""}
+                        onChange={(v) =>
+                          setMemberDraft((d) => ({
+                            ...d,
+                            [g._id]: { ...d[g._id], employee: v },
+                          }))
+                        }
                         people={people}
                         loading={peopleLoading}
                         placeholder="Choose person"
                       />
-                      <Button variant="subtle" className="py-1.5 px-2.5 w-full sm:w-auto min-h-0" onClick={() => addMember(g._id)}>
+                      <Button
+                        variant="subtle"
+                        className="py-1.5 px-2.5 w-full sm:w-auto min-h-0"
+                        onClick={() => addMember(g._id)}
+                      >
                         <Plus className="w-3.5 h-3.5" />
                       </Button>
                     </div>
@@ -1243,18 +1682,32 @@ function WeekOffPanel({ notify }) {
             )}
           </SectionCard>
 
-          <SectionCard icon={CalendarDays} title="Set off-days for a single week">
+          <SectionCard
+            icon={CalendarDays}
+            title="Set off-days for a single week"
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <Field label="Week starting (any day in the week)">
                 <input
                   type="date"
                   className={inputCls}
                   value={weekForm.weekStartDate}
-                  onChange={(e) => setWeekForm((f) => ({ ...f, weekStartDate: e.target.value }))}
+                  onChange={(e) =>
+                    setWeekForm((f) => ({
+                      ...f,
+                      weekStartDate: e.target.value,
+                    }))
+                  }
                 />
               </Field>
               <Field label="Group (optional)">
-                <select className={inputCls} value={weekForm.group} onChange={(e) => setWeekForm((f) => ({ ...f, group: e.target.value }))}>
+                <select
+                  className={inputCls}
+                  value={weekForm.group}
+                  onChange={(e) =>
+                    setWeekForm((f) => ({ ...f, group: e.target.value }))
+                  }
+                >
                   <option value="">Default (ungrouped)</option>
                   {groups.map((g) => (
                     <option key={g._id} value={g._id}>
@@ -1264,22 +1717,45 @@ function WeekOffPanel({ notify }) {
                 </select>
               </Field>
               <div className="flex items-end">
-                <Button onClick={submitWeekForm} disabled={setWeekSchedule.isPending} className="w-full h-[38px]">
-                  {setWeekSchedule.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save week'}
+                <Button
+                  onClick={submitWeekForm}
+                  disabled={setWeekSchedule.isPending}
+                  className="w-full h-[38px]"
+                >
+                  {setWeekSchedule.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    "Save week"
+                  )}
                 </Button>
               </div>
             </div>
             <div className="mt-4">
               <Field label="Off days">
-                <DayPicker value={weekForm.offDays} onChange={(v) => setWeekForm((f) => ({ ...f, offDays: v }))} />
+                <DayPicker
+                  value={weekForm.offDays}
+                  onChange={(v) => setWeekForm((f) => ({ ...f, offDays: v }))}
+                />
               </Field>
             </div>
           </SectionCard>
 
-          <SectionCard icon={CalendarDays} title="Apply the same off-days to a whole month">
+          <SectionCard
+            icon={CalendarDays}
+            title="Apply the same off-days to a whole month"
+          >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Field label="Month">
-                <select className={inputCls} value={monthForm.month} onChange={(e) => setMonthForm((f) => ({ ...f, month: Number(e.target.value) }))}>
+                <select
+                  className={inputCls}
+                  value={monthForm.month}
+                  onChange={(e) =>
+                    setMonthForm((f) => ({
+                      ...f,
+                      month: Number(e.target.value),
+                    }))
+                  }
+                >
                   {MONTH_NAMES.map((m, i) => (
                     <option key={m} value={i + 1}>
                       {m}
@@ -1288,10 +1764,26 @@ function WeekOffPanel({ notify }) {
                 </select>
               </Field>
               <Field label="Year">
-                <input type="number" className={inputCls} value={monthForm.year} onChange={(e) => setMonthForm((f) => ({ ...f, year: Number(e.target.value) }))} />
+                <input
+                  type="number"
+                  className={inputCls}
+                  value={monthForm.year}
+                  onChange={(e) =>
+                    setMonthForm((f) => ({
+                      ...f,
+                      year: Number(e.target.value),
+                    }))
+                  }
+                />
               </Field>
               <Field label="Group (optional)">
-                <select className={inputCls} value={monthForm.group} onChange={(e) => setMonthForm((f) => ({ ...f, group: e.target.value }))}>
+                <select
+                  className={inputCls}
+                  value={monthForm.group}
+                  onChange={(e) =>
+                    setMonthForm((f) => ({ ...f, group: e.target.value }))
+                  }
+                >
                   <option value="">Default (ungrouped)</option>
                   {groups.map((g) => (
                     <option key={g._id} value={g._id}>
@@ -1301,14 +1793,25 @@ function WeekOffPanel({ notify }) {
                 </select>
               </Field>
               <div className="flex items-end">
-                <Button onClick={submitMonthForm} disabled={setWeekScheduleForMonth.isPending} className="w-full h-[38px]">
-                  {setWeekScheduleForMonth.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Apply to month'}
+                <Button
+                  onClick={submitMonthForm}
+                  disabled={setWeekScheduleForMonth.isPending}
+                  className="w-full h-[38px]"
+                >
+                  {setWeekScheduleForMonth.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    "Apply to month"
+                  )}
                 </Button>
               </div>
             </div>
             <div className="mt-4">
               <Field label="Off days">
-                <DayPicker value={monthForm.offDays} onChange={(v) => setMonthForm((f) => ({ ...f, offDays: v }))} />
+                <DayPicker
+                  value={monthForm.offDays}
+                  onChange={(v) => setMonthForm((f) => ({ ...f, offDays: v }))}
+                />
               </Field>
             </div>
           </SectionCard>
@@ -1318,7 +1821,12 @@ function WeekOffPanel({ notify }) {
               <select
                 className={`${inputCls} w-auto`}
                 value={scheduleFilter.month}
-                onChange={(e) => setScheduleFilter((f) => ({ ...f, month: Number(e.target.value) }))}
+                onChange={(e) =>
+                  setScheduleFilter((f) => ({
+                    ...f,
+                    month: Number(e.target.value),
+                  }))
+                }
               >
                 {MONTH_NAMES.map((m, i) => (
                   <option key={m} value={i + 1}>
@@ -1329,9 +1837,18 @@ function WeekOffPanel({ notify }) {
               <select
                 className={`${inputCls} w-auto`}
                 value={scheduleFilter.year}
-                onChange={(e) => setScheduleFilter((f) => ({ ...f, year: Number(e.target.value) }))}
+                onChange={(e) =>
+                  setScheduleFilter((f) => ({
+                    ...f,
+                    year: Number(e.target.value),
+                  }))
+                }
               >
-                {[scheduleFilter.year - 1, scheduleFilter.year, scheduleFilter.year + 1].map((y) => (
+                {[
+                  scheduleFilter.year - 1,
+                  scheduleFilter.year,
+                  scheduleFilter.year + 1,
+                ].map((y) => (
                   <option key={y} value={y}>
                     {y}
                   </option>
@@ -1343,16 +1860,26 @@ function WeekOffPanel({ notify }) {
             ) : (
               <div className="flex flex-col divide-y divide-slate-100">
                 {schedules.map((s) => (
-                  <div key={s._id} className="flex flex-wrap items-center justify-between gap-2 py-3 min-w-0">
+                  <div
+                    key={s._id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 min-w-0"
+                  >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-slate-800">
-                        {toISODate(s.weekStartDate)} – {toISODate(s.weekEndDate)}
+                        {toISODate(s.weekStartDate)} –{" "}
+                        {toISODate(s.weekEndDate)}
                       </p>
-                      <p className="text-xs text-slate-400">{groups.find((g) => g._id === s.group)?.name || 'Default group'}</p>
+                      <p className="text-xs text-slate-400">
+                        {groups.find((g) => g._id === s.group)?.name ||
+                          "Default group"}
+                      </p>
                     </div>
                     <div className="flex gap-1.5 flex-wrap">
                       {s.offDays.map((d) => (
-                        <span key={d} className="text-[10px] font-semibold uppercase bg-[#F9F0F5] text-[#730042] px-2 py-1 rounded-md">
+                        <span
+                          key={d}
+                          className="text-[10px] font-semibold uppercase bg-[#F9F0F5] text-[#730042] px-2 py-1 rounded-md"
+                        >
                           {DAY_LABEL[d]}
                         </span>
                       ))}
@@ -1365,14 +1892,26 @@ function WeekOffPanel({ notify }) {
         </>
       )}
 
-      <SectionCard icon={ShieldCheck} title="Individual overrides" subtitle="Give one person a different week-off rule than the rest of the org">
+      <SectionCard
+        icon={ShieldCheck}
+        title="Individual overrides"
+        subtitle="Give one person a different week-off rule than the rest of the org"
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3 min-w-0">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Set an override</p>
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+              Set an override
+            </p>
             <select
               className={inputCls}
               value={overrideForm.role}
-              onChange={(e) => setOverrideForm((f) => ({ ...f, role: e.target.value, employee: '' }))}
+              onChange={(e) =>
+                setOverrideForm((f) => ({
+                  ...f,
+                  role: e.target.value,
+                  employee: "",
+                }))
+              }
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.role} value={r.role}>
@@ -1390,37 +1929,162 @@ function WeekOffPanel({ notify }) {
             <select
               className={inputCls}
               value={overrideForm.weekOffType}
-              onChange={(e) => setOverrideForm((f) => ({ ...f, weekOffType: e.target.value }))}
+              onChange={(e) =>
+                setOverrideForm((f) => ({ ...f, weekOffType: e.target.value }))
+              }
             >
               <option value="sunday">Sunday only</option>
               <option value="sat_sun">Saturday &amp; Sunday</option>
               <option value="custom_fixed_days">Custom fixed days</option>
               <option value="rotational">Follow org rotational schedule</option>
             </select>
-            {overrideForm.weekOffType === 'custom_fixed_days' && (
-              <DayPicker value={overrideForm.fixedOffDays} onChange={(v) => setOverrideForm((f) => ({ ...f, fixedOffDays: v }))} />
+            {overrideForm.weekOffType === "custom_fixed_days" && (
+              <DayPicker
+                value={overrideForm.fixedOffDays}
+                onChange={(v) =>
+                  setOverrideForm((f) => ({ ...f, fixedOffDays: v }))
+                }
+              />
             )}
-            <Button onClick={submitOverride} disabled={setEmployeeOverride.isPending} className="self-start w-full sm:w-auto">
-              {setEmployeeOverride.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save override'}
+            <Button
+              onClick={submitOverride}
+              disabled={setEmployeeOverride.isPending}
+              className="self-start w-full sm:w-auto"
+            >
+              {setEmployeeOverride.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Save override"
+              )}
             </Button>
           </div>
           <div className="flex flex-col gap-3 min-w-0">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Remove an override</p>
-            <select className={inputCls} value={removeRole} onChange={(e) => { setRemoveRole(e.target.value); setRemoveEmployeeId(''); }}>
+            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+              Remove an override
+            </p>
+            <select
+              className={inputCls}
+              value={removeRole}
+              onChange={(e) => {
+                setRemoveRole(e.target.value);
+                setRemoveEmployeeId("");
+              }}
+            >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.role} value={r.role}>
                   {r.label}
                 </option>
               ))}
             </select>
-            <PersonSelect role={removeRole} value={removeEmployeeId} onChange={setRemoveEmployeeId} people={people} loading={peopleLoading} />
-            <Button variant="danger" onClick={submitRemoveOverride} disabled={removeEmployeeOverride.isPending} className="self-start w-full sm:w-auto">
+            <PersonSelect
+              role={removeRole}
+              value={removeEmployeeId}
+              onChange={setRemoveEmployeeId}
+              people={people}
+              loading={peopleLoading}
+            />
+            <Button
+              variant="danger"
+              onClick={submitRemoveOverride}
+              disabled={removeEmployeeOverride.isPending}
+              className="self-start w-full sm:w-auto"
+            >
               Remove override
             </Button>
           </div>
         </div>
       </SectionCard>
     </div>
+  );
+}
+
+const NOTICE_FIELDS = {
+  "Earned Leave (EL) — days before start": [
+    ["elApply", "Employee must apply Before (days)"],
+    ["elManager", "Manager can approve until"],
+    ["elAdmin", "Admin can approve until"],
+  ],
+  "Work From Home (WFH)": [
+    ["wfh", "Apply and approve until  (days )"],
+    ["wfhPerMonth", "Days allowed per month WFH"],
+  ],
+};
+
+function NoticeRulesSection({ notify }) {
+  const rulesQuery = useGetNoticeRules();
+  const saveRules = useSetNoticeRules();
+  const [draft, setDraft] = useState({});
+  const value = (key) => draft[key] ?? rulesQuery.data?.[key] ?? "";
+
+  const submit = () => {
+    const keys = Object.values(NOTICE_FIELDS)
+      .flat()
+      .map(([key]) => key);
+    saveRules.mutate(Object.fromEntries(keys.map((key) => [key, value(key)])), {
+      onSuccess: () => {
+        setDraft({});
+        notify("success", "Approval rules saved");
+      },
+      onError: (e) =>
+        notify("error", errMsg(e, "Could not save approval rules")),
+    });
+  };
+
+  return (
+    <SectionCard
+      icon={Clock}
+      title="Leave & WFH approval limits"
+      subtitle="Set the days before the start date for applying and approving, and the monthly WFH limit. After an approver's limit, it moves to the next level. Enter 0 to turn a rule off."
+    >
+      {rulesQuery.isLoading ? (
+        <div className="flex items-center justify-center py-10 text-slate-400">
+          <Loader2 className="w-5 h-5 animate-spin" />
+        </div>
+      ) : rulesQuery.isError ? (
+        <EmptyRow text="Could not load approval rules." />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {Object.entries(NOTICE_FIELDS).map(([heading, fields]) => (
+              <div key={heading} className="flex flex-col gap-4 min-w-0">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  {heading}
+                </p>
+                {fields.map(([key, label]) => (
+                  <Field key={key} label={label}>
+                    <input
+                      type="number"
+                      min="0"
+                      max="365"
+                      step="1"
+                      className={inputCls}
+                      value={value(key)}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, [key]: e.target.value }))
+                      }
+                    />
+                  </Field>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end pt-5">
+            <Button
+              onClick={submit}
+              disabled={saveRules.isPending}
+              className="w-full sm:w-auto"
+            >
+              {saveRules.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Save rules"
+              )}
+            </Button>
+          </div>
+        </>
+      )}
+    </SectionCard>
   );
 }
 
@@ -1439,25 +2103,44 @@ function LeavePolicyPanel({ notify }) {
   useEffect(() => {
     if (policy) {
       setForm({
-        EL: { admin: policy.EL?.admin ?? 18, default: policy.EL?.default ?? 15 },
-        SL: { admin: policy.SL?.admin ?? 12, default: policy.SL?.default ?? 12 },
+        EL: {
+          admin: policy.EL?.admin ?? 18,
+          default: policy.EL?.default ?? 15,
+        },
+        SL: {
+          admin: policy.SL?.admin ?? 12,
+          default: policy.SL?.default ?? 12,
+        },
       });
     }
   }, [policy]);
 
   const updateField = (leaveType, tier, value) => {
-    setForm((f) => ({ ...f, [leaveType]: { ...f[leaveType], [tier]: value === '' ? '' : Number(value) } }));
+    setForm((f) => ({
+      ...f,
+      [leaveType]: {
+        ...f[leaveType],
+        [tier]: value === "" ? "" : Number(value),
+      },
+    }));
   };
 
   const submit = () => {
     setLeavePolicy.mutate(
       {
-        EL: { admin: Number(form.EL.admin) || 0, default: Number(form.EL.default) || 0 },
-        SL: { admin: Number(form.SL.admin) || 0, default: Number(form.SL.default) || 0 },
+        EL: {
+          admin: Number(form.EL.admin) || 0,
+          default: Number(form.EL.default) || 0,
+        },
+        SL: {
+          admin: Number(form.SL.admin) || 0,
+          default: Number(form.SL.default) || 0,
+        },
       },
       {
-        onError: (e) => notify('error', errMsg(e, 'Could not update leave policy')),
-      }
+        onError: (e) =>
+          notify("error", errMsg(e, "Could not update leave policy")),
+      },
     );
   };
 
@@ -1477,13 +2160,18 @@ function LeavePolicyPanel({ notify }) {
             {locked && (
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-5 text-sm text-amber-700">
                 <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>This policy is locked because your organisation already has at least one Admin, and can no longer be changed.</span>
+                <span>
+                  This policy is locked because your organisation already has at
+                  least one Admin, and can no longer be changed.
+                </span>
               </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="flex flex-col gap-4 min-w-0">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Earned Leave (EL) — per year</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Earned Leave (EL) — per year
+                </p>
                 <Field label="Admin">
                   <input
                     type="number"
@@ -1492,7 +2180,7 @@ function LeavePolicyPanel({ notify }) {
                     className={inputCls}
                     value={form.EL.admin}
                     disabled={locked}
-                    onChange={(e) => updateField('EL', 'admin', e.target.value)}
+                    onChange={(e) => updateField("EL", "admin", e.target.value)}
                   />
                 </Field>
                 <Field label="Manager / Employee (default)">
@@ -1503,12 +2191,16 @@ function LeavePolicyPanel({ notify }) {
                     className={inputCls}
                     value={form.EL.default}
                     disabled={locked}
-                    onChange={(e) => updateField('EL', 'default', e.target.value)}
+                    onChange={(e) =>
+                      updateField("EL", "default", e.target.value)
+                    }
                   />
                 </Field>
               </div>
               <div className="flex flex-col gap-4 min-w-0">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Sick Leave (SL) — per year</p>
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  Sick Leave (SL) — per year
+                </p>
                 <Field label="Admin">
                   <input
                     type="number"
@@ -1517,7 +2209,7 @@ function LeavePolicyPanel({ notify }) {
                     className={inputCls}
                     value={form.SL.admin}
                     disabled={locked}
-                    onChange={(e) => updateField('SL', 'admin', e.target.value)}
+                    onChange={(e) => updateField("SL", "admin", e.target.value)}
                   />
                 </Field>
                 <Field label="Manager / Employee (default)">
@@ -1528,26 +2220,39 @@ function LeavePolicyPanel({ notify }) {
                     className={inputCls}
                     value={form.SL.default}
                     disabled={locked}
-                    onChange={(e) => updateField('SL', 'default', e.target.value)}
+                    onChange={(e) =>
+                      updateField("SL", "default", e.target.value)
+                    }
                   />
                 </Field>
               </div>
             </div>
 
             <div className="flex justify-end pt-5">
-              <Button onClick={submit} disabled={locked || setLeavePolicy.isPending} className="w-full sm:w-auto">
-                {setLeavePolicy.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save policy'}
+              <Button
+                onClick={submit}
+                disabled={locked || setLeavePolicy.isPending}
+                className="w-full sm:w-auto"
+              >
+                {setLeavePolicy.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Save policy"
+                )}
               </Button>
             </div>
           </>
         )}
       </SectionCard>
+
+      <NoticeRulesSection notify={notify} />
     </div>
   );
 }
 
 function DepartmentsPanel({ notify }) {
-  const { data: deptData, isLoading: loading } = useGetAllDepartmentsSuperAdmin();
+  const { data: deptData, isLoading: loading } =
+    useGetAllDepartmentsSuperAdmin();
   const departments = deptData?.departments || [];
 
   const createMutation = useCreateDepartmentSuperAdmin();
@@ -1556,47 +2261,51 @@ function DepartmentsPanel({ notify }) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', code: '' });
+  const [form, setForm] = useState({ name: "", code: "" });
   const [confirmDelete, setConfirmDelete] = useState(null);
 
   const saving = createMutation.isPending || updateMutation.isPending;
-  const refreshing = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const refreshing =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    deleteMutation.isPending;
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ name: '', code: '' });
+    setForm({ name: "", code: "" });
     setModalOpen(true);
   };
 
   const openEdit = (dept) => {
     setEditing(dept);
-    setForm({ name: dept.name, code: dept.code || '' });
+    setForm({ name: dept.name, code: dept.code || "" });
     setModalOpen(true);
   };
 
   const submitDepartment = () => {
     if (!form.name.trim()) {
-      notify('error', 'Department name is required');
+      notify("error", "Department name is required");
       return;
     }
 
-    const onError = (e) => notify('error', errMsg(e, 'Could not save department'));
+    const onError = (e) =>
+      notify("error", errMsg(e, "Could not save department"));
 
     if (editing) {
       updateMutation.mutate(
         { id: editing._id, data: form },
         {
           onSuccess: () => {
-            notify('success', 'Department updated');
+            notify("success", "Department updated");
             setModalOpen(false);
           },
           onError,
-        }
+        },
       );
     } else {
       createMutation.mutate(form, {
         onSuccess: () => {
-          notify('success', 'Department added');
+          notify("success", "Department added");
           setModalOpen(false);
         },
         onError,
@@ -1607,10 +2316,10 @@ function DepartmentsPanel({ notify }) {
   const removeDepartment = (dept) => {
     deleteMutation.mutate(dept._id, {
       onSuccess: () => {
-        notify('success', 'Department removed');
+        notify("success", "Department removed");
         setConfirmDelete(null);
       },
-      onError: (e) => notify('error', errMsg(e, 'Could not remove department')),
+      onError: (e) => notify("error", errMsg(e, "Could not remove department")),
     });
   };
 
@@ -1628,7 +2337,8 @@ function DepartmentsPanel({ notify }) {
       >
         {refreshing && (
           <div className="mb-3 flex items-center gap-2 rounded-lg border border-[#F3D9E7] bg-[#F9F0F5] px-3 py-2 text-xs font-medium text-[#730042]">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Refreshing department list...
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Refreshing
+            department list...
           </div>
         )}
 
@@ -1646,8 +2356,12 @@ function DepartmentsPanel({ notify }) {
                 className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 sm:px-4 py-3"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 truncate">{dept.name}</p>
-                  {dept.code && <p className="text-xs text-slate-400 mt-0.5">{dept.code}</p>}
+                  <p className="text-sm font-medium text-slate-800 truncate">
+                    {dept.name}
+                  </p>
+                  {dept.code && (
+                    <p className="text-xs text-slate-400 mt-0.5">{dept.code}</p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
@@ -1673,7 +2387,11 @@ function DepartmentsPanel({ notify }) {
         )}
       </SectionCard>
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit department' : 'New department'}>
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? "Edit department" : "New department"}
+      >
         <div className="p-4 sm:p-5 md:p-6 flex flex-col gap-4">
           <Field label="Name">
             <input
@@ -1691,24 +2409,55 @@ function DepartmentsPanel({ notify }) {
               placeholder="e.g. ENG"
             />
           </Field>
-          <Button onClick={submitDepartment} disabled={saving} className="w-full">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : editing ? 'Save changes' : 'Add department'}
+          <Button
+            onClick={submitDepartment}
+            disabled={saving}
+            className="w-full"
+          >
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : editing ? (
+              "Save changes"
+            ) : (
+              "Add department"
+            )}
           </Button>
         </div>
       </Modal>
 
-      <Modal open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title="Remove department">
+      <Modal
+        open={!!confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        title="Remove department"
+      >
         <div className="p-4 sm:p-5 md:p-6 flex flex-col gap-4">
           <p className="text-sm text-slate-600">
-            Remove <span className="font-medium text-slate-800">{confirmDelete?.name}</span>? It will no longer appear in onboarding or
-            edit-department dropdowns, but employees already assigned to it are unaffected.
+            Remove{" "}
+            <span className="font-medium text-slate-800">
+              {confirmDelete?.name}
+            </span>
+            ? It will no longer appear in onboarding or edit-department
+            dropdowns, but employees already assigned to it are unaffected.
           </p>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setConfirmDelete(null)} className="flex-1">
+            <Button
+              variant="ghost"
+              onClick={() => setConfirmDelete(null)}
+              className="flex-1"
+            >
               Cancel
             </Button>
-            <Button variant="danger" onClick={() => removeDepartment(confirmDelete)} disabled={deleteMutation.isPending} className="flex-1">
-              {deleteMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Remove'}
+            <Button
+              variant="danger"
+              onClick={() => removeDepartment(confirmDelete)}
+              disabled={deleteMutation.isPending}
+              className="flex-1"
+            >
+              {deleteMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                "Remove"
+              )}
             </Button>
           </div>
         </div>
@@ -1718,20 +2467,20 @@ function DepartmentsPanel({ notify }) {
 }
 
 const TABS = [
-  { key: 'shifts', label: 'Shifts', icon: Clock },
-  { key: 'holidays', label: 'Holidays', icon: CalendarDays },
-  { key: 'weekoff', label: 'Week-off policy', icon: Settings2 },
-  { key: 'leavepolicy', label: 'Leave policy', icon: Umbrella },
-  { key: 'departments', label: 'Departments', icon: Building2 },
-  { key: 'field_work', label: 'Field Work', icon: Settings2 },
-  { key: 'approval_flow', label: 'Approval Flow', icon: ShieldCheck },
-  { key: 'attendance', label: 'Attendance', icon: LogOut },
-  { key: 'teams', label: 'Teams', icon: Users },
-  { key: 'biometric', label: 'Biometric', icon: Fingerprint },
+  { key: "shifts", label: "Shifts", icon: Clock },
+  { key: "holidays", label: "Holidays", icon: CalendarDays },
+  { key: "weekoff", label: "Week-off policy", icon: Settings2 },
+  { key: "leavepolicy", label: "Leave policy", icon: Umbrella },
+  { key: "departments", label: "Departments", icon: Building2 },
+  { key: "field_work", label: "Field Work", icon: Settings2 },
+  { key: "approval_flow", label: "Approval Flow", icon: ShieldCheck },
+  { key: "attendance", label: "Attendance", icon: LogOut },
+  { key: "teams", label: "Teams", icon: Users },
+  { key: "biometric", label: "Biometric", icon: Fingerprint },
 ];
 
 export default function SuperAdminManagement() {
-  const [tab, setTab] = useState('shifts');
+  const [tab, setTab] = useState("shifts");
   const { toasts, notify } = useToasts();
 
   return (
@@ -1742,10 +2491,14 @@ export default function SuperAdminManagement() {
           <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#730042] bg-[#F9F0F5] px-2.5 py-1 rounded-full mb-2">
             <ShieldCheck className="w-3.5 h-3.5" /> Superadmin
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight break-words">Shift &amp; holiday management</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight break-words">
+            Shift &amp; holiday management
+          </h1>
           <p className="text-sm text-slate-500 mt-1.5 break-words">
-            Configure working hours, the holiday calendar and week-off rules across every organisation admin reports into. Employees can only check in
-            during their assigned shift window, and holidays or week-offs keep check-in closed automatically.
+            Configure working hours, the holiday calendar and week-off rules
+            across every organisation admin reports into. Employees can only
+            check in during their assigned shift window, and holidays or
+            week-offs keep check-in closed automatically.
           </p>
         </div>
 
@@ -1758,7 +2511,9 @@ export default function SuperAdminManagement() {
                 key={t.key}
                 onClick={() => setTab(t.key)}
                 className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                  active ? 'bg-[#730042] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                  active
+                    ? "bg-[#730042] text-white shadow-sm"
+                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -1768,16 +2523,16 @@ export default function SuperAdminManagement() {
           })}
         </div>
 
-        {tab === 'shifts' && <ShiftsPanel notify={notify} />}
-        {tab === 'holidays' && <HolidaysPanel notify={notify} />}
-        {tab === 'weekoff' && <WeekOffPanel notify={notify} />}
-        {tab === 'leavepolicy' && <LeavePolicyPanel notify={notify} />}
-        {tab === 'departments' && <DepartmentsPanel notify={notify} />}
-        {tab === 'field_work' && <FieldWorkSettingsCard canToggleEnabled />}
-        {tab === 'approval_flow' && <ApprovalFlowPanel notify={notify} />}
-        {tab === 'attendance' && <AttendanceSettingsPanel notify={notify} />}
-        {tab === 'teams' && <TeamsPanel notify={notify} />}
-        {tab === 'biometric' && <BiometricDevicesPanel notify={notify} />}
+        {tab === "shifts" && <ShiftsPanel notify={notify} />}
+        {tab === "holidays" && <HolidaysPanel notify={notify} />}
+        {tab === "weekoff" && <WeekOffPanel notify={notify} />}
+        {tab === "leavepolicy" && <LeavePolicyPanel notify={notify} />}
+        {tab === "departments" && <DepartmentsPanel notify={notify} />}
+        {tab === "field_work" && <FieldWorkSettingsCard canToggleEnabled />}
+        {tab === "approval_flow" && <ApprovalFlowPanel notify={notify} />}
+        {tab === "attendance" && <AttendanceSettingsPanel notify={notify} />}
+        {tab === "teams" && <TeamsPanel notify={notify} />}
+        {tab === "biometric" && <BiometricDevicesPanel notify={notify} />}
       </div>
     </div>
   );

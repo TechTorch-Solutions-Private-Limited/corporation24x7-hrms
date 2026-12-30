@@ -1,6 +1,7 @@
 const express = require("express");
 const adminrouter = express.Router();
 const { requireDpdpPin } = require("../middleware/security/dpdp.middleware");
+const { decisionGate } = require("../utils/approvalFlow.utils");
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const adminauthmiddleware = require("../middleware/auth/admin.middleware");
 const adminOrSuperAdminAuth = require("../middleware/auth/adminOrSuperadmin.middleware");
@@ -12,7 +13,9 @@ const {
 } = require("../middleware/auth/planFeatureGate.middleware");
 const { cacheRoute } = require("../middleware/cache/cache.middleware");
 const profilePhotoUpload = require("../middleware/upload/ProfilePhoto.middleware");
-const { uploadProfilePhoto } = require("../controllers/profilePhoto.controller");
+const {
+  uploadProfilePhoto,
+} = require("../controllers/profilePhoto.controller");
 
 // Performance Management (Review), Asset Management, and TorchX Voice are
 // plan-gated features: fully locked on the Basic plan, fully open on
@@ -20,7 +23,10 @@ const { uploadProfilePhoto } = require("../controllers/profilePhoto.controller")
 const reviewPlanGate = restrictPlanFeature("review");
 const ticketsPlanGate = restrictPlanFeature("tickets");
 const onboardingAccess = adminDelegatedAccess("onboarding");
-const onboardingOrTorchXAccess = adminDelegatedAccess(["onboarding", "torchx_management"]);
+const onboardingOrTorchXAccess = adminDelegatedAccess([
+  "onboarding",
+  "torchx_management",
+]);
 const assetManagementAccess = adminDelegatedAccess("asset_management");
 // Self Service Portal — Leave, Reimbursements, and Document/File
 // self-management — is likewise fully locked on Basic and fully open on
@@ -153,7 +159,12 @@ adminrouter.put(
   adminauthmiddleware,
   asyncHandler(editadminprofile),
 );
-adminrouter.post("/profile-photo", adminauthmiddleware, profilePhotoUpload, asyncHandler(uploadProfilePhoto));
+adminrouter.post(
+  "/profile-photo",
+  adminauthmiddleware,
+  profilePhotoUpload,
+  asyncHandler(uploadProfilePhoto),
+);
 adminrouter.put(
   "/changepassword",
   adminauthmiddleware,
@@ -182,11 +193,7 @@ adminrouter.get(
 );
 
 adminrouter.post("/addmanager", onboardingAccess, asyncHandler(addmanager));
-adminrouter.post(
-  "/addemployee",
-  onboardingAccess,
-  asyncHandler(addemployee),
-);
+adminrouter.post("/addemployee", onboardingAccess, asyncHandler(addemployee));
 
 adminrouter.get(
   "/employees/bulk-template",
@@ -299,14 +306,14 @@ adminrouter.post(
   "/applyleave",
   adminauthmiddleware,
   leaveDocumentUpload.single("supportingDocument"),
-  asyncHandler(applyleave)
+  asyncHandler(applyleave),
 );
 
 adminrouter.put(
   "/editleave/:id",
   adminauthmiddleware,
   leaveDocumentUpload.single("supportingDocument"),
-  asyncHandler(editleaveadmin)
+  asyncHandler(editleaveadmin),
 );
 adminrouter.delete(
   "/deleteleave/:id",
@@ -321,11 +328,13 @@ adminrouter.get(
 adminrouter.put(
   "/acceptleave/:id",
   adminauthmiddleware,
+  decisionGate("Admin", "leave", (req) => req.query.leaveFor),
   asyncHandler(acceptLeave),
 );
 adminrouter.put(
   "/rejectleave/:id",
   adminauthmiddleware,
+  decisionGate("Admin", "leave", (req) => req.query.leaveFor),
   asyncHandler(rejectLeave),
 );
 adminrouter.post(
@@ -336,6 +345,7 @@ adminrouter.post(
 adminrouter.post(
   "/actionleave",
   adminauthmiddleware,
+  decisionGate("Admin", "leave"),
   asyncHandler(adminActionOnLeave),
 );
 

@@ -4,10 +4,14 @@ const superAdminRouter = express.Router();
 const asyncHandler = require("../middleware/errorhandling/asynchandler");
 const superAdminAuth = require("../middleware/auth/superadmin.middleware");
 const { requireDpdpPin } = require("../middleware/security/dpdp.middleware");
-const { restrictPlanFeature } = require("../middleware/auth/planFeatureGate.middleware");
+const {
+  restrictPlanFeature,
+} = require("../middleware/auth/planFeatureGate.middleware");
 const { cacheRoute } = require("../middleware/cache/cache.middleware");
 const profilePhotoUpload = require("../middleware/upload/ProfilePhoto.middleware");
-const { uploadProfilePhoto } = require("../controllers/profilePhoto.controller");
+const {
+  uploadProfilePhoto,
+} = require("../controllers/profilePhoto.controller");
 
 // Performance Management (Review), Asset Management, and TorchX Voice are
 // plan-gated features: fully locked on the Basic plan, fully open on
@@ -76,6 +80,8 @@ const {
   getActiveUserCount,
   getLeavePolicy,
   setLeavePolicy,
+  getNoticeRules,
+  setNoticeRules,
   getperticularadmin,
   getStorageUsage,
   getStorageFiles,
@@ -85,7 +91,6 @@ const {
   removeEmployeeFromTeamLead,
   demoteTeamLeadToEmployee,
 } = require("../controllers/superadmin.controller");
-
 
 const {
   createAssetSuperAdmin,
@@ -113,10 +118,19 @@ superAdminRouter.get(
   "/me",
   superAdminAuth,
   cacheRoute(30_000, (req) => `user:${req.superAdmin._id}:${req.originalUrl}`),
-  asyncHandler(getMe)
+  asyncHandler(getMe),
 );
-superAdminRouter.put("/update-profile", superAdminAuth, asyncHandler(updateSuperAdmin));
-superAdminRouter.post("/profile-photo", superAdminAuth, profilePhotoUpload, asyncHandler(uploadProfilePhoto));
+superAdminRouter.put(
+  "/update-profile",
+  superAdminAuth,
+  asyncHandler(updateSuperAdmin),
+);
+superAdminRouter.post(
+  "/profile-photo",
+  superAdminAuth,
+  profilePhotoUpload,
+  asyncHandler(uploadProfilePhoto),
+);
 superAdminRouter.put(
   "/changepassword",
   superAdminAuth,
@@ -139,10 +153,26 @@ superAdminRouter.get(
 );
 superAdminRouter.get("/getorginfo", superAdminAuth, asyncHandler(getOrgInfo));
 // Rewards & Gamification on/off (SuperAdmin only, default OFF)
-superAdminRouter.get("/gamification-toggle", superAdminAuth, asyncHandler(getGamificationToggle));
-superAdminRouter.put("/gamification-toggle", superAdminAuth, asyncHandler(setGamificationToggle));
-superAdminRouter.get("/storage-usage", superAdminAuth, asyncHandler(getStorageUsage));
-superAdminRouter.get("/storage-usage/files", superAdminAuth, asyncHandler(getStorageFiles));
+superAdminRouter.get(
+  "/gamification-toggle",
+  superAdminAuth,
+  asyncHandler(getGamificationToggle),
+);
+superAdminRouter.put(
+  "/gamification-toggle",
+  superAdminAuth,
+  asyncHandler(setGamificationToggle),
+);
+superAdminRouter.get(
+  "/storage-usage",
+  superAdminAuth,
+  asyncHandler(getStorageUsage),
+);
+superAdminRouter.get(
+  "/storage-usage/files",
+  superAdminAuth,
+  asyncHandler(getStorageFiles),
+);
 
 superAdminRouter.post(
   "/admin/create",
@@ -276,11 +306,7 @@ superAdminRouter.post(
   superAdminAuth,
   asyncHandler(setAdminHRRole),
 );
-superAdminRouter.get(
-  "/hr-admins",
-  superAdminAuth,
-  asyncHandler(getHRAdmins),
-);
+superAdminRouter.get("/hr-admins", superAdminAuth, asyncHandler(getHRAdmins));
 
 // SuperAdmin can also give/override the final review acknowledgement directly.
 superAdminRouter.post(
@@ -364,13 +390,17 @@ superAdminRouter.post(
   asyncHandler(setLeavePolicy),
 );
 
-superAdminRouter.get("/getperticularadmin/:uid", superAdminAuth, asyncHandler(getperticularadmin));
+superAdminRouter.get(
+  "/getperticularadmin/:uid",
+  superAdminAuth,
+  asyncHandler(getperticularadmin),
+);
 
 // Get all employees assigned to a Team Lead
 superAdminRouter.get(
   "/team-lead/:teamLeadId/members",
   superAdminAuth,
-  asyncHandler(getTeamLeadMembers)
+  asyncHandler(getTeamLeadMembers),
 );
 
 // Promote Employee to Team Lead
@@ -409,23 +439,75 @@ superAdminRouter.patch(
 );
 
 // asset route — plan-gated: locked on Basic
-superAdminRouter.post("/assets", superAdminAuth, asyncHandler(createAssetSuperAdmin));
-superAdminRouter.get("/assets", superAdminAuth, asyncHandler(getAllAssetsSuperAdmin));
+superAdminRouter.post(
+  "/assets",
+  superAdminAuth,
+  asyncHandler(createAssetSuperAdmin),
+);
+superAdminRouter.get(
+  "/assets",
+  superAdminAuth,
+  asyncHandler(getAllAssetsSuperAdmin),
+);
 // Employee-wise asset views (kept above "/assets/:id" so "employees" isn't swallowed as an :id)
-superAdminRouter.get("/assets/employees", superAdminAuth, asyncHandler(getEmployeesWithAssets));
+superAdminRouter.get(
+  "/assets/employees",
+  superAdminAuth,
+  asyncHandler(getEmployeesWithAssets),
+);
 superAdminRouter.get(
   "/assets/employees/:person_id/:person_model/history",
   superAdminAuth,
-  asyncHandler(getEmployeeAssetHistory)
+  asyncHandler(getEmployeeAssetHistory),
 );
-superAdminRouter.get("/assets/:id", superAdminAuth, asyncHandler(getAssetByIdSuperAdmin));
-superAdminRouter.put("/assets/:id", superAdminAuth, asyncHandler(updateAssetSuperAdmin));
-superAdminRouter.delete("/assets/:id", superAdminAuth, asyncHandler(deleteAssetSuperAdmin));
-superAdminRouter.patch("/assets/:id/assign-admin", superAdminAuth, asyncHandler(assignAssetToAdminSuperAdmin));
-superAdminRouter.patch("/assets/:id/revoke", superAdminAuth, asyncHandler(revokeAssetFromAdminSuperAdmin));
-superAdminRouter.get("/assets/person/:person_id/:person_model", superAdminAuth, asyncHandler(getAssetsOfPerson));
+superAdminRouter.get(
+  "/assets/:id",
+  superAdminAuth,
+  asyncHandler(getAssetByIdSuperAdmin),
+);
+superAdminRouter.put(
+  "/assets/:id",
+  superAdminAuth,
+  asyncHandler(updateAssetSuperAdmin),
+);
+superAdminRouter.delete(
+  "/assets/:id",
+  superAdminAuth,
+  asyncHandler(deleteAssetSuperAdmin),
+);
+superAdminRouter.patch(
+  "/assets/:id/assign-admin",
+  superAdminAuth,
+  asyncHandler(assignAssetToAdminSuperAdmin),
+);
+superAdminRouter.patch(
+  "/assets/:id/revoke",
+  superAdminAuth,
+  asyncHandler(revokeAssetFromAdminSuperAdmin),
+);
+superAdminRouter.get(
+  "/assets/person/:person_id/:person_model",
+  superAdminAuth,
+  asyncHandler(getAssetsOfPerson),
+);
 
 // Help & Support form — no permission gate, super admin can reach support too.
-superAdminRouter.post("/contact-support", superAdminAuth, supportUpload.array("attachments", 5), asyncHandler(sendSupportRequest));
+superAdminRouter.post(
+  "/contact-support",
+  superAdminAuth,
+  supportUpload.array("attachments", 5),
+  asyncHandler(sendSupportRequest),
+);
+
+superAdminRouter.get(
+  "/notice-rules",
+  superAdminAuth,
+  asyncHandler(getNoticeRules),
+);
+superAdminRouter.put(
+  "/notice-rules",
+  superAdminAuth,
+  asyncHandler(setNoticeRules),
+);
 
 module.exports = superAdminRouter;

@@ -18,6 +18,8 @@ import {
   fullName,
   getDepartmentName,
   isWorking,
+  isTeamLead,
+  idStr,
 } from "../../components/orgHierarchy";
 
 const BRAND = "#730042";
@@ -381,10 +383,97 @@ function ReviewsTab({ uid, role }) {
   );
 }
 
+// Shown on a Team Lead's profile: list, add and remove their members.
+function TeamMembersSection({ lead, employees }) {
+  const [query, setQuery] = useState("");
+  const assignMutation = useAssignEmployeeToTeamLead();
+  const leadId = idStr(lead._id);
+  const pendingId = assignMutation.isPending
+    ? assignMutation.variables?.employeeId
+    : null;
+
+  const members = employees.filter((e) => idStr(e.teamLeadId) === leadId);
+
+  const q = query.trim().toLowerCase();
+  const candidates = employees.filter(
+    (e) =>
+      idStr(e._id) !== leadId &&
+      !isTeamLead(e) &&
+      idStr(e.teamLeadId) !== leadId &&
+      `${fullName(e)} ${e.empid || ""} ${e.designation || ""} ${getDepartmentName(e.department)}`
+        .toLowerCase()
+        .includes(q),
+  );
+
+  const row = (e, teamLeadId, label, btnClass) => (
+    <div
+      key={e._id}
+      className="flex items-center justify-between gap-3 py-2 border-b border-[#f3e8ef] last:border-b-0"
+    >
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-[#1a0d14] truncate">
+          {fullName(e)}
+        </div>
+        <div className="text-[11px] text-[#8c6d7f] truncate">
+          {[e.empid, e.designation].filter(Boolean).join(" · ")}
+          {teamLeadId && e.teamLeadId
+            ? ` · now under ${fullName(e.teamLeadId) || "another Team Lead"}`
+            : ""}
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={assignMutation.isPending}
+        onClick={() => assignMutation.mutate({ employeeId: e._id, teamLeadId })}
+        className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 disabled:opacity-50 ${btnClass}`}
+      >
+        {pendingId === e._id ? "Saving..." : label}
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="bg-[#faf8fa] rounded-xl p-4 border border-[#eedde8] mb-5 min-w-0">
+      <h3 className="text-sm font-semibold text-slate-900">
+        Team members ({members.length})
+      </h3>
+      {members.length === 0 ? (
+        <p className="text-xs text-gray-400 mt-2">No members assigned yet.</p>
+      ) : (
+        <div className="mt-2">
+          {members.map((e) =>
+            row(e, null, "Remove", "border border-red-200 text-red-600"),
+          )}
+        </div>
+      )}
+
+      <h3 className="text-sm font-semibold text-slate-900 mt-4 mb-2">
+        Add employee
+      </h3>
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search name, ID, department"
+        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white outline-none"
+      />
+      <div className="max-h-56 overflow-y-auto mt-2">
+        {candidates.length === 0 ? (
+          <p className="text-xs text-gray-400 py-2">No employees found.</p>
+        ) : (
+          candidates.map((e) =>
+            row(e, leadId, "Add", "bg-[#730042] text-white"),
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
 // Card-click detail drawer — rendered ONLY on the SuperAdmin page.
 function EmployeeDetailPanel({
   person,
   type,
+  employees,
   onClose,
   onRemoveFromTeamLead,
   isRemovingTeamLead,
@@ -393,7 +482,6 @@ function EmployeeDetailPanel({
 
   const promoteMutation = usePromoteEmployeeToTeamLead();
   const demoteMutation = useDemoteTeamLead();
-  useAssignEmployeeToTeamLead();
 
   const handleDemoteTeamLead = () => {
     if (!window.confirm(`Remove ${fullName(person)} as Team Lead?`)) return;
@@ -641,6 +729,10 @@ function EmployeeDetailPanel({
             )}
           </div>
 
+          {isEmployee && isAlreadyTeamLead && (
+            <TeamMembersSection lead={person} employees={employees} />
+          )}
+
           {!isSA && (
             <div className="flex gap-2 mb-5 flex-wrap min-w-0">
               {["info", "leave", "reviews"].map((t) => (
@@ -823,6 +915,7 @@ export default function SuperAdminOrgChart() {
           key={`${selected.type}-${selected.person?._id || "sa"}`}
           person={selectedPerson}
           type={selected.type}
+          employees={employees}
           onClose={() => setSelected(null)}
           onRemoveFromTeamLead={(p) =>
             removeTLMut.mutate(p._id, { onSuccess: () => setSelected(null) })
