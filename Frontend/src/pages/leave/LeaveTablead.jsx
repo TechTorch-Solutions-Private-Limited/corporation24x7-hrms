@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import { useGetMeAdmin } from "../../auth/server-state/adminauth/adminauth.hook";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
+import RevokeLeaves from "../../components/leave/RevokeLeaves";
 import {
   LeaveTrackerDropdown,
   getLeaveStatusLabel,
@@ -1910,6 +1911,8 @@ const AdminLeaveWFH = () => {
             );
           })}
         </div>
+
+        {["allLeaves", "managerLeaves", "adminLeaves"].includes(tab) && <RevokeLeaves as="admin" />}
 
         {meLoading && (tab === "myBalance" || tab === "applyLeave") ? <Spinner /> : (
           <>

@@ -47,7 +47,7 @@ const syncLeaveStatuses = async ({ apply = true, days = null, organisationId = n
       startDate: { $lte: today },
       endDate: { $gte: win.windowStart },
     })
-      .select(`${cfg.leaveField} startDate endDate leaveType lwpDays`)
+      .select(`${cfg.leaveField} startDate endDate leaveType lwpDays holidayCreditedDates`)
       .lean();
 
     for (let i = 0; i < leaves.length; i += 20) {
@@ -69,6 +69,7 @@ const syncLeaveStatuses = async ({ apply = true, days = null, organisationId = n
             scanned += 1;
             const running = r.checkIn && !r.checkOut && r.checkoutRemark !== "missed_checkout";
             if (running) continue;
+            if ((leave.holidayCreditedDates || []).some((d) => startOfDay(d).getTime() === startOfDay(r.date).getTime())) continue;
 
             const ov = resolveLeaveDayOverride(leave, startOfDay(r.date));
             let target = ov.status; // "absent" | "half_day" | "present"
