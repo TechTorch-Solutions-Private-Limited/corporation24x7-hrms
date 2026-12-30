@@ -168,13 +168,13 @@ export const getLeaveStatusLabel = (leave) => {
   return null;
 };
 
-const stepFromEntry = (e, noun = "Leave") => {
+const stepFromEntry = (e) => {
   const who = personText(e.byName, e.byRole);
   const to = personText(e.toName, e.toRole);
   switch (e.action) {
     case "applied":
       return {
-        title: `${noun} applied`,
+        title: "Leave applied",
         sub: [who && `By ${who}`, to && `Sent to ${to}`].filter(Boolean).join(" · "),
         color: "#8B3A8A",
         at: e.at,
@@ -216,14 +216,13 @@ const stepFromEntry = (e, noun = "Leave") => {
 };
 
 export const buildTrackerSteps = (leave) => {
-  const isWfh = leave?.kind === "wfh";
-  const steps = getHistory(leave).map((e) => stepFromEntry(e, isWfh ? "WFH" : "Leave"));
+  const steps = getHistory(leave).map(stepFromEntry);
   const s = leave?.status || "";
   if (isPendingStatus(s)) {
     const e = lastEntry(leave);
     const to = personText(e?.toName, e?.toRole || ROLE_FROM_SUFFIX(s));
     let sub = "";
-    if (s !== "pending_superadmin" && !isWfh) {
+    if (s !== "pending_superadmin") {
       const since = new Date(leave.handler_assigned_at || leave.createdAt).getTime();
       if (Number.isFinite(since)) {
         const forwarded =

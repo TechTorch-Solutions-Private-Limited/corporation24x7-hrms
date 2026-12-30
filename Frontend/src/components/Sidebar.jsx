@@ -41,11 +41,6 @@ import { useLogoutUser } from "../auth/server-state/employee/employeeauth/employ
 import { useLogoutSuperAdmin } from "../auth/server-state/superadmin/auth/suauth.hook";
 import { useGetAllManagerLeaves, useGetForwardedLeavesManager } from "../auth/server-state/manager/managerleave/managerleave.hook";
 import { useGetForwardedLeaves as useGetAdminForwardedLeaves } from "../auth/server-state/adminleave/adminleave.hook";
-import {
-  useManagerGetPendingWFH,
-  useManagerGetForwardedWFH,
-} from "../auth/server-state/manager/managerwfh/managerwfh.hook";
-import { useAdminGetForwardedWFH } from "../auth/server-state/adminwfh/adminwfh.hook";
 import { useShowAllLeaves as useSuperAdminAllLeaves } from "../auth/server-state/superadmin/leave/suleave.hook";
 import { usePermissionStore } from "../auth/store/permission/permissionStore";
 import { usePlanFeatures } from "../auth/server-state/planFeature/planFeature.hook";
@@ -940,7 +935,6 @@ const LEAVE_MENU_PATHS = {
 };
 
 const asList = (x) => (Array.isArray(x) ? x : []);
-const wfhItems = (d) => asList(d?.wfhList || d);
 
 function LeaveBadgeView({
   count,
@@ -981,8 +975,6 @@ function LeaveBadgeView({
 function ManagerLeaveBadge(props) {
   const { data } = useGetAllManagerLeaves();
   const { data: fwd } = useGetForwardedLeavesManager();
-  const { data: wfhPending } = useManagerGetPendingWFH();
-  const { data: wfhFwd } = useManagerGetForwardedWFH();
   const list = Array.isArray(data)
     ? data
     : data?.leaves || data?.data || data?.records || data?.list || [];
@@ -995,54 +987,29 @@ function ManagerLeaveBadge(props) {
     asList(fwd?.managerLeaves?.leaves).filter(
       (l) => l?.actionableByMe !== false && l?.status === "pending_reporting_manager",
     ).length;
-  // WFH requests waiting for this manager are counted together with leaves
-  // (Pending and Forwarded lists can hold the same request - count it once)
-  const wfhIds = new Set();
-  [...wfhItems(wfhPending), ...wfhItems(wfhFwd)].forEach((w, i) => {
-    if (
-      [
-        "pending_manager",
-        "pending_reporting_manager",
-        "forwarded_reporting_manager",
-      ].includes(w?.status)
-    )
-      wfhIds.add(String(w?._id ?? `i${i}`));
-  });
-  const wfh = wfhIds.size;
-  return (
-    <LeaveBadgeView
-      count={own + forwarded + wfh}
-      title={`${own + forwarded} pending leave + ${wfh} pending WFH request${own + forwarded + wfh === 1 ? "" : "s"}`}
-      {...props}
-    />
-  );
+  return <LeaveBadgeView count={own + forwarded} {...props} />;
 }
 
 function AdminLeaveBadge(props) {
   const { data } = useGetAdminForwardedLeaves();
-  const { data: wfhData } = useAdminGetForwardedWFH();
-  // same rules as the action buttons of the Leave page tabs
-  // (actionableByMe is false only once this admin has forwarded the leave on)
-  const isOpen = (s) =>
-    typeof s === "string" && (s.includes("pending") || s.includes("forwarded"));
-  const waiting = (list) =>
-    asList(list).filter((l) => l?.actionableByMe !== false && isOpen(l?.status))
-      .length;
-  const count =
-    waiting(data?.employeeLeaves?.leaves) +
-    waiting(data?.managerLeaves?.leaves) +
-    waiting(data?.adminLeaves?.leaves);
-  // WFH requests waiting for this admin are counted together with leaves
-  const wfh = wfhItems(wfhData).filter(
-    (w) => isOpen(w?.status) && w?.actionableByMe !== false,
+  const actionable = [
+    "pending_reporting_manager",
+    "pending_admin",
+    "pending_coadmin",
+    "forwarded_admin",
+    "forwarded_reporting_manager",
+    "pending_manager",
+  ];
+  const all = [
+    ...asList(data?.employeeLeaves?.leaves),
+    ...asList(data?.managerLeaves?.leaves),
+  ];
+  // the admin receives every leave of the organisation; count only the ones
+  // waiting for THIS admin to act (actionableByMe)
+  const count = all.filter(
+    (l) => l?.actionableByMe === true && actionable.includes(l?.status),
   ).length;
-  return (
-    <LeaveBadgeView
-      count={count + wfh}
-      title={`${count} pending leave + ${wfh} pending WFH request${count + wfh === 1 ? "" : "s"}`}
-      {...props}
-    />
-  );
+  return <LeaveBadgeView count={count} {...props} />;
 }
 
 function SuperAdminLeaveBadge(props) {
