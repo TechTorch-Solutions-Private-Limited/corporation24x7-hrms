@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import LeaveDatePicker, { isWeekendStr, minLeaveStart, isSickType } from "../../components/leave/LeaveDatePicker";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
+import RevokeLeaves from "../../components/leave/RevokeLeaves";
 import {
   LeaveTrackerDropdown,
   getLeaveStatusLabel,
@@ -3969,6 +3970,7 @@ const ManagerLeaveWFH = () => {
           })}
         </div>
 
+        {["employeeLeaves", "forwardedLeaves", "managerLeaves"].includes(tab) && <RevokeLeaves as="manager" />}
         {tab === "employeeLeaves" && (
           <EmployeeLeavesPanel showToast={showToast} />
         )}

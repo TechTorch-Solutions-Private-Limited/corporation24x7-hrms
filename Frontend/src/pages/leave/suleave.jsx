@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import RejectReasonModal from "../../components/leave/RejectReasonModal";
+import RevokeLeaves from "../../components/leave/RevokeLeaves";
 import {
   LeaveTrackerDropdown,
   getLeaveStatusLabel,
@@ -2031,6 +2032,7 @@ const SuperAdminLeaveWFH = () => {
 
         {/* Main Content Area */}
         <div className="flex-1 w-full min-w-0">
+          {tab !== "wfh" && <RevokeLeaves as="superadmin" />}
           {tab === "employee" && (
             <EmployeeLeavesTab
               leaves={employeeLeaves}
