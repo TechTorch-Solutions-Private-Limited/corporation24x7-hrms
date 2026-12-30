@@ -169,7 +169,7 @@ const _notifyLeaveDecision = async ({
     recipientModel,
     recipientId,
     type: decision === "approved" ? "leave_approved" : "leave_rejected",
-    title: `Leave Request ${decision === "approved" ? "Approved" : decision === "revoked" ? "Revoked" : "Rejected"}`,
+    title: `Leave Request ${decision === "approved" ? "Approved" : "Rejected"}`,
     message: `Your ${emailtemp.leaveTypeLabel(leaveType)} leave request (${days} day${days === 1 ? "" : "s"}), ${leaveDateRange(startDate, endDate)}, was ${decision} by ${decidedByName}.${remarks ? ` ${remarks}` : ""}`,
     priority: "high",
     meta: { leaveType, startDate, endDate, days, decision, decidedByName, remarks },
@@ -193,7 +193,7 @@ const _notifyLeaveDecision = async ({
 
   await safeSendMail({
     to: recipient.email,
-    subject: `Leave Request ${decision === "approved" ? "Approved" : decision === "revoked" ? "Revoked" : "Rejected"}`,
+    subject: `Leave Request ${decision === "approved" ? "Approved" : "Rejected"}`,
     html,
   });
 };

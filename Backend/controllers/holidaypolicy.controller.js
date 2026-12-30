@@ -6,20 +6,6 @@ const WeekOffGroup = require("../Models/weekoffgroup.model");
 const { generateMonthlyReport } = require("../automatic/monthlyreport");
 const { getWeekStart, getWeekEnd, startOfDay } = require("../automatic/weekoffcalendar");
 const { istDateFromYMD, toISTKey } = require("../utils/Istdate.utils");
-const { creditHolidayLeaves } = require("../utils/leaveRevoke.utils");
-
-const findNewHolidayDates = async (organisation_id, dates) => {
-  const existing = await Holiday.find({ organisation_id, date: { $in: dates } }).select("date").lean();
-  const taken = new Set(existing.map((h) => h.date.getTime()));
-  return [...new Set(dates.map((d) => d.getTime()))].filter((t) => !taken.has(t)).map((t) => new Date(t));
-};
-
-const creditLeavesFor = (req, dates) =>
-  creditHolidayLeaves({
-    organisation_id: req.admin.organisation_id,
-    dates,
-    actor: { id: req.admin._id, model: req.actorModel || "Admin" },
-  });
 
 // ---------- HolidayPolicy (org-wide mode: sunday / sat_sun / rotational) ----------
 
@@ -273,17 +259,13 @@ const addHoliday = async (req, res) => {
 
   const normalisedDate = startOfDay(new Date(date));
 
-  const newDates = await findNewHolidayDates(organisation_id, [normalisedDate]);
-
   const holiday = await Holiday.findOneAndUpdate(
     { organisation_id, date: normalisedDate },
     { $set: { name, createdBy: req.admin._id, createdByModel: req.actorModel || "Admin" } },
     { upsert: true, new: true }
   );
 
-  const leaveCredit = await creditLeavesFor(req, newDates);
-
-  res.status(200).json({ success: true, holiday, leaveCredit });
+  res.status(200).json({ success: true, holiday });
 };
 
 const bulkAddHolidays = async (req, res) => {
@@ -323,15 +305,10 @@ const bulkAddHolidays = async (req, res) => {
     });
   }
 
-  const newDates = await findNewHolidayDates(organisation_id, ops.map((o) => o.updateOne.filter.date));
-
   const result = ops.length ? await Holiday.bulkWrite(ops) : { upsertedCount: 0, modifiedCount: 0 };
-
-  const leaveCredit = await creditLeavesFor(req, newDates);
 
   res.status(200).json({
     success: true,
-    leaveCredit,
     inserted: result.upsertedCount || 0,
     updated: result.modifiedCount || 0,
     rejected,
@@ -377,15 +354,10 @@ const bulkEditHolidays = async (req, res) => {
     });
   }
 
-  const newDates = await findNewHolidayDates(organisation_id, ops.map((o) => o.updateOne.update.$set.date).filter(Boolean));
-
   const result = ops.length ? await Holiday.bulkWrite(ops) : { matchedCount: 0, modifiedCount: 0 };
-
-  const leaveCredit = await creditLeavesFor(req, newDates);
 
   res.status(200).json({
     success: true,
-    leaveCredit,
     matched: result.matchedCount || 0,
     updated: result.modifiedCount || 0,
     rejected,

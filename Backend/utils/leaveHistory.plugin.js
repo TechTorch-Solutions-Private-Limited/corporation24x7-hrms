@@ -137,13 +137,7 @@ const sameEntry = (a, b) =>
   String(a.byId || "") === String(b.byId || "");
 
 function leaveHistoryPlugin(schema, { applicantField, applicantModel }) {
-  schema.add({
-    statusHistory: { type: [historyEntrySchema], default: [] },
-    holidayCreditedDates: { type: [Date], default: [] },
-    revokedAt: { type: Date, default: null },
-    revokedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
-    revokeReason: { type: String, default: null },
-  });
+  schema.add({ statusHistory: { type: [historyEntrySchema], default: [] } });
 
   schema.pre("save", async function () {
     try {
