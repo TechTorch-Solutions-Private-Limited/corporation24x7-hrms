@@ -135,17 +135,18 @@ const loadAllApprovedLeaveRangesWithType = async () => {
         endDate: new Date(d.endDate),
         lwpDays: d.lwpDays || 0,
         leaveType: d.leaveType,
+        holidayCreditedDates: d.holidayCreditedDates || [],
       });
     });
   };
 
   const [empLeaves, mgrLeaves, adminLeaves] = await Promise.all([
     Leave.find({ status: { $in: ["approved_manager", "approved_reporting_manager", "approved_admin"] } })
-      .select("employee startDate endDate lwpDays leaveType").lean(),
+      .select("employee startDate endDate lwpDays leaveType holidayCreditedDates").lean(),
     ManagerLeave.find({ status: { $in: ["approved_reporting_manager", "approved_admin"] } })
-      .select("manager startDate endDate lwpDays leaveType").lean(),
+      .select("manager startDate endDate lwpDays leaveType holidayCreditedDates").lean(),
     AdminLeave.find({ status: { $in: ["approved_reporting_manager", "approved_superadmin"] } })
-      .select("admin startDate endDate lwpDays leaveType").lean(),
+      .select("admin startDate endDate lwpDays leaveType holidayCreditedDates").lean(),
   ]);
 
   addAll(empLeaves, "employee", "employee");
@@ -162,7 +163,9 @@ const loadAllApprovedLeaveRangesWithType = async () => {
 const leaveOverrideForDate = (allLeaveMap, employeeId, role, date) => {
   const ranges = allLeaveMap.get(`${employeeId}_${role}`);
   if (!ranges) return null;
-  const leave = ranges.find((r) => date >= r.startDate && date <= r.endDate);
+  const leave = ranges.find(
+    (r) => date >= r.startDate && date <= r.endDate && !r.holidayCreditedDates.some((d) => toISTKey(d) === toISTKey(date)),
+  );
   if (!leave) return null;
   return { ...resolveLeaveDayOverride(leave, date), leaveType: leave.leaveType };
 };

@@ -145,6 +145,7 @@ const errorhandler = require("../middleware/errorhandling/errorhandling.middlewa
 app.use("/dpdp", dpdprouter);
 app.use("/auth", unifiedauthrouter);
 app.use("/auth/sso", ssoRouter);
+app.use("/leave-revoke", require("../routes/leaveRevoke.route"));
 app.use("/admin", adminrouter);
 app.use("/manager", managerrouter);
 app.use("/user", userrouter);
