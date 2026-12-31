@@ -12,8 +12,93 @@ const GamChallengeClaim = require("../Models/gamification/challengeclaim.model")
 const GamChallenge = require("../Models/gamification/challenge.model");
 const GamKudos = require("../Models/gamification/kudos.model");
 const { GamQuizAttempt } = require("../Models/gamification/quizquestion.model");
+const Attendance = require("../Models/attendance.model");
+const AttendanceSummary = require("../Models/attendancesummary.model");
+const NoShowLog = require("../Models/noshowlog.model");
+const BiometricPunch = require("../Models/biometricpunch.model");
+const BiometricUserMap = require("../Models/biometricusermap.model");
+const FaceProfile = require("../Models/faceprofile.model");
+const User = require("../Models/user.model");
+const Manager = require("../Models/manager.model");
+const Admin = require("../Models/Admin.model");
+const Leave = require("../Models/leave.model");
+const ManagerLeave = require("../Models/maleave.model");
+const AdminLeave = require("../Models/adleave.model");
 const { levelFromXp } = require("./gamification/catalog/levels");
 const { migrateChatMeetingCallHistory } = require("./chat/roleTransitionHistory.utils");
+const { getISTDateParts } = require("./Istdate.utils");
+
+const roleByModel = { User: "employee", Manager: "manager", Admin: "admin" };
+const leaveConfigs = {
+  User: { Account: User, LeaveModel: Leave, applicantField: "employee" },
+  Manager: {
+    Account: Manager,
+    LeaveModel: ManagerLeave,
+    applicantField: "manager",
+  },
+  Admin: { Account: Admin, LeaveModel: AdminLeave, applicantField: "admin" },
+};
+const leaveStatuses = {
+  User: new Set([
+    "pending_manager",
+    "approved_manager",
+    "rejected_manager",
+    "forwarded_reporting_manager",
+    "approved_reporting_manager",
+    "rejected_reporting_manager",
+    "pending_admin",
+    "pending_coadmin",
+    "forwarded_admin",
+    "approved_admin",
+    "rejected_admin",
+    "pending_superadmin",
+    "approved_superadmin",
+    "rejected_superadmin",
+  ]),
+  Manager: new Set([
+    "pending_reporting_manager",
+    "pending_admin",
+    "pending_coadmin",
+    "pending_superadmin",
+    "forwarded_admin",
+    "approved_reporting_manager",
+    "approved_admin",
+    "approved_superadmin",
+    "rejected_reporting_manager",
+    "rejected_admin",
+    "rejected_superadmin",
+  ]),
+  Admin: new Set([
+    "pending_superadmin",
+    "pending_reporting_manager",
+    "approved_superadmin",
+    "approved_reporting_manager",
+    "rejected_superadmin",
+    "rejected_reporting_manager",
+  ]),
+};
+const leaveStatusMaps = {
+  User: {
+    pending_reporting_manager: "pending_manager",
+  },
+  Manager: {
+    pending_manager: "pending_reporting_manager",
+    approved_manager: "approved_reporting_manager",
+    rejected_manager: "rejected_reporting_manager",
+    forwarded_reporting_manager: "pending_reporting_manager",
+  },
+  Admin: {
+    pending_manager: "pending_reporting_manager",
+    pending_admin: "pending_reporting_manager",
+    pending_coadmin: "pending_reporting_manager",
+    forwarded_reporting_manager: "pending_reporting_manager",
+    forwarded_admin: "pending_reporting_manager",
+    approved_manager: "approved_reporting_manager",
+    approved_admin: "approved_reporting_manager",
+    rejected_manager: "rejected_reporting_manager",
+    rejected_admin: "rejected_reporting_manager",
+  },
+};
 
 const addNumericMaps = (source = {}, target = {}) => {
   const merged = { ...source, ...target };
@@ -225,6 +310,340 @@ const mergeUniqueClaims = async ({
   }
 };
 
+const migrateAttendanceHistory = async ({
+  organisation_id,
+  fromModel,
+  fromId,
+  toModel,
+  toId,
+  session,
+}) => {
+  const fromRole = roleByModel[fromModel];
+  const toRole = roleByModel[toModel];
+  const sourceAttendance = await Attendance.find({
+    organisation_id,
+    employee: fromId,
+  })
+    .select("date")
+    .session(session)
+    .lean();
+  if (sourceAttendance.length) {
+    const targetAttendance = await Attendance.find({
+      organisation_id,
+      employee: toId,
+      role: toRole,
+      date: { $in: sourceAttendance.map(({ date }) => date) },
+    })
+      .select("date")
+      .session(session)
+      .lean();
+    if (targetAttendance.length) {
+      throw new Error(
+        `Cannot transfer attendance: target already has a record for ${targetAttendance
+          .map(({ date }) => date.toISOString().slice(0, 10))
+          .join(", ")}`,
+      );
+    }
+  }
+
+  await Attendance.updateMany(
+    { organisation_id, employee: fromId },
+    { $set: { employee: toId, onModel: toModel, role: toRole } },
+    { session },
+  );
+  await BiometricPunch.updateMany(
+    { organisation_id, employee: fromId },
+    { $set: { employee: toId, onModel: toModel, role: toRole } },
+    { session },
+  );
+  await BiometricUserMap.updateMany(
+    { organisation_id, employee: fromId },
+    { $set: { employee: toId, onModel: toModel, role: toRole } },
+    { session },
+  );
+  await FaceProfile.updateMany(
+    { organisation_id, employee: fromId },
+    { $set: { employee: toId, onModel: toModel, role: toRole } },
+    { session },
+  );
+
+  const sourceNoShows = await NoShowLog.find({
+    employee: fromId,
+    role: fromRole,
+  })
+    .session(session)
+    .lean();
+  if (sourceNoShows.length) {
+    const targetNoShows = await NoShowLog.find({
+      employee: toId,
+      role: toRole,
+      date: { $in: sourceNoShows.map(({ date }) => date) },
+    })
+      .select("date")
+      .session(session)
+      .lean();
+    const targetDates = new Set(targetNoShows.map(({ date }) => date.getTime()));
+    const duplicateDates = sourceNoShows
+      .filter(({ date }) => targetDates.has(date.getTime()))
+      .map(({ date }) => date);
+    if (duplicateDates.length) {
+      await NoShowLog.deleteMany(
+        { employee: fromId, role: fromRole, date: { $in: duplicateDates } },
+        { session },
+      );
+    }
+    await NoShowLog.updateMany(
+      {
+        employee: fromId,
+        role: fromRole,
+        ...(duplicateDates.length ? { date: { $nin: duplicateDates } } : {}),
+      },
+      { $set: { employee: toId, role: toRole } },
+      { session },
+    );
+  }
+
+  const sourceSummaries = await AttendanceSummary.find({
+    organisation_id,
+    employee: fromId,
+    role: fromRole,
+  })
+    .session(session)
+    .lean();
+  const targetSummaries = await AttendanceSummary.find({
+    organisation_id,
+    employee: toId,
+    role: toRole,
+  })
+    .select("year month")
+    .session(session)
+    .lean();
+  const targetPeriods = new Set(
+    targetSummaries.map(({ year, month }) => `${year}-${month}`),
+  );
+  const conflicts = sourceSummaries.filter(({ year, month }) =>
+    targetPeriods.has(`${year}-${month}`),
+  );
+  const transferable = sourceSummaries.filter(
+    ({ year, month }) => !targetPeriods.has(`${year}-${month}`),
+  );
+
+  if (conflicts.length) {
+    await AttendanceSummary.deleteMany(
+      { _id: { $in: conflicts.map(({ _id }) => _id) }, organisation_id },
+      { session },
+    );
+    console.warn(
+      `[RoleTransition] Existing target attendance summaries will be rebuilt for ${conflicts
+        .map(({ year, month }) => `${year}-${month}`)
+        .join(", ")}.`,
+    );
+  }
+  if (transferable.length) {
+    await AttendanceSummary.updateMany(
+      { _id: { $in: transferable.map(({ _id }) => _id) }, organisation_id },
+      { $set: { employee: toId, role: toRole } },
+      { session },
+    );
+  }
+
+  return {
+    summaryMonthsToRebuild: [
+      ...new Set(
+        [...sourceSummaries, ...targetSummaries].map(
+          ({ year, month }) => `${year}-${month}`,
+        ),
+      ),
+    ],
+  };
+};
+
+const resolvePendingLeaveRoute = ({
+  toModel,
+  toAccount,
+  organisation_id,
+  leave,
+}) => {
+  if (toModel === "User") {
+    if (toAccount.Under_manager) {
+      return {
+        status: "pending_manager",
+        directed_to: toAccount.Under_manager,
+        directed_to_model: "Manager",
+      };
+    }
+    if (leave.directed_to && leave.directed_to_model) {
+      return {
+        status:
+          leave.directed_to_model === "SuperAdmin"
+            ? "pending_superadmin"
+            : leave.directed_to_model === "Admin"
+              ? "pending_admin"
+              : "pending_manager",
+        directed_to: leave.directed_to,
+        directed_to_model: leave.directed_to_model,
+      };
+    }
+    return {
+      status: "pending_superadmin",
+      directed_to: organisation_id,
+      directed_to_model: "SuperAdmin",
+    };
+  }
+
+  const reportingManager = toAccount.reporting_manager;
+  const reportingManagerModel = toAccount.reporting_manager_model;
+  if (reportingManager && reportingManagerModel) {
+    if (toModel === "Manager") {
+      return {
+        status:
+          reportingManagerModel === "Admin"
+            ? "pending_admin"
+            : reportingManagerModel === "SuperAdmin"
+              ? "pending_superadmin"
+              : "pending_reporting_manager",
+        directed_to: reportingManager,
+        directed_to_model: reportingManagerModel,
+      };
+    }
+    return {
+      status:
+        reportingManagerModel === "SuperAdmin"
+          ? "pending_superadmin"
+          : "pending_reporting_manager",
+      directed_to: reportingManager,
+      directed_to_model: reportingManagerModel,
+    };
+  }
+  return {
+    status: "pending_superadmin",
+    directed_to: organisation_id,
+    directed_to_model: "SuperAdmin",
+  };
+};
+
+const leaveMonths = (startDate, endDate) => {
+  const start = getISTDateParts(startDate);
+  const end = getISTDateParts(endDate);
+  const months = [];
+  let year = start.year;
+  let month = start.month;
+  while (year < end.year || (year === end.year && month <= end.month)) {
+    months.push(`${year}-${month}`);
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return months;
+};
+
+const migrateLeaveHistory = async ({
+  organisation_id,
+  fromModel,
+  fromId,
+  toModel,
+  toId,
+  session,
+}) => {
+  const sourceConfig = leaveConfigs[fromModel];
+  const targetConfig = leaveConfigs[toModel];
+  const sourceLeaves = await sourceConfig.LeaveModel.find({
+    organisation_id,
+    [sourceConfig.applicantField]: fromId,
+  })
+    .session(session)
+    .lean();
+  if (!sourceLeaves.length) return [];
+
+  const [sourceAccount, targetAccount] = await Promise.all([
+    sourceConfig.Account.findById(fromId)
+      .select("f_name l_name work_email")
+      .session(session)
+      .lean(),
+    targetConfig.Account.findById(toId)
+      .select("f_name l_name work_email Under_manager reporting_manager reporting_manager_model")
+      .session(session)
+      .lean(),
+  ]);
+  const sourceName = `${sourceAccount?.f_name || ""} ${sourceAccount?.l_name || ""}`.trim();
+  const targetRoleLabel = {
+    User: "Employee",
+    Manager: "Manager",
+    Admin: "Admin",
+  }[toModel];
+  const months = new Set();
+
+  for (const leave of sourceLeaves) {
+    const status =
+      leaveStatusMaps[toModel][leave.status] || leave.status;
+    if (!leaveStatuses[toModel].has(status)) {
+      throw new Error(
+        `Cannot transfer leave ${leave._id}: status '${leave.status}' is not supported for ${toModel}`,
+      );
+    }
+    const existing = await targetConfig.LeaveModel.findById(leave._id)
+      .session(session)
+      .lean();
+    if (existing) {
+      throw new Error(
+        `Cannot transfer leave ${leave._id}: it already exists in the ${toModel} leave collection`,
+      );
+    }
+
+    const values = { ...leave, status };
+    delete values[sourceConfig.applicantField];
+    values[targetConfig.applicantField] = toId;
+    values.applicantName =
+      values.applicantName || sourceName || "Former employee";
+    values.applicantEmail =
+      values.applicantEmail || sourceAccount?.work_email || "";
+    values.applicantRole = values.applicantRole || targetRoleLabel;
+
+    if (toModel === "User") {
+      const sourceManager =
+        leave.directed_to_model === "Manager" ? leave.directed_to : null;
+      values.manager = targetAccount?.Under_manager || sourceManager || null;
+    }
+
+    const isPending =
+      status.startsWith("pending_") || status.startsWith("forwarded_");
+    if (
+      isPending &&
+      (status !== leave.status ||
+        ["pending_manager", "pending_reporting_manager", "forwarded_reporting_manager"].includes(
+          leave.status,
+        ))
+    ) {
+      Object.assign(
+        values,
+        resolvePendingLeaveRoute({
+          toModel,
+          toAccount: targetAccount || {},
+          organisation_id,
+          leave: { ...leave, status },
+        }),
+      );
+    }
+
+    const targetDocument = new targetConfig.LeaveModel(values);
+    const targetValues = targetDocument.toObject({ depopulate: true });
+    await targetConfig.LeaveModel.collection.insertOne(targetValues, {
+      session,
+    });
+    await sourceConfig.LeaveModel.deleteOne(
+      { _id: leave._id, organisation_id },
+      { session },
+    );
+    for (const month of leaveMonths(leave.startDate, leave.endDate)) {
+      months.add(month);
+    }
+  }
+
+  return [...months];
+};
+
 const preserveRoleTransitionData = async ({
   organisation_id,
   fromModel,
@@ -336,6 +755,23 @@ const preserveRoleTransitionData = async ({
     },
   );
 
+  const { summaryMonthsToRebuild } = await migrateAttendanceHistory({
+    organisation_id,
+    fromModel,
+    fromId,
+    toModel,
+    toId,
+    session,
+  });
+  const leaveMonthsToRebuild = await migrateLeaveHistory({
+    organisation_id,
+    fromModel,
+    fromId,
+    toModel,
+    toId,
+    session,
+  });
+
   await PointTx.updateMany(
     { organisation_id, personKey: fromKey },
     { $set: { personKey: toKey, personModel: toModel, person: toId } },
@@ -425,7 +861,12 @@ const preserveRoleTransitionData = async ({
     session,
   });
 
-  return { hasLeaveBalance: Boolean(sourceBalance || targetBalance) };
+  return {
+    hasLeaveBalance: Boolean(sourceBalance || targetBalance),
+    summaryMonthsToRebuild: [
+      ...new Set([...summaryMonthsToRebuild, ...leaveMonthsToRebuild]),
+    ],
+  };
 };
 
 module.exports = { preserveRoleTransitionData };

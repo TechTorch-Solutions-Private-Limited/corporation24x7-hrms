@@ -6,6 +6,7 @@ const Admin = require("../Models/Admin.model");
 const { preserveRoleTransitionData } = require("../utils/roleTransitionData.utils");
 
 const models = { User, Manager, Admin };
+const roleByModel = { User: "employee", Manager: "manager", Admin: "admin" };
 const [fromModel, fromId, toModel, toId, ...flags] = process.argv.slice(2);
 const apply = flags.includes("--apply");
 
@@ -51,6 +52,7 @@ const run = async () => {
 
   const session = await mongoose.startSession();
   let retryCount = 0;
+  let transferResult;
   try {
     while (true) {
       session.startTransaction();
@@ -75,7 +77,7 @@ const run = async () => {
             { session },
           );
         }
-        await preserveRoleTransitionData({
+        transferResult = await preserveRoleTransitionData({
           organisation_id: target.organisation_id,
           fromModel,
           fromId,
@@ -90,7 +92,7 @@ const run = async () => {
         } else {
           await session.abortTransaction();
           console.log(
-            `Preflight passed. Would transfer leave balance, payroll, reimbursements, files, assets, chats, meetings, calls, and gamification from ${fromModel}:${fromId} to ${toModel}:${toId}.`,
+            `Preflight passed. Would transfer leave balances and requests, payroll, reimbursements, files, assets, attendance, chats, meetings, calls, and gamification from ${fromModel}:${fromId} to ${toModel}:${toId}.`,
           );
           if (!source) {
             console.log(
@@ -99,6 +101,11 @@ const run = async () => {
           }
           if (doj) console.log(`DOJ to preserve: ${doj.toISOString()}`);
           else console.log("Warning: no source or target DOJ is available to copy.");
+          if (transferResult.summaryMonthsToRebuild.length) {
+            console.log(
+              `Attendance summaries to rebuild after commit: ${transferResult.summaryMonthsToRebuild.join(", ")}`,
+            );
+          }
           console.log("Dry run aborted without saving. Add --apply to commit.");
         }
         break;
@@ -124,6 +131,22 @@ const run = async () => {
           continue;
         }
         throw error;
+      }
+    }
+    if (apply && transferResult.summaryMonthsToRebuild.length) {
+      try {
+        const { recomputeSummaries } = require("./Reconcileattendancesummaryleaveaware");
+        await recomputeSummaries(true, null, {
+          employeeId: String(toId),
+          role: roleByModel[toModel],
+          months: transferResult.summaryMonthsToRebuild,
+        });
+      } catch (error) {
+        console.error(
+          "Transfer committed, but attendance summaries could not be rebuilt:",
+          error,
+        );
+        process.exitCode = 1;
       }
     }
   } finally {
