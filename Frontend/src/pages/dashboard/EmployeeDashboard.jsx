@@ -3,15 +3,13 @@ import {
   FestivalList,
 } from "../../components/calendar/Festivals";
 import {
-  leaveDayText,
   WEEK_DAYS_LETTER,
   mondayOffset,
   HOLIDAY_COLOR,
   WEEK_OFF_COLOR,
-  WEEK_OFF_BG,
   LEAVE_NAMES,
 } from "../utils/calendarUtils";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useMeetingDays } from "../../auth/server-state/meeting/meeting.hook";
 import { useNavigate } from "react-router-dom";
 import { useGetMeUser } from "../../auth/server-state/employee/employeeauth/employeeauth.hook";
@@ -86,6 +84,14 @@ function getInitials(f = "", l = "") {
   return `${f[0] || ""}${l[0] || ""}`.toUpperCase();
 }
 
+function toMidnight(dateInput) {
+  if (!dateInput) return null;
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
 function computeTenure(dateStr) {
   if (!dateStr)
     return {
@@ -97,7 +103,7 @@ function computeTenure(dateStr) {
     };
   const joined = new Date(dateStr);
   const now = new Date();
-  const diffMs = now - joined;
+  const diffMs = Math.max(0, now - joined);
   const totalMonths = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.44));
   const years = Math.floor(totalMonths / 12);
   const months = totalMonths % 12;
@@ -116,17 +122,11 @@ function computeTenure(dateStr) {
   };
 }
 
-function timeAgo(iso) {
-  if (!iso) return "—";
-  const diff = Date.now() - new Date(iso).getTime();
-  if (diff < 86400000) return "Today";
-  if (diff < 172800000) return "Yesterday";
-  return `${Math.floor(diff / 86400000)}d ago`;
-}
-
 function fmtDate(iso) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-IN", {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -134,18 +134,21 @@ function fmtDate(iso) {
 }
 
 function isDateInRange(date, start, end) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  const s = new Date(start);
-  s.setHours(0, 0, 0, 0);
-  const e = new Date(end);
-  e.setHours(0, 0, 0, 0);
+  const d = toMidnight(date);
+  const s = toMidnight(start);
+  const e = toMidnight(end);
+  if (!d || !s || !e) return false;
   return d >= s && d <= e;
 }
 
 function Avatar({ src, initials, size = 36, className = "", style = {} }) {
   const [imgError, setImgError] = useState(false);
-  const showImg = src && !imgError;
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
+
+  const showImg = Boolean(src) && !imgError;
   return (
     <div
       className={`flex-shrink-0 overflow-hidden flex items-center justify-center font-semibold text-[#f9f8f2] ${className}`}
@@ -291,11 +294,21 @@ function LWPRow({ availed, color }) {
 }
 
 function SegBar({ segments }) {
+  const totalPct = segments.reduce(
+    (acc, s) => acc + Math.max(0, s.pct || 0),
+    0,
+  );
   return (
     <>
       <div className="flex h-1.5 rounded-full overflow-hidden gap-0.5 my-2.5">
         {segments.map((s, i) => (
-          <div key={i} style={{ flex: s.pct, background: s.color }} />
+          <div
+            key={i}
+            style={{
+              flex: totalPct > 0 ? Math.max(0, s.pct || 0) : 1,
+              background: s.color,
+            }}
+          />
         ))}
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
@@ -318,49 +331,49 @@ function SegBar({ segments }) {
 
 function Calendar({
   month,
-  joiningDate,
+  joiningMidnight,
   attendanceMap = new Map(),
   approvedLeaves = [],
   holidays = [],
   weekOffDates = [],
   todayShiftEnd = null,
 }) {
-  const meetingDays = useMeetingDays(month, new Date().getFullYear());
   const year = new Date().getFullYear();
+  const meetingDays = useMeetingDays(month, year);
   const firstDay = mondayOffset(new Date(year, month, 1));
   const daysInMo = new Date(year, month + 1, 0).getDate();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const joiningMidnight = useMemo(() => {
-    if (!joiningDate) return null;
-    const d = new Date(joiningDate);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [joiningDate]);
+  const today = toMidnight(new Date());
 
   const leaveDaySet = useMemo(() => {
-    const set = new Map();
+    const map = new Map();
     approvedLeaves.forEach((lv) => {
-      console.log(lv);
+      const start = toMidnight(lv.startDate);
+      const end = toMidnight(lv.endDate);
+      if (!start || !end) return;
       for (
-        let d = new Date(lv.startDate);
-        d <= new Date(lv.endDate);
-        d.setDate(d.getDate() + 1)
+        const cur = new Date(start.getTime());
+        cur <= end;
+        cur.setDate(cur.getDate() + 1)
       ) {
-        if (d.getFullYear() === year && d.getMonth() === month)
-          set.set(d.getDate(), lv);
+        if (cur.getFullYear() === year && cur.getMonth() === month) {
+          map.set(cur.getDate(), lv);
+        }
       }
     });
-    return set;
+    return map;
   }, [approvedLeaves, month, year]);
 
   const holidayMap = useMemo(() => {
     const map = new Map();
     holidays.forEach((h) => {
       const d = new Date(h.date);
-      if (d.getFullYear() === year && d.getMonth() === month)
+      if (
+        !Number.isNaN(d.getTime()) &&
+        d.getFullYear() === year &&
+        d.getMonth() === month
+      ) {
         map.set(d.getDate(), h.name);
+      }
     });
     return map;
   }, [holidays, month, year]);
@@ -369,8 +382,13 @@ function Calendar({
     const set = new Set();
     weekOffDates.forEach((ds) => {
       const d = new Date(ds);
-      if (d.getFullYear() === year && d.getMonth() === month)
+      if (
+        !Number.isNaN(d.getTime()) &&
+        d.getFullYear() === year &&
+        d.getMonth() === month
+      ) {
         set.add(d.getDate());
+      }
     });
     return set;
   }, [weekOffDates, month, year]);
@@ -380,7 +398,7 @@ function Calendar({
   for (let d = 1; d <= daysInMo; d++) {
     const date = new Date(year, month, d);
     date.setHours(0, 0, 0, 0);
-    const isToday = date.toDateString() === today.toDateString();
+    const isToday = date.getTime() === today.getTime();
     const isFuture = date > today;
     const isBeforeJoining = joiningMidnight && date < joiningMidnight;
     const holidayName = holidayMap.get(d);
@@ -390,13 +408,16 @@ function Calendar({
       status = "before_joining";
     } else if (holidayName) {
       status = "holiday";
-      label = holidayName;
+      label = `Holiday: ${holidayName}`;
     } else if (weekOffSet.has(d)) {
       status = "weekoff";
+      label = "Week off";
     } else if (leaveDaySet.has(d)) {
       status = "leave";
       const leave = leaveDaySet.get(d);
-      label = `${LEAVE_NAMES[leave.leaveType]}\n${leave.days} ${leave.days === 1 ? "day" : "days"}`;
+      const leaveName =
+        LEAVE_NAMES?.[leave.leaveType] || leave.leaveType || "Leave";
+      label = `${leaveName} (${leave.days || 1} ${leave.days === 1 ? "day" : "days"})`;
     } else if (!isFuture) {
       const key = getISTDayKey(date);
       const record = attendanceMap.get(key);
@@ -404,6 +425,7 @@ function Calendar({
       status =
         resolved ??
         (isToday && !isPastShiftEnd(todayShiftEnd) ? "pending" : "absent");
+      label = status.replace(/_/g, " ");
     }
     cells.push({ day: d, status, isToday, label });
   }
@@ -445,21 +467,17 @@ function Calendar({
           const s = cell
             ? (calStyle[cell.status] ?? calStyle.future)
             : { bg: "", text: "" };
+          const cellMeetings = cell ? meetingDays.get(cell.day) || [] : [];
+          const tooltip = cell
+            ? [
+                cell.label || cell.status.replace(/_/g, " "),
+                ...cellMeetings.map((m) => `Meeting: ${m.title}`),
+              ].join(" · ")
+            : "";
           return (
             <div
               key={i}
-              title={
-                cell
-                  ? [
-                      cell.label
-                        ? `Holiday: ${cell.label}`
-                        : cell.status.replace(/_/g, " "),
-                      ...(meetingDays.get(cell.day) || []).map(
-                        (m) => `Meeting: ${m.title}`,
-                      ),
-                    ].join(" · ")
-                  : ""
-              }
+              title={tooltip}
               className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday ? "outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]" : ""}`}
             >
               {cell?.day}
@@ -469,7 +487,7 @@ function Calendar({
                 year={year}
                 holidays={holidays}
               />
-              {cell && meetingDays.has(cell.day) && (
+              {cell && cellMeetings.length > 0 && (
                 <span
                   className={`absolute bottom-0.5 h-1 w-1 rounded-full ${cell.status === "holiday" ? "bg-white" : "bg-[#730042]"}`}
                 />
@@ -486,8 +504,8 @@ function Calendar({
 function DOJCard({ joiningDate }) {
   const { years, months, yearsFloat, nextMilestoneLabel, fracInYear } =
     computeTenure(joiningDate);
-  const R = 36,
-    circ = Math.PI * R;
+  const R = 36;
+  const circ = Math.PI * R;
   const dash = fracInYear * circ;
   const pips = Math.min(Math.floor(parseFloat(yearsFloat)), 5);
   return (
@@ -610,12 +628,7 @@ function TodayBanner({
         })
       : "—";
 
-  // Once the day's session has started, always allow finishing it
-  // regardless of holiday/week-off/shift-window (those only gate the
-  // initial check-in).
   const alreadyActedToday = isCheckedIn || isCheckedOut;
-  // A face check-in owns the whole day — this app can't check them out,
-  // so treat an open face session as "blocked" the same way holiday/leave is.
   const isFaceSession = myAtt?.source === "face" && !isCheckedOut;
   const reason = isOnLeave
     ? "leave"
@@ -779,110 +792,6 @@ function TodayBanner({
   );
 }
 
-const LEAVE_TYPE_META = {
-  el: { label: "Earned", color: "#730042", bg: "rgba(115,0,66,0.08)" },
-  sl: { label: "Sick", color: "#1D9E75", bg: "rgba(29,158,117,0.08)" },
-  pl: { label: "Paternity", color: "#378ADD", bg: "rgba(55,138,221,0.08)" },
-  ml: { label: "Maternity", color: "#9333EA", bg: "rgba(147,51,234,0.08)" },
-  cl: { label: "Casual", color: "#BA7517", bg: "rgba(186,117,23,0.08)" },
-  lwp: { label: "LWP", color: "#E24B4A", bg: "rgba(226,75,74,0.08)" },
-  comp_off: {
-    label: "Compensatory Leave",
-    color: "#6B21A8",
-    bg: "rgba(107,33,168,0.08)",
-  },
-  half_day_el: {
-    label: "Half Day EL",
-    color: "#065F46",
-    bg: "rgba(6,95,70,0.08)",
-  },
-  half_day_sl: {
-    label: "Half Day SL",
-    color: "#1E40AF",
-    bg: "rgba(30,64,175,0.08)",
-  },
-};
-
-const STATUS_COLORS = {
-  pending_manager: { label: "Pending", color: "#92400E", bg: "#faeeda" },
-  approved_manager: { label: "Approved", color: "#1a6b48", bg: "#e8f5e9" },
-  rejected_manager: { label: "Rejected", color: "#791F1F", bg: "#fcebeb" },
-  forwarded_admin: { label: "Forwarded", color: "#185FA5", bg: "#e6f1fb" },
-  approved_admin: { label: "Approved ✓", color: "#1a6b48", bg: "#e8f5e9" },
-  rejected_admin: { label: "Rejected ✗", color: "#791F1F", bg: "#fcebeb" },
-};
-
-function LeaveHistoryList({ leaves = [], loading }) {
-  if (loading)
-    return (
-      <div className="px-4 sm:px-5 pb-4 flex flex-col gap-2.5">
-        {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-11 rounded-xl w-full" />
-        ))}
-      </div>
-    );
-
-  if (!leaves.length)
-    return (
-      <div className="py-10 px-4 text-center">
-        <div className="text-3xl mb-3">📋</div>
-        <div className="text-[13px] font-medium text-[#2a1a16] mb-1 font-sans">
-          No leave history yet
-        </div>
-        <div className="text-[11px] text-[#b0948a] font-sans">
-          Your leave applications will appear here
-        </div>
-      </div>
-    );
-
-  return (
-    <div className="px-4 sm:px-5 pb-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        {leaves.map((lv, i) => {
-          const lm = LEAVE_TYPE_META[lv.leaveType] || {
-            label: lv.leaveType?.toUpperCase(),
-            color: "#730042",
-            bg: "rgba(115,0,66,0.08)",
-          };
-          const sm = STATUS_COLORS[lv.status] || {
-            label: lv.status,
-            color: "#475569",
-            bg: "#f1f5f9",
-          };
-          const days = lv.days || 1;
-          return (
-            <div
-              key={i}
-              className="flex items-center gap-2.5 p-3 rounded-xl bg-[#fdfcfb] border border-[#f0e8e4] hover:border-[#e0d4ce] transition-colors"
-            >
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-[10px] font-bold flex-shrink-0"
-                style={{ background: lm.bg, color: lm.color }}
-              >
-                {lm.label.slice(0, 2).toUpperCase()}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-[12px] font-medium text-[#2a1a16] font-sans">
-                  {lm.label}
-                </div>
-                <div className="text-[10px] text-[#b0948a] mt-0.5 font-sans truncate">
-                  {fmtDate(lv.startDate)} → {fmtDate(lv.endDate)} · {days}d
-                </div>
-              </div>
-              <span
-                className="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap flex-shrink-0"
-                style={{ background: sm.bg, color: sm.color }}
-              >
-                {sm.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function StarRating({ rating = 0, max = 5, size = 14 }) {
   return (
     <div className="flex gap-0.5 items-center">
@@ -1006,7 +915,7 @@ export default function EmployeeDashboard() {
     isLoading: meLoading,
     isError: meError,
   } = useGetMeUser();
-  const { data: histData, isLoading: histLoading } = useGetAllLeaveHistory();
+  const { data: histData } = useGetAllLeaveHistory();
   const { data: attData, isLoading: attLoading } = useGetAttendance();
   const { data: calMeta } = useCalendarMeta(
     selectedMonth,
@@ -1024,6 +933,7 @@ export default function EmployeeDashboard() {
   const reviews = meData?.reviews ?? meData?.review ?? [];
 
   const joiningDate = employee?.date_of_joining ?? employee?.createdAt ?? null;
+  const joiningMidnight = useMemo(() => toMidnight(joiningDate), [joiningDate]);
 
   const checkinGate = useMemo(() => {
     if (!calMeta?.today) return { canCheckIn: false, reason: "loading" };
@@ -1071,13 +981,6 @@ export default function EmployeeDashboard() {
     ? `${employee.Under_manager.f_name} ${employee.Under_manager.l_name}`
     : "—";
 
-  const joiningMidnight = useMemo(() => {
-    if (!joiningDate) return null;
-    const d = new Date(joiningDate);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  }, [joiningDate]);
-
   const {
     presentCount,
     absentCount,
@@ -1087,13 +990,15 @@ export default function EmployeeDashboard() {
     attendanceRate,
   } = useMemo(() => {
     const year = new Date().getFullYear();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const today = toMidnight(new Date());
     const weekOffSet = new Set(
       (calMeta?.weekOffDates ?? [])
         .map((ds) => new Date(ds))
         .filter(
-          (d) => d.getFullYear() === year && d.getMonth() === selectedMonth,
+          (d) =>
+            !Number.isNaN(d.getTime()) &&
+            d.getFullYear() === year &&
+            d.getMonth() === selectedMonth,
         )
         .map((d) => d.getDate()),
     );
@@ -1101,16 +1006,19 @@ export default function EmployeeDashboard() {
       (calMeta?.holidays ?? [])
         .map((h) => new Date(h.date))
         .filter(
-          (d) => d.getFullYear() === year && d.getMonth() === selectedMonth,
+          (d) =>
+            !Number.isNaN(d.getTime()) &&
+            d.getFullYear() === year &&
+            d.getMonth() === selectedMonth,
         )
         .map((d) => d.getDate()),
     );
-    let present = 0,
-      absent = 0,
-      half = 0,
-      late = 0,
-      checkedIn = 0,
-      counted = 0;
+    let present = 0;
+    let absent = 0;
+    let half = 0;
+    let late = 0;
+    let checkedIn = 0;
+    let counted = 0;
     const daysInMonth = new Date(year, selectedMonth + 1, 0).getDate();
     for (let d = 1; d <= daysInMonth; d++) {
       const date = new Date(year, selectedMonth, d);
@@ -1126,14 +1034,14 @@ export default function EmployeeDashboard() {
         continue;
       const key = getISTDayKey(date);
       const rec = attendanceMap.get(key);
-      const isTodayCell = date.toDateString() === today.toDateString();
+      const isTodayCell = date.getTime() === today.getTime();
       const status = resolveAttendanceStatus(rec, { isToday: isTodayCell });
       if (
         isTodayCell &&
         !status &&
         !isPastShiftEnd(calMeta?.today?.shift?.endTime)
       ) {
-        continue; // still pending - shift hasn't ended yet
+        continue;
       }
       counted++;
       if (status === "present") present++;
@@ -1154,8 +1062,14 @@ export default function EmployeeDashboard() {
     };
   }, [attendanceMap, selectedMonth, approvedLeaves, joiningMidnight, calMeta]);
 
-  const elRemaining = (lb?.EL?.entitled ?? 0) - (lb?.EL?.availed ?? 0);
-  const slRemaining = (lb?.SL?.entitled ?? 0) - (lb?.SL?.availed ?? 0);
+  const elRemaining = Math.max(
+    0,
+    (lb?.EL?.entitled ?? 0) - (lb?.EL?.availed ?? 0),
+  );
+  const slRemaining = Math.max(
+    0,
+    (lb?.SL?.entitled ?? 0) - (lb?.SL?.availed ?? 0),
+  );
   const plEntitled = lb?.PL ?? 0;
 
   if (meError)
@@ -1250,7 +1164,7 @@ export default function EmployeeDashboard() {
                   })}
                 </p>
                 <p className="m-0 mt-1 text-xs text-white/75">
-                  Record today's attendance from Field Duty.
+                  Record today&apos;s attendance from Field Duty.
                 </p>
               </div>
               <button
@@ -1511,11 +1425,10 @@ export default function EmployeeDashboard() {
                   </span>
                 </div>
               )}
-              {/* Calendar: constrained width on large screens so it doesn't stretch too wide */}
               <div className="max-w-2xl mx-auto">
                 <Calendar
                   month={selectedMonth}
-                  joiningDate={joiningDate}
+                  joiningMidnight={joiningMidnight}
                   attendanceMap={attendanceMap}
                   approvedLeaves={approvedLeaves}
                   holidays={calMeta?.holidays ?? []}

@@ -2,8 +2,17 @@ import React from "react";
 
 // [match, emoji, gradient]
 const THEMES = [
-  [/republic|independence/i, "🇮🇳", "linear-gradient(160deg,#ff9933 20%,#fff 50%,#138808 80%)", "#0b2a6f"],
-  [/holi\b|dhulandi/i, "🎨", "linear-gradient(135deg,#ff4d8d,#ffb000,#22c1a1,#7a5cff)"],
+  [
+    /republic|independence/i,
+    "🇮🇳",
+    "linear-gradient(160deg,#ff9933 20%,#fff 50%,#138808 80%)",
+    "#0b2a6f",
+  ],
+  [
+    /holi\b|dhulandi/i,
+    "🎨",
+    "linear-gradient(135deg,#ff4d8d,#ffb000,#22c1a1,#7a5cff)",
+  ],
   [/diwali|deepavali/i, "🪔", "linear-gradient(160deg,#2b0a4d,#a8431a)"],
   [/dussehra|vijaya/i, "🏹", "linear-gradient(135deg,#b3261e,#f08a24)"],
   [/janm?ashtami/i, "🦚", "linear-gradient(135deg,#123a8c,#0f8f8a)"],
@@ -17,7 +26,11 @@ const theme = (name = "") => {
   const t = THEMES.find(([re]) => re.test(name));
   return t
     ? { emoji: t[1], background: t[2], color: t[3] || "#fff" }
-    : { emoji: "✨", background: "linear-gradient(135deg,#730042,#cd166e)", color: "#fff" };
+    : {
+        emoji: "✨",
+        background: "linear-gradient(135deg,#730042,#cd166e)",
+        color: "#fff",
+      };
 };
 
 // Same date every year ("month-day", month starts at 1).
@@ -63,7 +76,10 @@ export function FestivalMark({ day, month, year, holidays }) {
   // Working-day festival: keep the attendance colour, add only the emoji.
   if (!f.holiday)
     return (
-      <span title={f.name} className="absolute -top-1 -right-0.5 text-[9px] leading-none">
+      <span
+        title={f.name}
+        className="absolute -top-1 -right-0.5 text-[9px] leading-none"
+      >
         {t.emoji}
       </span>
     );
@@ -81,7 +97,9 @@ export function FestivalMark({ day, month, year, holidays }) {
 
 /** Named list under the month grid. */
 export function FestivalList({ month, year, holidays }) {
-  const list = [...festivalsOf(year, month, holidays)].sort((a, b) => a[0] - b[0]);
+  const list = [...festivalsOf(year, month, holidays)].sort(
+    (a, b) => a[0] - b[0],
+  );
   if (!list.length) return null;
   return (
     <ul className="mt-2 flex flex-col gap-1">
@@ -95,9 +113,14 @@ export function FestivalList({ month, year, holidays }) {
             >
               {t.emoji}
             </span>
-            <span className="min-w-0 flex-1 truncate font-medium text-slate-700">{f.name}</span>
+            <span className="min-w-0 flex-1 truncate font-medium text-slate-700">
+              {f.name}
+            </span>
             <span className="text-slate-400 whitespace-nowrap">
-              {new Date(year, month, day).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+              {new Date(year, month, day).toLocaleDateString("en-IN", {
+                day: "numeric",
+                month: "short",
+              })}
               {f.holiday ? ", holiday" : ""}
             </span>
           </li>
