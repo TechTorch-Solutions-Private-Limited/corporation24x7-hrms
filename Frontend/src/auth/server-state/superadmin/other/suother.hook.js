@@ -77,6 +77,7 @@ export const useGetAllReviews = (params = {}) => {
 
 export const useSetAdminHRRole = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: setAdminHRRole,
     onSuccess: () => {
@@ -87,6 +88,7 @@ export const useSetAdminHRRole = () => {
 
 export const useSuperAdminAcknowledgeReview = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: superAdminAcknowledgeReview,
     onSuccess: () => {
@@ -104,7 +106,6 @@ export const useGetTodayCheckins = () => {
   });
 };
 
-// Attendance Details modal (Today / Monthly tabs).
 export const useGetAttendanceOverview = (
   { type = "today", month, year } = {},
   options = {},
@@ -122,7 +123,6 @@ export const useGetAttendanceOverview = (
   });
 };
 
-// "History" button on the Monthly tab — day-wise history for one employee.
 export const useGetAttendanceHistory = (
   employeeId,
   { startDate, endDate } = {},
@@ -148,13 +148,10 @@ export const useGetOrgInfo = () => {
     queryFn: getOrgInfo,
     staleTime: 1000 * 60 * 10,
     refetchOnWindowFocus: false,
-    refetchInterval: 1000 * 60 * 1,
+    refetchInterval: 1000 * 60,
   });
 };
 
-// Powers the "Storage" tab in Settings. Not auto-refetched on an interval —
-// it does a handful of live MongoDB aggregations + an ImageKit API call, so
-// only refetch on demand (mount / manual "Refresh").
 export const useGetStorageUsage = (options = {}) => {
   return useQuery({
     queryKey: ["storage-usage"],
@@ -167,6 +164,7 @@ export const useGetStorageUsage = (options = {}) => {
 
 export const useRefreshStorageUsage = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: () => getStorageUsage(true),
     onSuccess: (data) => {
@@ -201,6 +199,7 @@ export const useKioskPasswordStatus = () => {
 
 export const useSetKioskPassword = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: setKioskPassword,
     onSuccess: () => {
@@ -239,14 +238,6 @@ export const useCreateAdmin = () => {
       toast.success(response.message, {
         position: "top-right",
         duration: 5000,
-        style: {
-          background: "#FFFFFF",
-          color: "#16A34A",
-          borderRadius: "10px",
-          padding: "14px 16px",
-          fontSize: "14px",
-          fontWeight: "500",
-        },
       });
 
       queryClient.invalidateQueries({
@@ -255,19 +246,7 @@ export const useCreateAdmin = () => {
     },
 
     onError: (error) => {
-      toast.error(error?.response?.data?.message || "Something went wrong", {
-        position: "top-right",
-        duration: 5000,
-        icon: "❌",
-        style: {
-          background: "#FFFFFF",
-          color: "#16A34A",
-          borderRadius: "10px",
-          padding: "14px 16px",
-          fontSize: "14px",
-          fontWeight: "500",
-        },
-      });
+      toast.error(error?.response?.data?.message || "Something went wrong");
     },
   });
 };
@@ -362,7 +341,6 @@ export const useGetAllEmployees = (options = {}) => {
 // TEAM LEAD MANAGEMENT HOOKS
 // ==========================================
 
-// Get employees assigned to a particular Team Lead
 export const useGetTeamLeadMembers = (teamLeadId, options = {}) => {
   return useQuery({
     queryKey: ["team-lead-members", teamLeadId],
@@ -373,7 +351,6 @@ export const useGetTeamLeadMembers = (teamLeadId, options = {}) => {
   });
 };
 
-// Common cache refresh after Team Lead changes
 const invalidateTeamLeadQueries = (queryClient) => {
   queryClient.invalidateQueries({ queryKey: ["employees"] });
   queryClient.invalidateQueries({ queryKey: ["managers"] });
@@ -381,7 +358,6 @@ const invalidateTeamLeadQueries = (queryClient) => {
   queryClient.invalidateQueries({ queryKey: ["org-info"] });
 };
 
-// Promote Employee to Team Lead
 export const usePromoteEmployeeToTeamLead = () => {
   const queryClient = useQueryClient();
 
@@ -404,7 +380,6 @@ export const usePromoteEmployeeToTeamLead = () => {
   });
 };
 
-// Assign Employee to Team Lead
 export const useAssignEmployeeToTeamLead = () => {
   const queryClient = useQueryClient();
 
@@ -427,7 +402,6 @@ export const useAssignEmployeeToTeamLead = () => {
   });
 };
 
-// Remove Employee from Team Lead
 export const useRemoveEmployeeFromTeamLead = () => {
   const queryClient = useQueryClient();
 
@@ -450,16 +424,17 @@ export const useRemoveEmployeeFromTeamLead = () => {
   });
 };
 
-// Demote Team Lead to Regular Employee
 export const useDemoteTeamLead = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: demoteTeamLeadToEmployee,
+
     onSuccess: (response) => {
       invalidateTeamLeadQueries(queryClient);
       toast.success(response?.message || "Team Lead role removed successfully");
     },
+
     onError: (error) => {
       toast.error(
         error?.response?.data?.message || "Failed to remove Team Lead role",
@@ -566,8 +541,10 @@ export const useGetPermissions = (id, user_model) => {
 
 export const useUpdatePermissions = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: updatePermissions,
+
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["permissions", variables.id],
@@ -585,6 +562,7 @@ export const useSuperAdminInactiveUsers = () => {
 
 export const useSetAdminWorkingStatus = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async ({
       id,
@@ -604,15 +582,23 @@ export const useSetAdminWorkingStatus = () => {
         throw payload;
       }
     },
+
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["superadmin", "inactive-users"],
       });
+
       queryClient.invalidateQueries({
         queryKey: ["superadmin", "all-employees"],
       });
-      queryClient.invalidateQueries({ queryKey: ["superadmin", "all-admins"] });
-      queryClient.invalidateQueries({ queryKey: ["admins"] });
+
+      queryClient.invalidateQueries({
+        queryKey: ["superadmin", "all-admins"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["admins"],
+      });
     },
   });
 };
@@ -643,14 +629,6 @@ export const useSetLeavePolicy = () => {
       toast.success(response.message, {
         position: "top-right",
         duration: 5000,
-        style: {
-          background: "#FFFFFF",
-          color: "#16A34A",
-          borderRadius: "10px",
-          padding: "14px 16px",
-          fontSize: "14px",
-          fontWeight: "500",
-        },
       });
 
       queryClient.invalidateQueries({
@@ -659,19 +637,7 @@ export const useSetLeavePolicy = () => {
     },
 
     onError: (error) => {
-      toast.error(error?.response?.data?.message || "Something went wrong", {
-        position: "top-right",
-        duration: 5000,
-        icon: "❌",
-        style: {
-          background: "#FFFFFF",
-          color: "#16A34A",
-          borderRadius: "10px",
-          padding: "14px 16px",
-          fontSize: "14px",
-          fontWeight: "500",
-        },
-      });
+      toast.error(error?.response?.data?.message || "Something went wrong");
     },
   });
 };
@@ -687,12 +653,15 @@ export const useGetParticularAdmin = (uid) => {
 
 export const usePromoteAdminToSuperAdmin = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: promoteAdminToSuperAdmin,
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admins"] });
       toast.success("Admin promoted to Super Admin successfully");
     },
+
     onError: (error) => {
       toast.error(error?.response?.data?.message || "Failed to promote admin");
     },
@@ -701,12 +670,15 @@ export const usePromoteAdminToSuperAdmin = () => {
 
 export const useDemoteSuperAdminToAdmin = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: demoteSuperAdminToAdmin,
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admins"] });
       toast.success("Super Admin demoted to Manager successfully");
     },
+
     onError: (error) => {
       toast.error(error?.response?.data?.message || "Failed to demote admin");
     },
@@ -715,31 +687,77 @@ export const useDemoteSuperAdminToAdmin = () => {
 
 export const useDemoteAdminToManager = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: demoteAdminToManager,
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admins"] });
       queryClient.invalidateQueries({ queryKey: ["managers"] });
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+
       toast.success("Admin demoted to Manager successfully");
     },
+
     onError: (error) => {
       toast.error(error?.response?.data?.message || "Failed to demote admin");
     },
   });
 };
 
-export const useGetNoticeRules = () =>
-  useQuery({
+// ==========================================
+// LEAVE & WFH APPROVAL RULES
+// ==========================================
+
+export const useGetNoticeRules = () => {
+  return useQuery({
     queryKey: ["superadmin", "notice-rules"],
     queryFn: getNoticeRules,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
+};
 
 export const useSetNoticeRules = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: setNoticeRules,
-    onSuccess: (rules) =>
-      queryClient.setQueryData(["superadmin", "notice-rules"], rules),
+
+    onSuccess: async (response) => {
+      // Accept either the rules object or the standard API response.
+      const savedRules = response?.rules ?? response?.data?.rules ?? response;
+
+      if (!savedRules || typeof savedRules !== "object") {
+        throw new Error("Server did not return the saved approval rules");
+      }
+
+      // Update the cache immediately after a successful server save.
+      queryClient.setQueryData(["superadmin", "notice-rules"], savedRules);
+
+      // Refresh from the backend to confirm the persisted values.
+      await queryClient.invalidateQueries({
+        queryKey: ["superadmin", "notice-rules"],
+        exact: true,
+      });
+
+      toast.success("Leave & WFH approval rules updated successfully!", {
+        position: "top-right",
+        duration: 4000,
+      });
+    },
+
+    onError: (error) => {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to update Leave & WFH approval rules",
+        {
+          position: "top-right",
+          duration: 5000,
+        },
+      );
+    },
   });
 };

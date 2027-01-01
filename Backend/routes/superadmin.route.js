@@ -424,14 +424,7 @@ superAdminRouter.patch(
   asyncHandler(removeEmployeeFromTeamLead),
 );
 
-// Remove Employee from Team Lead
-superAdminRouter.patch(
-  "/employee/:employeeId/remove-team-lead",
-  superAdminAuth,
-  asyncHandler(removeEmployeeFromTeamLead),
-);
-
-// Demote Team Lead back to Regular Employee   <- add from here
+// Demote Team Lead back to Regular Employee
 superAdminRouter.patch(
   "/employee/:employeeId/demote-team-lead",
   superAdminAuth,

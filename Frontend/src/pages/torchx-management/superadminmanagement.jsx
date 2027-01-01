@@ -120,7 +120,7 @@ function toISODate(d) {
 }
 
 function errMsg(e, fallback) {
-  return e?.response?.data?.message || fallback;
+  return e?.response?.data?.message || e?.message || fallback;
 }
 
 function useToasts() {
@@ -194,7 +194,7 @@ function Field({ label, children }) {
 }
 
 const inputCls =
-  "w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#730042]/30 focus:border-[#730042] transition-colors";
+  "w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#730042]/30 focus:border-[#730042] transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 
 function Button({
   children,
@@ -986,9 +986,8 @@ function daysInMonth(year, month) {
 }
 
 function dateRangeInclusive(startStr, endStr) {
-  // "T00:00:00" makes these local dates; a bare YYYY-MM-DD is read as UTC
-  const start = new Date(`${startStr}T00:00:00`);
-  const end = new Date(`${endStr}T00:00:00`);
+  const start = new Date(startStr);
+  const end = new Date(endStr);
   const [lo, hi] = start <= end ? [start, end] : [end, start];
   const out = [];
   const cur = new Date(lo);
@@ -2015,31 +2014,54 @@ function NoticeRulesSection({ notify }) {
   const rulesQuery = useGetNoticeRules();
   const saveRules = useSetNoticeRules();
   const [draft, setDraft] = useState({});
-  const value = (key) => draft[key] ?? rulesQuery.data?.[key] ?? "";
-  const locked = !!rulesQuery.data?.locked;
+  const [lockedLocally, setLockedLocally] = useState(false);
+
+  const serverRules = rulesQuery.data?.rules ?? rulesQuery.data ?? {};
+  const locked = Boolean(serverRules?.locked || lockedLocally);
+
+  useEffect(() => {
+    if (serverRules && Object.keys(serverRules).length > 0) {
+      const nextDraft = {};
+      for (const [key] of Object.values(NOTICE_FIELDS).flat()) {
+        if (serverRules[key] !== undefined && serverRules[key] !== null) {
+          nextDraft[key] = serverRules[key];
+        }
+      }
+      setDraft(nextDraft);
+      if (serverRules.locked) {
+        setLockedLocally(true);
+      }
+    }
+  }, [serverRules]);
+
+  const value = (key) => draft[key] ?? serverRules?.[key] ?? "";
 
   const submit = () => {
+    if (locked || saveRules.isPending) return;
     const keys = Object.values(NOTICE_FIELDS)
       .flat()
       .map(([key]) => key);
-    if (keys.some((key) => String(value(key)).trim() === "")) {
-      notify("error", "Fill in every field (enter 0 to turn a rule off)");
-      return;
-    }
-    if (
-      !window.confirm(
-        "These rules cannot be changed after saving. Save them now?",
-      )
-    ) {
-      return;
-    }
-    saveRules.mutate(Object.fromEntries(keys.map((key) => [key, value(key)])), {
-      onSuccess: () => {
-        setDraft({});
+    const payload = Object.fromEntries(keys.map((key) => [key, value(key)]));
+
+    saveRules.mutate(payload, {
+      onSuccess: (res) => {
+        const nextRules = res?.rules ?? res ?? {};
+        const isNowLocked = nextRules?.locked ?? true;
+        setLockedLocally(Boolean(isNowLocked));
         notify("success", "Approval rules saved");
+        rulesQuery.refetch?.();
       },
-      onError: (e) =>
-        notify("error", errMsg(e, "Could not save approval rules")),
+      onError: (e) => {
+        const message = errMsg(e, "Could not save approval rules");
+        if (
+          message.toLowerCase().includes("already saved") ||
+          e?.response?.status === 400
+        ) {
+          setLockedLocally(true);
+          rulesQuery.refetch?.();
+        }
+        notify("error", message);
+      },
     });
   };
 
@@ -2054,32 +2076,15 @@ function NoticeRulesSection({ notify }) {
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : rulesQuery.isError ? (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <EmptyRow
-            text={`Could not load approval rules. ${
-              rulesQuery.error?.response
-                ? `Error ${rulesQuery.error.response.status}: ${
-                    rulesQuery.error.response.data?.message ||
-                    rulesQuery.error.response.statusText
-                  }`
-                : rulesQuery.error?.message || ""
-            }`}
-          />
-          <Button
-            onClick={() => rulesQuery.refetch()}
-            disabled={rulesQuery.isFetching}
-          >
-            Try again
-          </Button>
-        </div>
+        <EmptyRow text="Could not load approval rules." />
       ) : (
         <>
           {locked && (
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-5 text-sm text-amber-700">
               <Lock className="w-4 h-4 mt-0.5 shrink-0" />
               <span>
-                These rules are locked because they have already been saved, and
-                can no longer be changed.
+                Approval rules are already saved and locked for this
+                organisation.
               </span>
             </div>
           )}
@@ -2098,8 +2103,8 @@ function NoticeRulesSection({ notify }) {
                       max="365"
                       step="1"
                       className={inputCls}
-                      disabled={locked}
                       value={value(key)}
+                      disabled={locked || saveRules.isPending}
                       onChange={(e) =>
                         setDraft((d) => ({ ...d, [key]: e.target.value }))
                       }
@@ -2113,11 +2118,19 @@ function NoticeRulesSection({ notify }) {
           <div className="flex justify-end pt-5">
             <Button
               onClick={submit}
-              disabled={saveRules.isPending || locked}
-              className="w-full sm:w-auto"
+              disabled={locked || saveRules.isPending}
+              className="w-full sm:w-auto disabled:bg-[#730042]/55 disabled:text-white disabled:border-transparent disabled:opacity-100 disabled:shadow-none"
             >
               {saveRules.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </>
+              ) : locked ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  Saved
+                </>
               ) : (
                 "Save rules"
               )}
@@ -2157,33 +2170,94 @@ function LeavePolicyPanel({ notify }) {
   }, [policy]);
 
   const updateField = (leaveType, tier, value) => {
-    setForm((f) => ({
-      ...f,
+    setForm((current) => ({
+      ...current,
       [leaveType]: {
-        ...f[leaveType],
-        [tier]: value === "" ? "" : Number(value),
+        ...current[leaveType],
+        [tier]: value,
       },
     }));
   };
 
+  const savedForm = {
+    EL: {
+      admin: policy?.EL?.admin ?? 18,
+      default: policy?.EL?.default ?? 15,
+    },
+    SL: {
+      admin: policy?.SL?.admin ?? 12,
+      default: policy?.SL?.default ?? 12,
+    },
+  };
+
+  const isDirty =
+    Number(form.EL.admin) !== Number(savedForm.EL.admin) ||
+    Number(form.EL.default) !== Number(savedForm.EL.default) ||
+    Number(form.SL.admin) !== Number(savedForm.SL.admin) ||
+    Number(form.SL.default) !== Number(savedForm.SL.default);
+
   const submit = () => {
-    setLeavePolicy.mutate(
-      {
-        EL: {
-          admin: Number(form.EL.admin) || 0,
-          default: Number(form.EL.default) || 0,
-        },
-        SL: {
-          admin: Number(form.SL.admin) || 0,
-          default: Number(form.SL.default) || 0,
-        },
+    if (locked || setLeavePolicy.isPending || !isDirty) return;
+
+    const values = [
+      form.EL.admin,
+      form.EL.default,
+      form.SL.admin,
+      form.SL.default,
+    ];
+
+    if (
+      values.some(
+        (value) =>
+          value === "" || !Number.isFinite(Number(value)) || Number(value) < 0,
+      )
+    ) {
+      notify("error", "Please enter valid leave entitlement values");
+      return;
+    }
+
+    const payload = {
+      EL: {
+        admin: Number(form.EL.admin),
+        default: Number(form.EL.default),
       },
-      {
-        onSuccess: () => notify("success", "Leave policy saved"),
-        onError: (e) =>
-          notify("error", errMsg(e, "Could not update leave policy")),
+      SL: {
+        admin: Number(form.SL.admin),
+        default: Number(form.SL.default),
       },
-    );
+    };
+
+    setLeavePolicy.mutate(payload, {
+      onSuccess: (response) => {
+        if (response?.success !== true) {
+          notify(
+            "error",
+            response?.message || "Server did not confirm the policy update",
+          );
+          return;
+        }
+
+        const savedPolicy = response.policy || payload;
+        setForm({
+          EL: {
+            admin: savedPolicy.EL?.admin ?? payload.EL.admin,
+            default: savedPolicy.EL?.default ?? payload.EL.default,
+          },
+          SL: {
+            admin: savedPolicy.SL?.admin ?? payload.SL.admin,
+            default: savedPolicy.SL?.default ?? payload.SL.default,
+          },
+        });
+      },
+      onError: (error) => {
+        notify(
+          "error",
+          error?.response?.data?.message ||
+            error?.message ||
+            "Could not update leave policy",
+        );
+      },
+    });
   };
 
   return (
@@ -2196,6 +2270,15 @@ function LeavePolicyPanel({ notify }) {
         {policyQuery.isLoading ? (
           <div className="flex items-center justify-center py-10 text-slate-400">
             <Loader2 className="w-5 h-5 animate-spin" />
+          </div>
+        ) : policyQuery.isError ? (
+          <div className="flex flex-col items-center gap-3 py-8">
+            <p className="text-sm text-rose-600">
+              Could not load leave policy.
+            </p>
+            <Button onClick={() => policyQuery.refetch()} variant="secondary">
+              Try again
+            </Button>
           </div>
         ) : (
           <>
@@ -2221,7 +2304,7 @@ function LeavePolicyPanel({ notify }) {
                     step="0.5"
                     className={inputCls}
                     value={form.EL.admin}
-                    disabled={locked}
+                    disabled={locked || setLeavePolicy.isPending}
                     onChange={(e) => updateField("EL", "admin", e.target.value)}
                   />
                 </Field>
@@ -2232,13 +2315,14 @@ function LeavePolicyPanel({ notify }) {
                     step="0.5"
                     className={inputCls}
                     value={form.EL.default}
-                    disabled={locked}
+                    disabled={locked || setLeavePolicy.isPending}
                     onChange={(e) =>
                       updateField("EL", "default", e.target.value)
                     }
                   />
                 </Field>
               </div>
+
               <div className="flex flex-col gap-4 min-w-0">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                   Sick Leave (SL) — per year
@@ -2250,7 +2334,7 @@ function LeavePolicyPanel({ notify }) {
                     step="0.5"
                     className={inputCls}
                     value={form.SL.admin}
-                    disabled={locked}
+                    disabled={locked || setLeavePolicy.isPending}
                     onChange={(e) => updateField("SL", "admin", e.target.value)}
                   />
                 </Field>
@@ -2261,7 +2345,7 @@ function LeavePolicyPanel({ notify }) {
                     step="0.5"
                     className={inputCls}
                     value={form.SL.default}
-                    disabled={locked}
+                    disabled={locked || setLeavePolicy.isPending}
                     onChange={(e) =>
                       updateField("SL", "default", e.target.value)
                     }
@@ -2270,16 +2354,31 @@ function LeavePolicyPanel({ notify }) {
               </div>
             </div>
 
-            <div className="flex justify-end pt-5">
+            <div className="flex items-center justify-between gap-3 pt-5">
+              <span className="text-xs text-slate-500">
+                {setLeavePolicy.isPending
+                  ? "Updating policy..."
+                  : isDirty
+                    ? "Unsaved changes"
+                    : "All changes saved"}
+              </span>
               <Button
                 onClick={submit}
-                disabled={locked || setLeavePolicy.isPending}
+                disabled={locked || !isDirty || setLeavePolicy.isPending}
                 className="w-full sm:w-auto"
               >
                 {setLeavePolicy.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : isDirty ? (
                   "Save policy"
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Saved
+                  </>
                 )}
               </Button>
             </div>
