@@ -12,7 +12,10 @@ const { createNotification } = require("./Notification.utils");
 const { sendEmail } = require("./nodemailer.utils");
 const { getISTDateParts, istDateFromYMD } = require("./Istdate.utils");
 const { formatDate, escapeHtml } = require("./helpers/emailtemp");
-const { buildTimesheetAlertEmail, statusLabel } = require("./helpers/timesheetemailtemp");
+const {
+  buildTimesheetAlertEmail,
+  statusLabel,
+} = require("./helpers/timesheetemailtemp");
 
 require("dotenv").config();
 
@@ -30,6 +33,7 @@ const PAGE_PATH_BY_MODEL = {
 };
 
 const PENDING_STATUSES = [
+  "pending_team_lead",
   "pending_manager",
   "pending_reporting_manager",
   "pending_coadmin",
@@ -69,11 +73,14 @@ const mergeSettings = (doc) => {
   return {
     alerts: { ...DEFAULT_ALERTS, ...(source.alerts || {}) },
     submission_deadline_weekday:
-      source.submission_deadline_weekday ?? DEFAULT_SETTINGS.submission_deadline_weekday,
+      source.submission_deadline_weekday ??
+      DEFAULT_SETTINGS.submission_deadline_weekday,
     submission_deadline_hour:
-      source.submission_deadline_hour ?? DEFAULT_SETTINGS.submission_deadline_hour,
+      source.submission_deadline_hour ??
+      DEFAULT_SETTINGS.submission_deadline_hour,
     submission_deadline_minute:
-      source.submission_deadline_minute ?? DEFAULT_SETTINGS.submission_deadline_minute,
+      source.submission_deadline_minute ??
+      DEFAULT_SETTINGS.submission_deadline_minute,
     submission_reminder_hours_before:
       Array.isArray(source.submission_reminder_hours_before) &&
       source.submission_reminder_hours_before.length
@@ -82,14 +89,18 @@ const mergeSettings = (doc) => {
     approval_review_hours:
       source.approval_review_hours ?? DEFAULT_SETTINGS.approval_review_hours,
     approval_reminder_repeat_hours:
-      source.approval_reminder_repeat_hours ?? DEFAULT_SETTINGS.approval_reminder_repeat_hours,
+      source.approval_reminder_repeat_hours ??
+      DEFAULT_SETTINGS.approval_reminder_repeat_hours,
     approval_reminder_max_count:
-      source.approval_reminder_max_count ?? DEFAULT_SETTINGS.approval_reminder_max_count,
+      source.approval_reminder_max_count ??
+      DEFAULT_SETTINGS.approval_reminder_max_count,
   };
 };
 
 const getSettings = async (organisation_id) => {
-  const doc = await TimesheetNotificationSettings.findOne({ organisation_id }).lean();
+  const doc = await TimesheetNotificationSettings.findOne({
+    organisation_id,
+  }).lean();
   return mergeSettings(doc);
 };
 
@@ -97,7 +108,10 @@ const guarded = (fn, label) => async (payload) => {
   try {
     return await fn(payload);
   } catch (err) {
-    console.error(`[timesheet-notify] ${label} failed:`, err && err.stack ? err.stack : err);
+    console.error(
+      `[timesheet-notify] ${label} failed:`,
+      err && err.stack ? err.stack : err,
+    );
     return null;
   }
 };
@@ -109,7 +123,9 @@ const loadPerson = async (model, id, organisation_id) => {
 
   if (model === "SuperAdmin") {
     if (String(id) !== String(organisation_id)) return null;
-    const doc = await SuperAdmin.findById(id).select("f_name l_name email organisation_name").lean();
+    const doc = await SuperAdmin.findById(id)
+      .select("f_name l_name email organisation_name")
+      .lean();
     if (!doc) return null;
     return {
       id,
@@ -148,7 +164,15 @@ const resolveNameAnyModel = async (id, organisation_id) => {
   return "";
 };
 
-const linkFor = (model) => `${PORTAL_BASE}${PAGE_PATH_BY_MODEL[model] || "/login"}`;
+const linkFor = (model) =>
+  `${PORTAL_BASE}${PAGE_PATH_BY_MODEL[model] || "/login"}`;
+
+// A Team Lead approves from the Approvals tab, like a manager.
+const TEAM_APPROVALS_PATH = "/employee-timesheet?tab=approvals";
+const approverLink = (ts, model) =>
+  ts.status === "pending_team_lead"
+    ? `${PORTAL_BASE}${TEAM_APPROVALS_PATH}`
+    : linkFor(model);
 
 const periodLabel = (ts) => {
   const lastDay = new Date(new Date(ts.week_end).getTime() - DAY_MS);
@@ -202,21 +226,34 @@ const claim = async ({ organisation_id, eventKey, type, recipient, refs }) => {
         attempts: { $lt: MAX_SEND_ATTEMPTS },
         $or: [
           { status: "failed" },
-          { status: "pending", updatedAt: { $lt: new Date(Date.now() - STALE_PENDING_MS) } },
+          {
+            status: "pending",
+            updatedAt: { $lt: new Date(Date.now() - STALE_PENDING_MS) },
+          },
         ],
       },
       { $set: { status: "pending" }, $inc: { attempts: 1 } },
-      { new: true }
+      { new: true },
     );
   }
 };
 
-const dispatch = async ({ organisation_id, eventKey, type, recipient, build, refs = {} }) => {
+const dispatch = async ({
+  organisation_id,
+  eventKey,
+  type,
+  recipient,
+  build,
+  refs = {},
+}) => {
   let entry;
   try {
     entry = await claim({ organisation_id, eventKey, type, recipient, refs });
   } catch (err) {
-    console.error(`[timesheet-notify] could not record ${type} (${eventKey}):`, err.message);
+    console.error(
+      `[timesheet-notify] could not record ${type} (${eventKey}):`,
+      err.message,
+    );
     return false;
   }
   if (!entry) return false;
@@ -228,20 +265,35 @@ const dispatch = async ({ organisation_id, eventKey, type, recipient, build, ref
     await sendEmail({ to: recipient.email, subject, html: built.html });
     await TimesheetNotificationLog.updateOne(
       { _id: entry._id },
-      { $set: { status: "sent", subject, sent_at: new Date(), error: "" } }
+      { $set: { status: "sent", subject, sent_at: new Date(), error: "" } },
     );
     return true;
   } catch (err) {
-    console.error(`[timesheet-notify] ${type} email to ${recipient.email} failed:`, err.message);
+    console.error(
+      `[timesheet-notify] ${type} email to ${recipient.email} failed:`,
+      err.message,
+    );
     await TimesheetNotificationLog.updateOne(
       { _id: entry._id },
-      { $set: { status: "failed", subject, error: String(err.message || err).slice(0, 500) } }
-    ).catch((logErr) => console.error("[timesheet-notify] failed to store error:", logErr.message));
+      {
+        $set: {
+          status: "failed",
+          subject,
+          error: String(err.message || err).slice(0, 500),
+        },
+      },
+    ).catch((logErr) =>
+      console.error(
+        "[timesheet-notify] failed to store error:",
+        logErr.message,
+      ),
+    );
     return false;
   }
 };
 
-const submittedAtMs = (ts) => (ts.submitted_at ? new Date(ts.submitted_at).getTime() : 0);
+const submittedAtMs = (ts) =>
+  ts.submitted_at ? new Date(ts.submitted_at).getTime() : 0;
 
 const _notifyTimesheetPending = async ({
   timesheetId,
@@ -260,10 +312,18 @@ const _notifyTimesheetPending = async ({
   let sent = 0;
 
   for (const target of approverTargets(ts)) {
-    const approver = await loadPerson(target.model, target.id, ts.organisation_id);
+    const approver = await loadPerson(
+      target.model,
+      target.id,
+      ts.organisation_id,
+    );
     if (!approver || !approver.active) continue;
 
-    const event = escalated ? "escalated" : forwarded ? "forwarded" : "submitted";
+    const event = escalated
+      ? "escalated"
+      : forwarded
+        ? "forwarded"
+        : "submitted";
     const notificationMessage = escalated
       ? `A timesheet from ${ownerName} has been escalated to you for review (${period}).`
       : forwarded
@@ -281,7 +341,10 @@ const _notifyTimesheetPending = async ({
           ? "Timesheet Forwarded for Approval"
           : "Timesheet Awaiting Approval",
       message: notificationMessage,
-      link: PAGE_PATH_BY_MODEL[target.model] || null,
+      link:
+        ts.status === "pending_team_lead"
+          ? TEAM_APPROVALS_PATH
+          : PAGE_PATH_BY_MODEL[target.model] || null,
       priority: "high",
       meta: { timesheetId: ts._id, status: ts.status, event },
     });
@@ -313,8 +376,9 @@ const _notifyTimesheetPending = async ({
             ["Status", statusLabel(ts.status)],
             ["Submitted on", formatDate(ts.submitted_at)],
           ],
-          actionText: "Review the logged time and approve or reject this timesheet.",
-          link: linkFor(approver.model),
+          actionText:
+            "Review the logged time and approve or reject this timesheet.",
+          link: approverLink(ts, approver.model),
           linkLabel: "Review timesheet",
         }),
       }),
@@ -340,7 +404,8 @@ const _notifyTimesheetDecision = async ({ timesheetId }) => {
   const reviewerName = reviewerId
     ? await resolveNameAnyModel(reviewerId, ts.organisation_id)
     : "";
-  const reviewedBy = reviewerName || (isApproved ? "Approved automatically" : "Your approver");
+  const reviewedBy =
+    reviewerName || (isApproved ? "Approved automatically" : "Your approver");
   const period = periodLabel(ts);
   const remarks = ts.remarks || "";
 
@@ -399,14 +464,26 @@ const _notifyTimesheetDecision = async ({ timesheetId }) => {
           ? ""
           : "Review the feedback, correct your time logs and submit the timesheet again.",
         link: linkFor(owner.model),
-        linkLabel: isApproved ? "View timesheet" : "Correct and resubmit timesheet",
+        linkLabel: isApproved
+          ? "View timesheet"
+          : "Correct and resubmit timesheet",
       }),
     }),
-  })) ? 1 : 0;
+  }))
+    ? 1
+    : 0;
 };
 
-const sendApprovalReminder = async ({ timesheetId, sequence, since, settings }) => {
-  const ts = await Timesheet.findOne({ _id: timesheetId, status: { $in: PENDING_STATUSES } }).lean();
+const sendApprovalReminder = async ({
+  timesheetId,
+  sequence,
+  since,
+  settings,
+}) => {
+  const ts = await Timesheet.findOne({
+    _id: timesheetId,
+    status: { $in: PENDING_STATUSES },
+  }).lean();
   if (!ts) return 0;
   if (new Date(ts.updatedAt).getTime() !== since.getTime()) return 0;
 
@@ -414,11 +491,18 @@ const sendApprovalReminder = async ({ timesheetId, sequence, since, settings }) 
   const ownerName = owner ? owner.name : "An employee";
   const period = periodLabel(ts);
   const waitingHours = Math.floor((Date.now() - since.getTime()) / HOUR_MS);
-  const waiting = waitingHours >= 48 ? `${Math.floor(waitingHours / 24)} days` : `${waitingHours} hours`;
+  const waiting =
+    waitingHours >= 48
+      ? `${Math.floor(waitingHours / 24)} days`
+      : `${waitingHours} hours`;
   let sent = 0;
 
   for (const target of approverTargets(ts)) {
-    const approver = await loadPerson(target.model, target.id, ts.organisation_id);
+    const approver = await loadPerson(
+      target.model,
+      target.id,
+      ts.organisation_id,
+    );
     if (!canEmail(approver)) continue;
 
     const ok = await dispatch({
@@ -440,10 +524,14 @@ const sendApprovalReminder = async ({ timesheetId, sequence, since, settings }) 
             ["Total hours", totalsLabel(ts)],
             ["Status", statusLabel(ts.status)],
             ["Waiting since", formatDate(since)],
-            ["Reminder", `${sequence} of ${settings.approval_reminder_max_count}`],
+            [
+              "Reminder",
+              `${sequence} of ${settings.approval_reminder_max_count}`,
+            ],
           ],
-          actionText: "Approve or reject this timesheet so the employee is not left waiting.",
-          link: linkFor(approver.model),
+          actionText:
+            "Approve or reject this timesheet so the employee is not left waiting.",
+          link: approverLink(ts, approver.model),
           linkLabel: "Review timesheet",
         }),
       }),
@@ -457,7 +545,9 @@ const sendApprovalReminder = async ({ timesheetId, sequence, since, settings }) 
 const getWeekBoundsIST = (anchor = new Date()) => {
   const { year, month, day, weekday } = getISTDateParts(anchor);
   const diffToMonday = weekday === 0 ? -6 : 1 - weekday;
-  const start = new Date(istDateFromYMD(year, month, day).getTime() + diffToMonday * DAY_MS);
+  const start = new Date(
+    istDateFromYMD(year, month, day).getTime() + diffToMonday * DAY_MS,
+  );
   return { start, end: new Date(start.getTime() + 7 * DAY_MS) };
 };
 
@@ -466,7 +556,7 @@ const deadlineFor = (settings, weekStart) =>
     weekStart.getTime() +
       (settings.submission_deadline_weekday - 1) * DAY_MS +
       settings.submission_deadline_hour * HOUR_MS +
-      settings.submission_deadline_minute * 60 * 1000
+      settings.submission_deadline_minute * 60 * 1000,
   );
 
 const pickOffset = (offsets, hoursLeft) => {
@@ -482,7 +572,11 @@ const runSubmissionReminders = async (now = new Date()) => {
     { $match: { status: "draft", log_date: { $gte: start, $lt: end } } },
     {
       $group: {
-        _id: { org: "$organisation_id", by: "$logged_by", model: "$logged_by_model" },
+        _id: {
+          org: "$organisation_id",
+          by: "$logged_by",
+          model: "$logged_by_model",
+        },
         minutes: { $sum: "$duration_minutes" },
       },
     },
@@ -497,7 +591,9 @@ const runSubmissionReminders = async (now = new Date()) => {
   })
     .select("organisation_id owner")
     .lean();
-  const submittedSet = new Set(alreadySubmitted.map((t) => `${t.organisation_id}:${t.owner}`));
+  const submittedSet = new Set(
+    alreadySubmitted.map((t) => `${t.organisation_id}:${t.owner}`),
+  );
 
   const settingsCache = new Map();
   let sent = 0;
@@ -505,7 +601,8 @@ const runSubmissionReminders = async (now = new Date()) => {
   for (const group of groups) {
     try {
       const orgKey = String(group._id.org);
-      if (!settingsCache.has(orgKey)) settingsCache.set(orgKey, await getSettings(group._id.org));
+      if (!settingsCache.has(orgKey))
+        settingsCache.set(orgKey, await getSettings(group._id.org));
       const settings = settingsCache.get(orgKey);
 
       if (!settings.alerts.submission_reminder) continue;
@@ -514,11 +611,15 @@ const runSubmissionReminders = async (now = new Date()) => {
       const deadline = deadlineFor(settings, start);
       const offset = pickOffset(
         settings.submission_reminder_hours_before,
-        (deadline.getTime() - now.getTime()) / HOUR_MS
+        (deadline.getTime() - now.getTime()) / HOUR_MS,
       );
       if (offset === null) continue;
 
-      const person = await loadPerson(group._id.model, group._id.by, group._id.org);
+      const person = await loadPerson(
+        group._id.model,
+        group._id.by,
+        group._id.org,
+      );
       if (!canEmail(person)) continue;
 
       const period = `${formatDate(start)} - ${formatDate(new Date(end.getTime() - DAY_MS))}`;
@@ -551,7 +652,8 @@ const runSubmissionReminders = async (now = new Date()) => {
               ["Status", "Not submitted"],
               ["Deadline", `${deadlineText} IST`],
             ],
-            actionText: "Review your time logs and submit your timesheet before the deadline.",
+            actionText:
+              "Review your time logs and submit your timesheet before the deadline.",
             link: linkFor(person.model),
             linkLabel: "Submit timesheet",
           }),
@@ -559,7 +661,10 @@ const runSubmissionReminders = async (now = new Date()) => {
       });
       if (ok) sent += 1;
     } catch (err) {
-      console.error("[timesheet-notify] submission reminder error:", err.message);
+      console.error(
+        "[timesheet-notify] submission reminder error:",
+        err.message,
+      );
     }
   }
 
@@ -591,11 +696,17 @@ const runApprovalReminders = async (now = new Date()) => {
       const sequence =
         1 +
         Math.floor(
-          (elapsedHours - settings.approval_review_hours) / settings.approval_reminder_repeat_hours
+          (elapsedHours - settings.approval_review_hours) /
+            settings.approval_reminder_repeat_hours,
         );
       if (sequence > settings.approval_reminder_max_count) continue;
 
-      sent += await sendApprovalReminder({ timesheetId: item._id, sequence, since, settings });
+      sent += await sendApprovalReminder({
+        timesheetId: item._id,
+        sequence,
+        since,
+        settings,
+      });
     } catch (err) {
       console.error("[timesheet-notify] approval reminder error:", err.message);
     }
@@ -611,17 +722,30 @@ const _notifyJobAssigned = async ({ jobId }) => {
   const settings = await getSettings(job.organisation_id);
   if (!settings.alerts.job_assigned) return 0;
 
-  const assignee = await loadPerson(job.assigned_to_model, job.assigned_to, job.organisation_id);
+  const assignee = await loadPerson(
+    job.assigned_to_model,
+    job.assigned_to,
+    job.organisation_id,
+  );
   if (!canEmail(assignee)) return 0;
 
-  const assigner = await loadPerson(job.assigned_by_model, job.assigned_by, job.organisation_id);
+  const assigner = await loadPerson(
+    job.assigned_by_model,
+    job.assigned_by,
+    job.organisation_id,
+  );
   const assignerName = assigner ? assigner.name : "Your manager";
   const project = job.project
-    ? await TSProject.findOne({ _id: job.project, organisation_id: job.organisation_id })
+    ? await TSProject.findOne({
+        _id: job.project,
+        organisation_id: job.organisation_id,
+      })
         .select("name")
         .lean()
     : null;
-  const description = job.description ? String(job.description).slice(0, 300) : "";
+  const description = job.description
+    ? String(job.description).slice(0, 300)
+    : "";
 
   return (await dispatch({
     organisation_id: job.organisation_id,
@@ -636,23 +760,36 @@ const _notifyJobAssigned = async ({ jobId }) => {
         headerTitle: "New Job Assigned",
         recipientName: assignee.name,
         intro: `<strong>${escapeHtml(assignerName)}</strong> has assigned you a new job${
-          project ? ` under the project <strong>${escapeHtml(project.name)}</strong>` : ""
+          project
+            ? ` under the project <strong>${escapeHtml(project.name)}</strong>`
+            : ""
         }.`,
         rows: [
           ["Job", job.title],
           ["Project", project ? project.name : ""],
           ["Assigned by", assignerName],
-          ["Priority", job.priority ? job.priority.charAt(0).toUpperCase() + job.priority.slice(1) : ""],
+          [
+            "Priority",
+            job.priority
+              ? job.priority.charAt(0).toUpperCase() + job.priority.slice(1)
+              : "",
+          ],
           ["Due date", job.due_date ? formatDate(job.due_date) : ""],
-          ["Estimated hours", job.estimated_hours ? `${job.estimated_hours}h` : ""],
+          [
+            "Estimated hours",
+            job.estimated_hours ? `${job.estimated_hours}h` : "",
+          ],
           ["Description", description],
         ],
-        actionText: "Open your timesheet and start logging time against this job.",
+        actionText:
+          "Open your timesheet and start logging time against this job.",
         link: linkFor(assignee.model),
         linkLabel: "Open timesheet",
       }),
     }),
-  })) ? 1 : 0;
+  }))
+    ? 1
+    : 0;
 };
 
 const _notifyProjectMembersAdded = async ({ projectId, memberIds }) => {
@@ -663,15 +800,25 @@ const _notifyProjectMembersAdded = async ({ projectId, memberIds }) => {
   if (!settings.alerts.project_member_added) return 0;
 
   const wanted = new Set((memberIds || []).map(String));
-  const targets = (project.members || []).filter((m) => wanted.has(String(m.member)));
+  const targets = (project.members || []).filter((m) =>
+    wanted.has(String(m.member)),
+  );
   if (!targets.length) return 0;
 
-  const owner = await loadPerson(project.owner_model, project.owner, project.organisation_id);
+  const owner = await loadPerson(
+    project.owner_model,
+    project.owner,
+    project.organisation_id,
+  );
   const ownerName = owner ? owner.name : "The project owner";
   let sent = 0;
 
   for (const target of targets) {
-    const member = await loadPerson(target.member_model, target.member, project.organisation_id);
+    const member = await loadPerson(
+      target.member_model,
+      target.member,
+      project.organisation_id,
+    );
     if (!canEmail(member)) continue;
 
     const ok = await dispatch({
@@ -691,10 +838,14 @@ const _notifyProjectMembersAdded = async ({ projectId, memberIds }) => {
             ["Project", project.name],
             ["Project code", project.code],
             ["Added by", ownerName],
-            ["Start date", project.start_date ? formatDate(project.start_date) : ""],
+            [
+              "Start date",
+              project.start_date ? formatDate(project.start_date) : "",
+            ],
             ["End date", project.end_date ? formatDate(project.end_date) : ""],
           ],
-          actionText: "Watch for jobs assigned under this project and log your time against them.",
+          actionText:
+            "Watch for jobs assigned under this project and log your time against them.",
           link: linkFor(member.model),
           linkLabel: "Open timesheet",
         }),
@@ -712,8 +863,17 @@ module.exports = {
   getSettings,
   runSubmissionReminders,
   runApprovalReminders,
-  notifyTimesheetPending: guarded(_notifyTimesheetPending, "notifyTimesheetPending"),
-  notifyTimesheetDecision: guarded(_notifyTimesheetDecision, "notifyTimesheetDecision"),
+  notifyTimesheetPending: guarded(
+    _notifyTimesheetPending,
+    "notifyTimesheetPending",
+  ),
+  notifyTimesheetDecision: guarded(
+    _notifyTimesheetDecision,
+    "notifyTimesheetDecision",
+  ),
   notifyJobAssigned: guarded(_notifyJobAssigned, "notifyJobAssigned"),
-  notifyProjectMembersAdded: guarded(_notifyProjectMembersAdded, "notifyProjectMembersAdded"),
+  notifyProjectMembersAdded: guarded(
+    _notifyProjectMembersAdded,
+    "notifyProjectMembersAdded",
+  ),
 };

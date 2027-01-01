@@ -200,7 +200,8 @@ function AutoForwardBadge({ request }) {
 // (submitted → forwarded / auto-forwarded → approved / rejected).
 
 const MODEL_ROLE = {
-  User: "Employee",
+  // A "User" who receives or acts on a fix request is the team lead.
+  User: "Team Lead",
   Manager: "Manager",
   Admin: "Admin",
   SuperAdmin: "Super Admin",
@@ -229,12 +230,16 @@ export const getFixStatusLabel = (r) => {
   const hist = r.history || [];
   const last = hist[hist.length - 1];
   if (r.status === "APPROVED" && last?.by_name)
-    return `Approved by ${last.by_name}`;
+    return `Approved by ${personText(last.by_name, last.by_model)}`;
   if (r.status === "REJECTED" && last?.by_name)
-    return `Rejected by ${last.by_name}`;
+    return `Rejected by ${personText(last.by_name, last.by_model)}`;
   if (r.status === "PENDING") {
-    const to = r.current_handler_name || last?.to_name;
-    if (!to) return null;
+    const name = r.current_handler_name || last?.to_name;
+    if (!name) return null;
+    const to = personText(
+      name,
+      r.current_handler_name ? r.currentHandlerModel : last?.to_model,
+    );
     if (last?.action === "FORWARDED") return `Forwarded to ${to}`;
     if (last?.action === "AUTO_FORWARDED") return `Auto-forwarded to ${to}`;
     return `Pending with ${to}`;

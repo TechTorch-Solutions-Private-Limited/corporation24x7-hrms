@@ -1,3 +1,4 @@
+const { decisionGate } = require("../utils/approvalFlow.utils");
 const express = require("express");
 const userrouter = express.Router();
 const { applyGate } = require("../utils/approvalFlow.utils");
@@ -241,6 +242,27 @@ userrouter.post(
   employeemiddleware,
   supportUpload.array("attachments", 5),
   asyncHandler(sendSupportRequest),
+);
+
+const {
+  getTeamLeadLeaves,
+  decideTeamLeadLeave,
+} = require("../controllers/user.controller");
+
+userrouter.get(
+  "/team-lead/leaves",
+  employeemiddleware,
+  asyncHandler(getTeamLeadLeaves),
+);
+userrouter.post(
+  "/team-lead/leaves/decide",
+  employeemiddleware,
+  // Approve / reject follow the manager's notice-day window; forward is always open.
+  (req, res, next) =>
+    req.body.decision === "forward"
+      ? next()
+      : decisionGate("Manager", "leave")(req, res, next),
+  asyncHandler(decideTeamLeadLeave),
 );
 
 module.exports = userrouter;

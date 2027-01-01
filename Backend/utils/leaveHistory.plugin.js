@@ -16,7 +16,13 @@ const mongoose = require("mongoose");
  * tracking page. History can never block a save: every failure is swallowed.
  */
 
-const ACTIONS = ["applied", "forwarded", "auto_forwarded", "approved", "rejected"];
+const ACTIONS = [
+  "applied",
+  "forwarded",
+  "auto_forwarded",
+  "approved",
+  "rejected",
+];
 
 const historyEntrySchema = new mongoose.Schema(
   {
@@ -48,7 +54,11 @@ const getModels = () => ({
 });
 
 const roleLabel = (model, doc) => {
-  if (model === "User") return "Employee";
+  if (model === "User") {
+    return doc?.employeeType === "Team Lead" || doc?.isTeamLead
+      ? "Team Lead"
+      : "Employee";
+  }
   if (model === "SuperAdmin") return "Super Admin";
   if (model === "Admin") {
     return doc?.reporting_manager_model === "Admin" ? "Co-Admin" : "Admin";
@@ -79,7 +89,8 @@ const suffixModel = (status = "") => {
  * store the model next to the id.
  */
 const resolveHistoryActor = async (id, hintModel) => {
-  if (!id) return { id: null, model: hintModel || null, name: null, role: null };
+  if (!id)
+    return { id: null, model: hintModel || null, name: null, role: null };
   try {
     const models = getModels();
     const order = [hintModel, "Manager", "Admin", "User", "SuperAdmin"].filter(
@@ -91,16 +102,28 @@ const resolveHistoryActor = async (id, hintModel) => {
           ? "f_name l_name organisation_name"
           : m === "Admin"
             ? "f_name l_name reporting_manager_model"
-            : "f_name l_name";
+            : m === "User"
+              ? "f_name l_name employeeType isTeamLead"
+              : "f_name l_name";
       const doc = await models[m].findById(id).select(select).lean();
       if (doc) {
-        return { id, model: m, name: fullName(doc, m), role: roleLabel(m, doc) };
+        return {
+          id,
+          model: m,
+          name: fullName(doc, m),
+          role: roleLabel(m, doc),
+        };
       }
     }
   } catch (_) {
     /* history must never break the caller */
   }
-  return { id, model: hintModel || null, name: null, role: roleLabel(hintModel) };
+  return {
+    id,
+    model: hintModel || null,
+    name: null,
+    role: roleLabel(hintModel),
+  };
 };
 
 const actorFields = (prefix, actor) => ({
@@ -212,12 +235,14 @@ function leaveHistoryPlugin(schema, { applicantField, applicantModel }) {
           hint === "SuperAdmin" && !byId
             ? await resolveHistoryActor(this.organisation_id, "SuperAdmin")
             : await resolveHistoryActor(byId, hint);
-        const remark = typeof this.remarks === "string" ? this.remarks.trim() : "";
+        const remark =
+          typeof this.remarks === "string" ? this.remarks.trim() : "";
         entry = {
           action: isApproved ? "approved" : "rejected",
           status,
           ...actorFields("by", by),
-          note: remark && !/^(approved|rejected) by/i.test(remark) ? remark : null,
+          note:
+            remark && !/^(approved|rejected) by/i.test(remark) ? remark : null,
           auto: false,
           at: new Date(),
         };

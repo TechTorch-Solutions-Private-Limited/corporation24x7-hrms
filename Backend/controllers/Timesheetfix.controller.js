@@ -9,6 +9,7 @@ const {
   resolveActor,
   resolveOrgId,
   httpError,
+  getTeamLeadTimesheetStep,
 } = require("../utils/heirarchy.utils");
 const {
   ESCALATION_DAYS,
@@ -341,12 +342,15 @@ const createFixRequest = async (req, res, next) => {
       httpError("Requested time is the same as the current time", 400),
     );
 
-  // first approver: direct reporting manager (Admin/Manager/SuperAdmin if direct)
-  const first = await resolveDirectReportingManager({
-    actorId: actor.id,
-    actorModel: actor.model,
-    organisation_id,
-  });
+  // first approver: the employee's Team Lead, otherwise the reporting manager
+  const leadStep = await getTeamLeadTimesheetStep(actor, organisation_id);
+  const first = leadStep
+    ? { handler: leadStep.handler, model: "User" }
+    : await resolveDirectReportingManager({
+        actorId: actor.id,
+        actorModel: actor.model,
+        organisation_id,
+      });
   if (!first)
     return next(httpError("No manager assigned to route this request", 400));
 
@@ -621,16 +625,20 @@ const forwardFixRequest = async (req, res, next) => {
   if (!fix) return next(httpError("Fix request not found", 404));
   if (fix.status !== "PENDING")
     return next(httpError("Request is already closed", 400));
-  if (!["Manager", "Admin"].includes(actor.model))
-    return next(
-      httpError("Only a Manager or Admin can forward a request", 403),
-    );
   if (!canActOnFix(fix, actor))
     return next(httpError("This request is not in your queue", 403));
 
-  const next_ = await getNextHandler(actor.id, actor.model, organisation_id, {
-    allowSuperAdmin: false,
-  });
+  // A Team Lead forwards to the requester's own reporting manager.
+  const next_ =
+    actor.model === "User"
+      ? await resolveDirectReportingManager({
+          actorId: fix.requester,
+          actorModel: fix.requester_model,
+          organisation_id,
+        })
+      : await getNextHandler(actor.id, actor.model, organisation_id, {
+          allowSuperAdmin: false,
+        });
   if (!next_)
     return next(
       httpError(

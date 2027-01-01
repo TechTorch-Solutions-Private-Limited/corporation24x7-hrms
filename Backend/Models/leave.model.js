@@ -62,6 +62,8 @@ const leaveSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: [
+      "pending_team_lead",
+      "rejected_team_lead",
       "pending_manager",
       "approved_manager",
       "rejected_manager",
@@ -85,7 +87,7 @@ const leaveSchema = new mongoose.Schema({
   },
   directed_to_model: {
     type: String,
-    enum: ["Manager", "Admin", "SuperAdmin"],
+    enum: ["User", "Manager", "Admin", "SuperAdmin"],
   },
   handlerChain: [{ type: mongoose.Schema.Types.ObjectId }],
   handler_assigned_at: { type: Date, default: Date.now },
@@ -100,9 +102,15 @@ const leaveSchema = new mongoose.Schema({
   },
   forwardedByModel: { type: String, enum: ["Admin"], default: null },
   approvedBy: { type: mongoose.Schema.Types.ObjectId },
-  approvedByModel: { type: String, enum: ["Manager", "Admin", "SuperAdmin"] },
+  approvedByModel: {
+    type: String,
+    enum: ["User", "Manager", "Admin", "SuperAdmin"],
+  },
   rejectedBy: { type: mongoose.Schema.Types.ObjectId },
-  rejectedByModel: { type: String, enum: ["Manager", "Admin", "SuperAdmin"] },
+  rejectedByModel: {
+    type: String,
+    enum: ["User", "Manager", "Admin", "SuperAdmin"],
+  },
   remarks: { type: String },
   createdAt: { type: Date, default: Date.now },
   deleteAt: { type: Date, default: null, index: { expires: 0 } },

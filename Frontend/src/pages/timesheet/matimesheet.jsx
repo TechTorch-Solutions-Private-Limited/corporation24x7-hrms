@@ -1826,9 +1826,11 @@ export default function ManagerTimesheet() {
                                 <span className="text-[#730042]">
                                   {" "}
                                   ·{" "}
-                                  {j.assigned_to_model === "User"
-                                    ? "Employee"
-                                    : j.assigned_to_model}
+                                  {j.assigned_to_info?.role === "Team Lead"
+                                    ? "Team Lead"
+                                    : j.assigned_to_model === "User"
+                                      ? "Employee"
+                                      : j.assigned_to_model}
                                 </span>
                               )}
                             </div>
@@ -2774,7 +2776,13 @@ export default function ManagerTimesheet() {
             <option value="">Select target…</option>
             {targets.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} ({t.model === "User" ? "Employee" : t.model})
+                {t.name} (
+                {t.model === "User"
+                  ? t.role === "Team Lead"
+                    ? "Team Lead"
+                    : "Employee"
+                  : t.model}
+                )
               </option>
             ))}
           </Sel>

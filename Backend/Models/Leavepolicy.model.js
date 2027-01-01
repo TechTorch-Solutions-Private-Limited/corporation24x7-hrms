@@ -25,7 +25,9 @@ const leavePolicySchema = new mongoose.Schema(
       default: { type: Number, default: 12 },
     },
     locked: { type: Boolean, default: false },
-    // Days before the start date. 0 = rule off. Editable even when locked.
+    // Set on the first "Save rules". noticeDays cannot change after that.
+    noticeLocked: { type: Boolean, default: false },
+    // Days before the start date. 0 = rule off.
     noticeDays: {
       elApply: { type: Number, default: 15, min: 0, max: 365 },
       elManager: { type: Number, default: 15, min: 0, max: 365 },

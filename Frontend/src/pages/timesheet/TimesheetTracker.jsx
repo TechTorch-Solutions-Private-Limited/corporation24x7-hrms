@@ -33,6 +33,7 @@ const ROLE_FROM_STATUS = (status = "") => {
   if (status === "pending_coadmin") return "Co-Admin";
   if (status === "pending_admin") return "Admin";
   if (status === "pending_reporting_manager") return "Reporting Manager";
+  if (status === "pending_team_lead") return "Team Lead";
   if (status === "pending_manager") return "Manager";
   return "";
 };
@@ -41,6 +42,17 @@ const personText = (name, role) =>
   name ? (role ? `${name} (${role})` : name) : role || "";
 
 const isPendingStatus = (s = "") => s.startsWith("pending_");
+
+// A team lead is stored as a "User", so show the approver role, not "Employee".
+const byText = (e) =>
+  personText(
+    e.byName,
+    e.byModel === "User" && e.action !== "applied" && e.byRole === "Employee"
+      ? "Team Lead"
+      : e.byRole,
+  );
+const toText = (e) =>
+  personText(e.toName, e.toModel === "User" ? "Team Lead" : e.toRole);
 
 // Entries for legacy timesheets that have no statusHistory yet. Names come
 // from approvedByName / rejectedByName / currentHandlerName, which the list
@@ -96,13 +108,13 @@ export const getTimesheetStatusLabel = (ts) => {
   const e = lastEntry(ts);
   if (!e) return null;
   if (s === "approved" && e.action === "approved" && e.byName)
-    return `Approved by ${e.byName}`;
+    return `Approved by ${byText(e)}`;
   if (s === "rejected" && e.action === "rejected" && e.byName)
-    return `Rejected by ${e.byName}`;
+    return `Rejected by ${byText(e)}`;
   if (isPendingStatus(s) && e.toName) {
-    if (e.action === "forwarded") return `Forwarded to ${e.toName}`;
-    if (e.action === "auto_forwarded") return `Auto-forwarded to ${e.toName}`;
-    return `Pending with ${e.toName}`;
+    if (e.action === "forwarded") return `Forwarded to ${toText(e)}`;
+    if (e.action === "auto_forwarded") return `Auto-forwarded to ${toText(e)}`;
+    return `Pending with ${toText(e)}`;
   }
   return null;
 };
@@ -116,31 +128,29 @@ const usefulNote = (note) =>
 /** Remark text for a card: swaps the auto "Approved by Admin" for "Approved by <name>". */
 export const getTimesheetRemark = (ts) => {
   const r = (ts?.remarks || "").trim();
+  const approver = personText(ts?.approvedByName, ts?.approvedByRole);
+  const rejecter = personText(ts?.rejectedByName, ts?.rejectedByRole);
   if (!r) {
     if (ts?.status === "approved" && ts.approvedByName)
-      return `Approved by ${ts.approvedByName}`;
+      return `Approved by ${approver}`;
     if (ts?.status === "rejected" && ts.rejectedByName)
-      return `Rejected by ${ts.rejectedByName}`;
+      return `Rejected by ${rejecter}`;
     return "";
   }
   if (ts.status === "approved" && AUTO_REMARK.test(r))
-    return ts.approvedByName ? `Approved by ${ts.approvedByName}` : r;
+    return ts.approvedByName ? `Approved by ${approver}` : r;
   return r;
 };
 
 const stepFromEntry = (e, ts = {}) => {
-  const submitter = e.byName || ts.ownerName || null;
-  const who = personText(e.byName, e.byRole);
-  const to = personText(e.toName, e.toRole);
+  const submitter = personText(e.byName || ts.ownerName, e.byRole);
+  const who = byText(e);
+  const to = toText(e);
   switch (e.action) {
     case "applied":
       return {
         title: "Timesheet submitted",
-        sub: [
-          submitter ? `By ${submitter}` : who && `By ${who}`,
-          to && `Sent to ${to}`,
-          e.note,
-        ]
+        sub: [submitter && `By ${submitter}`, to && `Sent to ${to}`, e.note]
           .filter(Boolean)
           .join(" · "),
         color: "#8B3A8A",

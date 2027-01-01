@@ -4985,13 +4985,25 @@ const getperticularemanager = async (req, res, next) => {
 };
 
 const getNoticeRules = async (req, res) => {
-  const rules = await getRules(req.superAdmin._id);
-  res.status(200).json({ success: true, rules });
+  const organisation_id = req.superAdmin._id;
+  const rules = await getRules(organisation_id);
+  const locked = !!(await LeavePolicy.exists({
+    organisation_id,
+    noticeLocked: true,
+  }));
+  res.status(200).json({ success: true, rules: { ...rules, locked } });
 };
 
 const setNoticeRules = async (req, res, next) => {
   const bad = (message) =>
     next(Object.assign(new Error(message), { statusCode: 400 }));
+  if (
+    await LeavePolicy.exists({
+      organisation_id: req.superAdmin._id,
+      noticeLocked: true,
+    })
+  )
+    return bad("Approval rules are already saved and cannot be changed");
   const update = {};
   for (const key of Object.keys(NOTICE_DEFAULTS)) {
     const value = Number(req.body[key]);
@@ -5009,10 +5021,12 @@ const setNoticeRules = async (req, res, next) => {
 
   const rules = await LeavePolicy.findOneAndUpdate(
     { organisation_id: req.superAdmin._id },
-    { $set: { noticeDays: update } },
+    { $set: { noticeDays: update, noticeLocked: true } },
     { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
   ).lean();
-  res.status(200).json({ success: true, rules: rules.noticeDays });
+  res
+    .status(200)
+    .json({ success: true, rules: { ...rules.noticeDays, locked: true } });
 };
 
 module.exports = {

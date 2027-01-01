@@ -21,7 +21,12 @@ const shapePerson = (doc, model) => ({
   designation: doc.designation || "",
   department: doc.department || "",
   email: doc.work_email || "",
-  role: model === "User" ? "Employee" : model,
+  role:
+    model !== "User"
+      ? model
+      : doc.employeeType === "Team Lead" || doc.isTeamLead
+        ? "Team Lead"
+        : "Employee",
   isHR: model === "Admin" ? !!doc.isHR : undefined,
   employeeType:
     model === "User" ? doc.employeeType || "Regular Employee" : undefined,
@@ -106,14 +111,12 @@ const setHRTeam = async (req, res) => {
       { $set: { isHR: true } },
     );
 
-  res
-    .status(200)
-    .json({
-      success: true,
-      message: adminIds.length
-        ? "HR team updated."
-        : "HR team cleared. All admins can now review overtime.",
-    });
+  res.status(200).json({
+    success: true,
+    message: adminIds.length
+      ? "HR team updated."
+      : "HR team cleared. All admins can now review overtime.",
+  });
 };
 
 const saveTeam = (team) => async (req, res) => {

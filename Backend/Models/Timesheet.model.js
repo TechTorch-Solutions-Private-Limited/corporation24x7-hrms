@@ -56,7 +56,7 @@ const timesheetSchema = new mongoose.Schema(
     // otherwise reject the save.
     currentHandlerModel: {
       type: String,
-      enum: ["Manager", "Admin", "SuperAdmin", null],
+      enum: ["User", "Manager", "Admin", "SuperAdmin", null],
       default: null,
     },
 
@@ -78,6 +78,7 @@ const timesheetSchema = new mongoose.Schema(
       type: String,
       enum: [
         "draft",
+        "pending_team_lead",
         "pending_manager",
         "pending_reporting_manager",
         "pending_coadmin",

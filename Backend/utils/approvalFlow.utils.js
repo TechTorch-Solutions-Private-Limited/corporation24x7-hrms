@@ -187,6 +187,7 @@ const decisionGate =
   };
 
 const REJECTED = [
+  "rejected_team_lead",
   "rejected_manager",
   "rejected_reporting_manager",
   "rejected_admin",

@@ -2016,6 +2016,11 @@ function NoticeRulesSection({ notify }) {
   const [draft, setDraft] = useState({});
   const value = (key) => draft[key] ?? rulesQuery.data?.[key] ?? "";
 
+  // Save stays disabled until a value differs from what is saved.
+  const changed = Object.entries(draft).some(
+    ([key, v]) => String(v) !== String(rulesQuery.data?.[key]),
+  );
+
   const submit = () => {
     const keys = Object.values(NOTICE_FIELDS)
       .flat()
@@ -2072,7 +2077,7 @@ function NoticeRulesSection({ notify }) {
           <div className="flex justify-end pt-5">
             <Button
               onClick={submit}
-              disabled={saveRules.isPending}
+              disabled={!changed || saveRules.isPending}
               className="w-full sm:w-auto"
             >
               {saveRules.isPending ? (

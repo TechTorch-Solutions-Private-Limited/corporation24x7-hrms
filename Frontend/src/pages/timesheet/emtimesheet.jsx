@@ -32,7 +32,21 @@ import {
   useMyProductivitySummary,
   useJobById,
 } from "../../auth/server-state/timesheet/timesheet.hook";
-import { RequestFixModal, MyFixRequests, useTabFromUrl } from "./FixRequest";
+import {
+  RequestFixModal,
+  MyFixRequests,
+  useTabFromUrl,
+  FixRequestsInbox,
+  FixRequestTabBadge,
+} from "./FixRequest";
+import { useGetMeUser } from "../../auth/server-state/employee/employeeauth/employeeauth.hook";
+import { usePendingApprovals } from "../../auth/server-state/timesheet/timesheet.hook";
+import ApprovedHistory from "./ApprovedHistory";
+import {
+  useApproveTimesheet,
+  useRejectTimesheet,
+  useForwardTimesheet,
+} from "../../auth/server-state/timesheet/timesheet.hook";
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -83,6 +97,12 @@ const STATUS_META = {
     color: "text-gray-500",
     bg: "bg-gray-100",
     dot: "bg-gray-400",
+  },
+  pending_team_lead: {
+    label: "Pending Team Lead",
+    color: "text-amber-600",
+    bg: "bg-amber-50",
+    dot: "bg-amber-500",
   },
   pending_manager: {
     label: "Pending Manager",
@@ -1100,12 +1120,389 @@ function StatCard({ label, value, sub, valueColor = "text-[#730042]" }) {
   );
 }
 
+// ─── Team Lead approvals (same screen and actions as the manager) ───
+
+const tlFmtDate = (d) =>
+  new Date(d).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+const tlFmtDuration = (mins) => {
+  if (!mins && mins !== 0) return "—";
+  const h = Math.floor(mins / 60),
+    m = Math.round(mins % 60);
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+};
+
+const TL_STATUS_META = {
+  draft: {
+    label: "Draft",
+    color: "text-gray-500",
+    bg: "bg-gray-100",
+    dot: "bg-gray-400",
+  },
+  pending_manager: {
+    label: "Pending Manager",
+    color: "text-amber-600",
+    bg: "bg-amber-50",
+    dot: "bg-amber-500",
+  },
+  pending_reporting_manager: {
+    label: "Pending Review",
+    color: "text-amber-600",
+    bg: "bg-amber-50",
+    dot: "bg-amber-500",
+  },
+  pending_coadmin: {
+    label: "Pending Co-Admin",
+    color: "text-purple-600",
+    bg: "bg-purple-50",
+    dot: "bg-purple-500",
+  },
+  pending_admin: {
+    label: "Pending Admin",
+    color: "text-blue-600",
+    bg: "bg-blue-50",
+    dot: "bg-blue-500",
+  },
+  pending_superadmin: {
+    label: "Pending SA",
+    color: "text-purple-600",
+    bg: "bg-purple-50",
+    dot: "bg-purple-500",
+  },
+  approved: {
+    label: "Approved",
+    color: "text-emerald-600",
+    bg: "bg-emerald-50",
+    dot: "bg-emerald-500",
+  },
+  rejected: {
+    label: "Rejected",
+    color: "text-red-600",
+    bg: "bg-red-50",
+    dot: "bg-red-500",
+  },
+};
+
+function tlCn(...a) {
+  return a.filter(Boolean).join(" ");
+}
+
+function TLStatusBadge({ status }) {
+  const m = TL_STATUS_META[status] || TL_STATUS_META.draft;
+  return (
+    <span
+      className={tlCn(
+        "inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-bold whitespace-nowrap",
+        m.color,
+        m.bg,
+      )}
+    >
+      <span className={tlCn("w-1.5 h-1.5 rounded-full shrink-0", m.dot)} />
+      {m.label}
+    </span>
+  );
+}
+
+function TLChip({ children, color = "gray", size = "sm" }) {
+  const map = {
+    gray: "text-gray-600 bg-gray-100",
+    amber: "text-amber-700 bg-amber-50",
+    red: "text-red-700 bg-red-50",
+    green: "text-emerald-700 bg-emerald-50",
+    blue: "text-blue-700 bg-blue-50",
+    brand: "text-[#730042] bg-[#730042]/[0.08]",
+    purple: "text-purple-700 bg-purple-50",
+  };
+  return (
+    <span
+      className={tlCn(
+        "inline-flex items-center rounded-md font-bold whitespace-nowrap",
+        size === "xs" ? "text-[10px] px-1.5 py-0.5" : "text-[11px] px-2 py-1",
+        map[color] || map.gray,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function TLBtn({
+  children,
+  variant = "primary",
+  onClick,
+  disabled,
+  type = "button",
+  size = "md",
+  className = "",
+}) {
+  const base = tlCn(
+    "inline-flex items-center justify-center gap-1.5 rounded-md font-semibold transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed",
+    size === "sm"
+      ? "text-[12px] px-3 py-1.5 min-h-[34px]"
+      : "text-[13px] px-4 py-2 min-h-[40px]",
+  );
+  const v = {
+    primary: "bg-[#730042] text-white hover:bg-[#5c0034]",
+    ghost: "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50",
+    danger: "bg-white text-red-600 border border-red-300 hover:bg-red-50",
+    success:
+      "bg-white text-emerald-600 border border-emerald-300 hover:bg-emerald-50",
+    amber: "bg-white text-amber-600 border border-amber-300 hover:bg-amber-50",
+  };
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className={tlCn(base, v[variant], className)}
+    >
+      {children}
+    </button>
+  );
+}
+
+function TLInput({ label, error, className = "", ...props }) {
+  return (
+    <div className="flex flex-col gap-1.5 min-w-0">
+      {label && (
+        <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wide">
+          {label}
+        </label>
+      )}
+      <input
+        {...props}
+        className={tlCn(
+          "bg-white border border-gray-300 rounded-md px-3 py-2 text-[13px] text-gray-900 outline-none w-full min-w-0",
+          "focus:border-[#730042] focus:ring-1 focus:ring-[#730042] transition-colors placeholder:text-gray-400",
+          error && "border-red-400",
+          className,
+        )}
+      />
+      {error && <span className="text-[11px] text-red-500">{error}</span>}
+    </div>
+  );
+}
+
+function TLModal({ open, onClose, title, children, width = "max-w-[500px]" }) {
+  useEffect(() => {
+    if (open) document.body.style.overflow = "hidden";
+    else document.body.style.overflow = "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/45 p-0 sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        className={tlCn(
+          "bg-white rounded-t-xl sm:rounded-xl w-full shadow-xl flex flex-col max-h-[92vh] sm:max-h-[90vh] min-w-0",
+          width,
+        )}
+      >
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-gray-200 shrink-0">
+          <span className="font-bold text-[14px] sm:text-[15px] text-gray-900 truncate min-w-0">
+            {title}
+          </span>
+          <button
+            onClick={onClose}
+            className="w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors text-lg shrink-0"
+          >
+            ×
+          </button>
+        </div>
+        <div className="p-4 sm:p-5 overflow-y-auto overflow-x-hidden min-w-0">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TLTimesheetApprovalsList({
+  approvals,
+  onApprove,
+  onForward,
+  onReject,
+}) {
+  return (
+    <div className="flex flex-col gap-3 min-w-0">
+      <div>
+        <div className="font-bold text-[16px] sm:text-[17px] text-gray-900">
+          Pending Approvals
+        </div>
+        <div className="text-[12px] text-gray-400 mt-0.5">
+          {approvals.length} timesheet{approvals.length !== 1 ? "s" : ""} in
+          your queue
+        </div>
+      </div>
+      {approvals.length === 0 ? (
+        <div className="bg-white border border-gray-200 rounded-lg py-12 text-center px-4">
+          <div className="text-3xl mb-2">✓</div>
+          <div className="font-semibold text-gray-700">
+            All clear — no pending approvals
+          </div>
+        </div>
+      ) : (
+        approvals.map((ts) => (
+          <div
+            key={ts._id}
+            className="bg-white border border-gray-200 rounded-lg p-4 sm:p-5 min-w-0"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+              <div className="flex gap-3 sm:gap-3.5 min-w-0">
+                <div className="w-10 h-10 bg-[#730042]/[0.08] rounded-xl flex items-center justify-center text-[14px] font-extrabold text-[#730042] shrink-0">
+                  {ts.owner?.f_name?.[0] || "?"}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-[15px] text-gray-900 break-words">
+                    {ts.owner?.f_name} {ts.owner?.l_name}
+                  </div>
+                  <div className="text-[11px] text-gray-400 mt-0.5 break-all">
+                    {ts.owner?.work_email}
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Week: {tlFmtDate(ts.week_start)} – {tlFmtDate(ts.week_end)}
+                  </div>
+                  <div className="flex gap-2 mt-2 flex-wrap">
+                    <TLChip color="brand">
+                      {tlFmtDuration(ts.total_minutes)}
+                    </TLChip>
+                    {ts.overtime_minutes > 0 && (
+                      <TLChip color="amber">
+                        {tlFmtDuration(ts.overtime_minutes)} overtime
+                      </TLChip>
+                    )}
+                    {ts.billable_minutes > 0 && (
+                      <TLChip color="green">
+                        {tlFmtDuration(ts.billable_minutes)} billable
+                      </TLChip>
+                    )}
+                    <TLStatusBadge status={ts.status} />
+                    <TimesheetTrackerDropdown
+                      timesheet={ts}
+                      showLabel={false}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2 flex-wrap shrink-0">
+                <TLBtn
+                  size="sm"
+                  variant="success"
+                  onClick={() => onApprove(ts)}
+                >
+                  Approve
+                </TLBtn>
+                <TLBtn size="sm" variant="amber" onClick={() => onForward(ts)}>
+                  Forward
+                </TLBtn>
+                <TLBtn size="sm" variant="danger" onClick={() => onReject(ts)}>
+                  Reject
+                </TLBtn>
+              </div>
+            </div>
+          </div>
+        ))
+      )}
+      <ApprovedHistory />
+    </div>
+  );
+}
+
+function TLTeamLeadTimesheetApprovals() {
+  const { data, refetch } = usePendingApprovals();
+  const approveTS = useApproveTimesheet();
+  const rejectTS = useRejectTimesheet();
+  const forwardTS = useForwardTimesheet();
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [reason, setReason] = useState("");
+
+  return (
+    <>
+      <TLTimesheetApprovalsList
+        approvals={data?.timesheets || []}
+        onApprove={(ts) =>
+          approveTS.mutate(
+            { timesheetId: ts._id, remarks: "Approved" },
+            { onSuccess: refetch },
+          )
+        }
+        onForward={(ts) =>
+          forwardTS.mutate(
+            { timesheetId: ts._id, remarks: "Forwarded to reporting manager" },
+            { onSuccess: refetch },
+          )
+        }
+        onReject={(ts) => {
+          setRejectTarget(ts);
+          setReason("");
+        }}
+      />
+      <TLModal
+        open={!!rejectTarget}
+        onClose={() => setRejectTarget(null)}
+        title="Reject Timesheet"
+      >
+        <div className="flex flex-col gap-3.5">
+          <TLInput
+            label="Reason"
+            placeholder="Why are you rejecting this timesheet?"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <div className="flex gap-2 justify-end flex-wrap">
+            <TLBtn variant="ghost" onClick={() => setRejectTarget(null)}>
+              Cancel
+            </TLBtn>
+            <TLBtn
+              variant="danger"
+              onClick={() =>
+                rejectTS.mutate(
+                  { timesheetId: rejectTarget._id, remarks: reason },
+                  {
+                    onSuccess: () => {
+                      setRejectTarget(null);
+                      refetch();
+                    },
+                  },
+                )
+              }
+              disabled={!reason || rejectTS.isPending}
+            >
+              {rejectTS.isPending ? "Rejecting…" : "Reject"}
+            </TLBtn>
+          </div>
+        </div>
+      </TLModal>
+    </>
+  );
+}
+
 export default function EmployeeTimesheet() {
   const [tab, setTab] = useState("work");
-  useTabFromUrl(
-    setTab,
-    TABS.map((t) => t.id),
-  );
+  useTabFromUrl(setTab, [...TABS.map((t) => t.id), "approvals"]);
+  const { data: meData } = useGetMeUser();
+  const isTeamLead =
+    meData?.employee?.employeeType === "Team Lead" ||
+    !!meData?.employee?.isTeamLead;
+  const { data: approvalsData } = usePendingApprovals({ enabled: isTeamLead });
+  const approvalsCount = approvalsData?.timesheets?.length || 0;
+  // Team Lead gets the manager's Approvals tab, in the same position.
+  const tabs = isTeamLead
+    ? TABS.flatMap((t) =>
+        t.id === "fixes" ? [{ id: "approvals", label: "Approvals" }, t] : [t],
+      )
+    : TABS;
   const [weekStart, setWeekStart] = useState(getMonday());
   const [logModal, setLogModal] = useState(false);
   const [logDate, setLogDate] = useState(todayISTKey());
@@ -1249,6 +1646,7 @@ export default function EmployeeTimesheet() {
   const canRecall =
     currentWeekSheet &&
     [
+      "pending_team_lead",
       "pending_manager",
       "pending_reporting_manager",
       "pending_coadmin",
@@ -1282,12 +1680,12 @@ export default function EmployeeTimesheet() {
             </div>
 
             <nav className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0 overflow-x-auto no-scrollbar h-full">
-              {TABS.map((t) => (
+              {tabs.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setTab(t.id)}
                   className={cn(
-                    "flex items-center gap-1.5 h-full px-0.5 border-b-2 text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0",
+                    "relative flex items-center gap-1.5 h-full px-0.5 border-b-2 text-[12px] sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0",
                     tab === t.id
                       ? "text-[#730042] font-bold border-[#730042]"
                       : "text-gray-500 border-transparent hover:text-gray-800",
@@ -1298,6 +1696,14 @@ export default function EmployeeTimesheet() {
                   <span className="sm:hidden">
                     {t.label.split(" ")[1] || t.label}
                   </span>
+                  {t.id === "fixes" && isTeamLead && (
+                    <FixRequestTabBadge active={tab === t.id} />
+                  )}
+                  {t.id === "approvals" && approvalsCount > 0 && (
+                    <span className="absolute top-1.5 -right-2.5 w-4 h-4 bg-red-500 text-white rounded-full text-[9px] font-black flex items-center justify-center">
+                      {approvalsCount}
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
@@ -1647,7 +2053,15 @@ export default function EmployeeTimesheet() {
           </div>
         )}
 
-        {tab === "fixes" && <MyFixRequests />}
+        {tab === "approvals" && isTeamLead && <TLTeamLeadTimesheetApprovals />}
+
+        {tab === "fixes" && (
+          <>
+            {/* Team Lead: requests from team members, then their own */}
+            {isTeamLead && <FixRequestsInbox />}
+            <MyFixRequests />
+          </>
+        )}
 
         {tab === "timesheets" && (
           <div className="flex flex-col gap-3 min-w-0">
@@ -1671,6 +2085,7 @@ export default function EmployeeTimesheet() {
             ) : (
               timesheets.map((ts) => {
                 const isPending = [
+                  "pending_team_lead",
                   "pending_manager",
                   "pending_reporting_manager",
                   "pending_coadmin",

@@ -8,7 +8,8 @@ const { createNotification } = require("./Notification.utils");
 
 require("dotenv").config();
 
-const PORTAL_BASE = process.env.TORCHX_TALENT_URL || "https://torchxsuite.com/talent";
+const PORTAL_BASE =
+  process.env.TORCHX_TALENT_URL || "https://torchxsuite.com/talent";
 
 const MODEL_MAP = {
   User: Usermodel,
@@ -24,11 +25,18 @@ const resolvePerson = async (modelName, id) => {
 
   const isSuperAdmin = modelName === "SuperAdmin";
   const doc = await Model.findById(id)
-    .select(isSuperAdmin ? "f_name l_name email organisation_name" : "f_name l_name work_email")
+    .select(
+      isSuperAdmin
+        ? "f_name l_name email organisation_name"
+        : "f_name l_name work_email",
+    )
     .lean();
   if (!doc) return null;
 
-  const name = `${doc.f_name || ""} ${doc.l_name || ""}`.trim() || doc.organisation_name || "there";
+  const name =
+    `${doc.f_name || ""} ${doc.l_name || ""}`.trim() ||
+    doc.organisation_name ||
+    "there";
   const email = isSuperAdmin ? doc.email : doc.work_email;
   return { name, email };
 };
@@ -38,7 +46,10 @@ const safeSendMail = async ({ to, subject, html }) => {
   try {
     await sendEmail({ to, subject, html });
   } catch (err) {
-    console.error(`[notify] Email send failed (${subject} -> ${to}):`, err.message);
+    console.error(
+      `[notify] Email send failed (${subject} -> ${to}):`,
+      err.message,
+    );
   }
 };
 
@@ -48,7 +59,10 @@ const guarded = (fn, label) => async (payload) => {
   try {
     await fn(payload);
   } catch (err) {
-    console.error(`[notify] ${label} failed:`, err && err.stack ? err.stack : err);
+    console.error(
+      `[notify] ${label} failed:`,
+      err && err.stack ? err.stack : err,
+    );
   }
 };
 
@@ -56,7 +70,11 @@ const fmtDate = (d) => {
   if (!d) return "";
   const date = new Date(d);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
 const leaveDateRange = (startDate, endDate) => {
@@ -70,9 +88,19 @@ const leaveDateRange = (startDate, endDate) => {
 // dropdown on Manager, Admin and SuperAdmin (and Employee) dashboards. This
 // runs independently of the email step below, so a missing/invalid work
 // email on the recipient can never suppress the in-app alert.
-const pushBellNotification = async ({ recipientModel, recipientId, organisation_id, ...rest }) => {
+const pushBellNotification = async ({
+  recipientModel,
+  recipientId,
+  organisation_id,
+  ...rest
+}) => {
   if (!recipientModel || !recipientId) return;
-  await createNotification({ recipientModel, recipientId: recipientId, organisation_id, ...rest });
+  await createNotification({
+    recipientModel,
+    recipientId: recipientId,
+    organisation_id,
+    ...rest,
+  });
 };
 
 const _notifyLeaveApplied = async ({
@@ -90,6 +118,8 @@ const _notifyLeaveApplied = async ({
     recipientId: handlerId,
     type: "leave_applied",
     title: "New Leave Request",
+    // A Team Lead (User model) approves from the Team Approvals tab.
+    ...(handlerModel === "User" && { link: "/leave-employee?tab=team" }),
     message: `${requesterName} applied for ${emailtemp.leaveTypeLabel(leaveType)} leave (${days} day${days === 1 ? "" : "s"}), ${leaveDateRange(startDate, endDate)}.`,
     priority: "high",
     meta: { leaveType, startDate, endDate, days, reason },
@@ -110,7 +140,11 @@ const _notifyLeaveApplied = async ({
     portalLink: `${PORTAL_BASE}/login`,
   });
 
-  await safeSendMail({ to: handler.email, subject: `New Leave Request from ${requesterName}`, html });
+  await safeSendMail({
+    to: handler.email,
+    subject: `New Leave Request from ${requesterName}`,
+    html,
+  });
 };
 
 const _notifyLeaveForwarded = async ({
@@ -151,7 +185,11 @@ const _notifyLeaveForwarded = async ({
     forwardedByName,
   });
 
-  await safeSendMail({ to: handler.email, subject: `Leave Request Forwarded by ${forwardedByName}`, html });
+  await safeSendMail({
+    to: handler.email,
+    subject: `Leave Request Forwarded by ${forwardedByName}`,
+    html,
+  });
 };
 
 const _notifyLeaveDecision = async ({
@@ -172,7 +210,15 @@ const _notifyLeaveDecision = async ({
     title: `Leave Request ${decision === "approved" ? "Approved" : decision === "revoked" ? "Revoked" : "Rejected"}`,
     message: `Your ${emailtemp.leaveTypeLabel(leaveType)} leave request (${days} day${days === 1 ? "" : "s"}), ${leaveDateRange(startDate, endDate)}, was ${decision} by ${decidedByName}.${remarks ? ` ${remarks}` : ""}`,
     priority: "high",
-    meta: { leaveType, startDate, endDate, days, decision, decidedByName, remarks },
+    meta: {
+      leaveType,
+      startDate,
+      endDate,
+      days,
+      decision,
+      decidedByName,
+      remarks,
+    },
   });
 
   const recipient = await resolvePerson(recipientModel, recipientId);
@@ -198,7 +244,15 @@ const _notifyLeaveDecision = async ({
   });
 };
 
-const _notifyWFHApplied = async ({ requesterName, handlerModel, handlerId, startDate, endDate, days, reason }) => {
+const _notifyWFHApplied = async ({
+  requesterName,
+  handlerModel,
+  handlerId,
+  startDate,
+  endDate,
+  days,
+  reason,
+}) => {
   await pushBellNotification({
     recipientModel: handlerModel,
     recipientId: handlerId,
@@ -223,7 +277,11 @@ const _notifyWFHApplied = async ({ requesterName, handlerModel, handlerId, start
     portalLink: `${PORTAL_BASE}/login`,
   });
 
-  await safeSendMail({ to: handler.email, subject: `New WFH Request from ${requesterName}`, html });
+  await safeSendMail({
+    to: handler.email,
+    subject: `New WFH Request from ${requesterName}`,
+    html,
+  });
 };
 
 const _notifyWFHForwarded = async ({
@@ -262,7 +320,11 @@ const _notifyWFHForwarded = async ({
     forwardedByName,
   });
 
-  await safeSendMail({ to: handler.email, subject: `WFH Request Forwarded by ${forwardedByName}`, html });
+  await safeSendMail({
+    to: handler.email,
+    subject: `WFH Request Forwarded by ${forwardedByName}`,
+    html,
+  });
 };
 
 const _notifyWFHDecision = async ({
@@ -307,7 +369,12 @@ const _notifyWFHDecision = async ({
   });
 };
 
-const _notifyAssetAssigned = async ({ recipientModel, recipientId, asset, assignedByName }) => {
+const _notifyAssetAssigned = async ({
+  recipientModel,
+  recipientId,
+  asset,
+  assignedByName,
+}) => {
   const recipient = await resolvePerson(recipientModel, recipientId);
   if (!recipient || !recipient.email) return;
 

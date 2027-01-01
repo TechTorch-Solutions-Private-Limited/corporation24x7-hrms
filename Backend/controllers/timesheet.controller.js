@@ -35,6 +35,10 @@ const {
   notifyTimesheetDecision,
 } = require("../utils/Timesheetnotify.utils");
 const { resolveHistoryActor } = require("../utils/leaveHistory.plugin");
+const {
+  getTeamLeadTimesheetStep,
+  moveTimesheetPastTeamLead,
+} = require("../utils/heirarchy.utils");
 
 // Display name of the logged-in person (taken straight from the auth middleware,
 // so it never depends on a database lookup).
@@ -153,6 +157,7 @@ const getManagerNextHandler = async (
 };
 
 const PENDING_TIMESHEET_STATUSES = [
+  "pending_team_lead",
   "pending_manager",
   "pending_reporting_manager",
   "pending_coadmin",
@@ -191,7 +196,17 @@ const isTimesheetOwner = (timesheet, actor) =>
 
 // Resolve the first handler in the approval chain for the given actor.
 // Only requesters who report directly to SuperAdmin ever go to SuperAdmin.
-const resolveFirstHandler = async ({ actor, organisation_id }) => {
+const resolveFirstHandler = async ({
+  actor,
+  organisation_id,
+  skipTeamLead = false,
+}) => {
+  const leadStep = skipTeamLead
+    ? null
+    : await getTeamLeadTimesheetStep(actor, organisation_id);
+  console.log("TEAM LEAD CHECK", actor.model, String(actor.id), leadStep);
+  if (leadStep) return leadStep;
+
   const customRole =
     actor.model === "User"
       ? "Employee"
@@ -453,6 +468,7 @@ const getPendingApprovals = async (req, res, next) => {
     $nor: [{ owner: actor.id, owner_model: actor.model }],
     status: {
       $in: [
+        "pending_team_lead",
         "pending_manager",
         "pending_reporting_manager",
         "pending_coadmin",
@@ -601,10 +617,6 @@ const forwardTimesheet = async (req, res, next) => {
 
   if (!timesheetId) return next(httpError("timesheetId is required", 400));
 
-  if (!["Manager", "Admin"].includes(actor.model)) {
-    return next(httpError("Only Manager or Admin can forward timesheets", 403));
-  }
-
   const timesheet = await Timesheet.findOne({
     _id: timesheetId,
     organisation_id,
@@ -616,6 +628,32 @@ const forwardTimesheet = async (req, res, next) => {
 
   if (!(await canActOnTimesheet(timesheet, actor)))
     return next(httpError("This timesheet is not in your queue", 403));
+
+  // A Team Lead forwards into the owner's normal approval route.
+  if (actor.model === "User") {
+    if (timesheet.status !== "pending_team_lead")
+      return next(httpError("This timesheet is not in your queue", 403));
+    const routing = await resolveFirstHandler({
+      actor: { id: timesheet.owner, model: "User" },
+      organisation_id,
+      skipTeamLead: true,
+    });
+    if (!routing)
+      return next(
+        httpError(
+          "No reporting manager available to forward this timesheet.",
+          400,
+        ),
+      );
+    moveTimesheetPastTeamLead(timesheet, actor.id, routing);
+    timesheet.remarks = remarks || "";
+    timesheet.last_escalated_at = new Date();
+    await timesheet.save();
+    notifyTimesheetPending({ timesheetId: timesheet._id, forwarded: true });
+    return res
+      .status(200)
+      .json({ success: true, message: "Timesheet forwarded", timesheet });
+  }
 
   const target = await resolveNextEscalationTarget({
     currentHandlerId: actor.id,
@@ -679,6 +717,7 @@ const recallTimesheet = async (req, res, next) => {
   if (!timesheet) return next(httpError("Timesheet not found", 404));
 
   const pendingStatuses = [
+    "pending_team_lead",
     "pending_manager",
     "pending_reporting_manager",
     "pending_coadmin",
@@ -768,29 +807,18 @@ const EMPLOYEE_MODELS = { User, Manager, Admin };
 // Timesheet.approved_by / rejected_by don't record which collection they
 // belong to, so resolving a display name means a best-effort lookup across
 // all three actor collections (cached per report run to avoid repeat queries).
+// "Name (Role)" for the approved_by / rejected_by report columns.
 const resolveActorName = async (id, model, cache) => {
   if (!id) return null;
-
-  if (model === "SuperAdmin") return "Super Admin";
-
-  const Model = EMPLOYEE_MODELS[model];
-
-  // Older timesheets may not store the approver's model: search all of them.
-  if (!Model) return (await resolveHistoryActor(id)).name;
-
-  const key = `${model}:${id.toString()}`;
-
-  if (cache.has(key)) return cache.get(key);
-
-  const doc = await Model.findById(id).select("f_name l_name").lean();
-
-  const name = doc
-    ? `${doc.f_name || ""} ${doc.l_name || ""}`.trim() || null
-    : null;
-
-  cache.set(key, name);
-
-  return name;
+  const key = `${model || ""}:${id}`;
+  if (!cache.has(key)) {
+    const { name, role } = await resolveHistoryActor(id, model || undefined);
+    cache.set(
+      key,
+      name && role && name !== role ? `${name} (${role})` : name || role,
+    );
+  }
+  return cache.get(key);
 };
 
 // "Off" placeholder rows (week-off/holiday days with no logged entry) have

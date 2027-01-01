@@ -308,6 +308,8 @@ const viewallleaves = async (req, res, next) => {
     .find({
       manager: req.manager._id,
       organisation_id: req.manager.organisation_id,
+      // Hidden from the manager until the Team Lead has approved.
+      status: { $nin: ["pending_team_lead", "rejected_team_lead"] },
     })
     .populate("employee", "f_name l_name work_email role")
     .sort({ createdAt: -1 })

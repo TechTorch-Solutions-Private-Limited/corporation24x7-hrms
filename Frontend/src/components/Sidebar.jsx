@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useEffect } from "react";
@@ -39,7 +41,10 @@ import { useAdminLogout } from "../auth/server-state/adminauth/adminauth.hook";
 import { useLogoutManager } from "../auth/server-state/manager/managerauth/managerauth.hook";
 import { useLogoutUser } from "../auth/server-state/employee/employeeauth/employeeauth.hook";
 import { useLogoutSuperAdmin } from "../auth/server-state/superadmin/auth/suauth.hook";
-import { useGetAllManagerLeaves, useGetForwardedLeavesManager } from "../auth/server-state/manager/managerleave/managerleave.hook";
+import {
+  useGetAllManagerLeaves,
+  useGetForwardedLeavesManager,
+} from "../auth/server-state/manager/managerleave/managerleave.hook";
 import { useGetForwardedLeaves as useGetAdminForwardedLeaves } from "../auth/server-state/adminleave/adminleave.hook";
 import { useShowAllLeaves as useSuperAdminAllLeaves } from "../auth/server-state/superadmin/leave/suleave.hook";
 import { usePermissionStore } from "../auth/store/permission/permissionStore";
@@ -932,6 +937,7 @@ const LEAVE_MENU_PATHS = {
   manager: "/leave-manager",
   admin: "/leave-admin",
   superadmin: "/superadmin-leaves",
+  employee: "/leave-employee", // badge shows only for a Team Lead
 };
 
 const asList = (x) => (Array.isArray(x) ? x : []);
@@ -979,13 +985,19 @@ function ManagerLeaveBadge(props) {
     ? data
     : data?.leaves || data?.data || data?.records || data?.list || [];
   // own team's pending leaves + leaves forwarded TO this manager that still need his decision
-  const own = asList(list).filter((l) => l?.status === "pending_manager").length;
+  const own = asList(list).filter(
+    (l) => l?.status === "pending_manager",
+  ).length;
   const forwarded =
     asList(fwd?.employeeLeaves?.leaves).filter(
-      (l) => l?.actionableByMe !== false && l?.status === "forwarded_reporting_manager",
+      (l) =>
+        l?.actionableByMe !== false &&
+        l?.status === "forwarded_reporting_manager",
     ).length +
     asList(fwd?.managerLeaves?.leaves).filter(
-      (l) => l?.actionableByMe !== false && l?.status === "pending_reporting_manager",
+      (l) =>
+        l?.actionableByMe !== false &&
+        l?.status === "pending_reporting_manager",
     ).length;
   return <LeaveBadgeView count={own + forwarded} {...props} />;
 }
@@ -1023,7 +1035,26 @@ function SuperAdminLeaveBadge(props) {
   return <LeaveBadgeView count={count} {...props} />;
 }
 
-function LeaveCountBadge({ role, ...props }) {
+function TeamLeadLeaveBadge(props) {
+  const { data } = useQuery({
+    queryKey: ["teamLeadLeaves"],
+    queryFn: async () =>
+      (
+        await axios.get("user/team-lead/leaves", {
+          baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/",
+          withCredentials: true,
+        })
+      ).data,
+  });
+  const count = asList(data?.leaves).filter(
+    (l) => l?.status === "pending_team_lead",
+  ).length;
+  return <LeaveBadgeView count={count} {...props} />;
+}
+
+function LeaveCountBadge({ role, isTeamLead, ...props }) {
+  if (role === "employee" && isTeamLead)
+    return <TeamLeadLeaveBadge {...props} />;
   if (role === "manager") return <ManagerLeaveBadge {...props} />;
   if (role === "admin") return <AdminLeaveBadge {...props} />;
   if (role === "superadmin") return <SuperAdminLeaveBadge {...props} />;
@@ -1050,6 +1081,8 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
           : auth?.data?.user || auth?.data?.admin || auth?.data;
   const [logoutAvatarFailed, setLogoutAvatarFailed] = useState(false);
   useEffect(() => setLogoutAvatarFailed(false), [profilePerson?.profile_image]);
+  const isLead =
+    profilePerson?.employeeType === "Team Lead" || !!profilePerson?.isTeamLead;
   const isCoAdmin =
     role === "admin" && auth?.data?.user?.reporting_manager_model === "Admin";
 
@@ -1340,7 +1373,10 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                   : role === "manager"
                     ? "Manager"
                     : role === "employee"
-                      ? "Employee"
+                      ? profilePerson?.employeeType === "Team Lead" ||
+                        profilePerson?.isTeamLead
+                        ? "Team Lead"
+                        : "Employee"
                       : role.charAt(0).toUpperCase() + role.slice(1)}
             </span>
           </div>
@@ -1409,6 +1445,7 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                         LEAVE_MENU_PATHS[role] === item.path && (
                           <LeaveCountBadge
                             role={role}
+                            isTeamLead={isLead}
                             collapsed
                             active={active}
                           />
@@ -1429,7 +1466,11 @@ function Sidebar({ collapsed, setCollapsed, className = "" }) {
                           {item.name}
                         </span>
                         {allowed && LEAVE_MENU_PATHS[role] === item.path && (
-                          <LeaveCountBadge role={role} active={active} />
+                          <LeaveCountBadge
+                            role={role}
+                            isTeamLead={isLead}
+                            active={active}
+                          />
                         )}
                         {badge > 0 && (
                           <LeaveBadgeView

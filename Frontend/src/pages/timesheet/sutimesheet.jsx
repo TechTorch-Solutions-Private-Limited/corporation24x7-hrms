@@ -653,7 +653,9 @@ function JobDetailModal({ jobId, open, onClose }) {
               </div>
               <div className="text-[11px] text-[#730042] font-semibold truncate">
                 {job.assigned_to_info?.model === "User"
-                  ? "Employee"
+                  ? job.assigned_to_info.role === "Team Lead"
+                    ? "Team Lead"
+                    : "Employee"
                   : job.assigned_to_info?.role ||
                     job.assigned_to_info?.model ||
                     ""}
@@ -668,7 +670,9 @@ function JobDetailModal({ jobId, open, onClose }) {
               </div>
               <div className="text-[11px] text-[#730042] font-semibold truncate">
                 {job.assigned_by_info?.model === "User"
-                  ? "Employee"
+                  ? job.assigned_by_info.role === "Team Lead"
+                    ? "Team Lead"
+                    : "Employee"
                   : job.assigned_by_info?.role ||
                     job.assigned_by_info?.model ||
                     ""}
@@ -4518,7 +4522,11 @@ export default function SuperAdminTimesheet() {
                     />
                     <span className="text-[13px] text-gray-700 truncate min-w-0">
                       {t.name} —{" "}
-                      {t.model === "User" ? "Employee" : t.role || t.model}
+                      {t.model === "User"
+                        ? t.role === "Team Lead"
+                          ? "Team Lead"
+                          : "Employee"
+                        : t.role || t.model}
                     </span>
                   </label>
                 ))
@@ -4649,7 +4657,11 @@ export default function SuperAdminTimesheet() {
                     />
                     <span className="text-[13px] text-gray-700 truncate min-w-0">
                       {t.name} —{" "}
-                      {t.model === "User" ? "Employee" : t.role || t.model}
+                      {t.model === "User"
+                        ? t.role === "Team Lead"
+                          ? "Team Lead"
+                          : "Employee"
+                        : t.role || t.model}
                     </span>
                   </label>
                 ))}
@@ -4723,7 +4735,12 @@ export default function SuperAdminTimesheet() {
             <option value="">Select team member…</option>
             {targets.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} — {t.model === "User" ? "Employee" : t.role || t.model}
+                {t.name} —{" "}
+                {t.model === "User"
+                  ? t.role === "Team Lead"
+                    ? "Team Lead"
+                    : "Employee"
+                  : t.role || t.model}
               </option>
             ))}
           </Select>

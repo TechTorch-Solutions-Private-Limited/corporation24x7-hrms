@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const TimesheetFixRequest = require("../Models/TimesheetFixRequest.model");
 const {
   resolveNextEscalationTarget,
+  resolveDirectReportingManager,
 } = require("../utils/reportingChain.utils");
 const {
   notifyFix,
@@ -23,7 +24,7 @@ const run = async (opts) => {
 
     const filter = {
       status: "PENDING",
-      currentHandlerModel: { $in: ["Manager", "Admin"] },
+      currentHandlerModel: { $in: ["User", "Manager", "Admin"] },
       $or: [
         {
           $or: [
@@ -49,13 +50,21 @@ const run = async (opts) => {
         if (r.currentHandlerModel === "SuperAdmin") continue;
 
         const visited = (r.history || []).map((h) => h.to).filter(Boolean);
-        const next = await resolveNextEscalationTarget({
-          currentHandlerId: r.currentHandler,
-          currentHandlerModel: r.currentHandlerModel,
-          organisation_id: r.organisation_id,
-          allowSuperAdmin: true,
-          visited,
-        });
+        // From a Team Lead the next step is the requester's reporting manager.
+        const next =
+          r.currentHandlerModel === "User"
+            ? await resolveDirectReportingManager({
+                actorId: r.requester,
+                actorModel: r.requester_model,
+                organisation_id: r.organisation_id,
+              })
+            : await resolveNextEscalationTarget({
+                currentHandlerId: r.currentHandler,
+                currentHandlerModel: r.currentHandlerModel,
+                organisation_id: r.organisation_id,
+                allowSuperAdmin: true,
+                visited,
+              });
         if (!next) continue;
 
         const updated = await TimesheetFixRequest.findOneAndUpdate(

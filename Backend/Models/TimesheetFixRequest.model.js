@@ -7,7 +7,13 @@ const historySchema = new Schema(
     action: {
       type: String,
       required: true,
-      enum: ["SUBMITTED", "APPROVED", "REJECTED", "FORWARDED", "AUTO_FORWARDED"],
+      enum: [
+        "SUBMITTED",
+        "APPROVED",
+        "REJECTED",
+        "FORWARDED",
+        "AUTO_FORWARDED",
+      ],
     },
     by: { type: Schema.Types.ObjectId, default: null },
     by_model: {
@@ -73,7 +79,7 @@ const timesheetFixRequestSchema = new Schema(
     },
     currentHandlerModel: {
       type: String,
-      enum: ["Manager", "Admin", "SuperAdmin", null],
+      enum: ["User", "Manager", "Admin", "SuperAdmin", null],
       default: null,
     },
     handler_assigned_at: { type: Date, default: Date.now },
@@ -93,7 +99,11 @@ timesheetFixRequestSchema.index({
   status: 1,
 });
 // employee "my requests"
-timesheetFixRequestSchema.index({ organisation_id: 1, requester: 1, createdAt: -1 });
+timesheetFixRequestSchema.index({
+  organisation_id: 1,
+  requester: 1,
+  createdAt: -1,
+});
 // only ONE open request per time log
 timesheetFixRequestSchema.index(
   { time_log: 1 },

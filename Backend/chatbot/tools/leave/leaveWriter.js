@@ -68,7 +68,9 @@ const createLeaveWriter = ({ models, utils } = {}) => {
     }
     return M()
       .User.findOne({ _id: ctx.userId, organisation_id: ctx.orgId })
-      .select("gender marital_status Under_manager f_name l_name work_email")
+      .select(
+        "gender marital_status Under_manager teamLeadId f_name l_name work_email",
+      )
       .lean();
   };
 
@@ -237,29 +239,42 @@ const createLeaveWriter = ({ models, utils } = {}) => {
       : user.Under_manager;
     const directTargetModel = customRouting ? "Admin" : "Manager";
 
-    const leave = await M().Leave.create({
-      organisation_id: ctx.orgId,
-      employee: ctx.userId,
-      manager: user.Under_manager,
-      applicantName: `${user.f_name} ${user.l_name || ""}`.trim(),
-      applicantEmail: user.work_email,
-      applicantRole: "Employee",
-      leaveType,
-      startDate: start,
-      endDate: end,
-      days,
-      reason,
-      supportingDocument: null,
-      status: customRouting ? customRouting.status : "pending_manager",
-      directed_to: directTargetId,
-      directed_to_model: directTargetModel,
-      handler_assigned_at: new Date(),
-      ...(customRouting && { approverPool: customRouting.pool }),
-    });
+    // Same Team Lead step as the web apply form.
+    const {
+      getActiveTeamLead,
+      withTeamLeadStep,
+    } = require("../../../utils/heirarchy.utils");
+    const teamLead = user.Under_manager
+      ? await getActiveTeamLead(user.teamLeadId, ctx.orgId)
+      : null;
 
-    const handlers = customRouting
-      ? customRouting.pool.map((id) => ({ model: "Admin", id }))
-      : [{ model: "Manager", id: user.Under_manager }];
+    const leave = await M().Leave.create(
+      withTeamLeadStep(teamLead, {
+        organisation_id: ctx.orgId,
+        employee: ctx.userId,
+        manager: user.Under_manager,
+        applicantName: `${user.f_name} ${user.l_name || ""}`.trim(),
+        applicantEmail: user.work_email,
+        applicantRole: "Employee",
+        leaveType,
+        startDate: start,
+        endDate: end,
+        days,
+        reason,
+        supportingDocument: null,
+        status: customRouting ? customRouting.status : "pending_manager",
+        directed_to: directTargetId,
+        directed_to_model: directTargetModel,
+        handler_assigned_at: new Date(),
+        ...(customRouting && { approverPool: customRouting.pool }),
+      }),
+    );
+
+    const handlers = teamLead
+      ? [{ model: "User", id: teamLead._id }]
+      : customRouting
+        ? customRouting.pool.map((id) => ({ model: "Admin", id }))
+        : [{ model: "Manager", id: user.Under_manager }];
     notifyHandlers(user, handlers, {
       leaveType,
       startDate: start,

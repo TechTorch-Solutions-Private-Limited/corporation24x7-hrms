@@ -5,7 +5,10 @@ import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import { Outlet } from "react-router-dom";
 import { useAuth, usePermissionsSync } from "../auth/store/getmeauth/getmeauth";
-import { useDismissWelcomeMessage, useDismissBirthdayWish } from "../auth/store/unifiedauth/Unifiedauth.hook";
+import {
+  useDismissWelcomeMessage,
+  useDismissBirthdayWish,
+} from "../auth/store/unifiedauth/Unifiedauth.hook";
 import WelcomeModal from "../components/WelcomeModal";
 import BirthdayModal from "../components/Birthdaymodal";
 import SingleSignInApprovalBanner from "../components/SingleSignInApprovalBanner";
@@ -60,8 +63,10 @@ export default function MainLayout() {
   const [showBirthday, setShowBirthday] = useState(false);
   const { data: auth } = useAuth();
   const queryClient = useQueryClient();
-  const { mutate: dismissWelcome, isPending: isDismissingWelcome } = useDismissWelcomeMessage();
-  const { mutate: dismissBirthday, isPending: isDismissingBirthday } = useDismissBirthdayWish();
+  const { mutate: dismissWelcome, isPending: isDismissingWelcome } =
+    useDismissWelcomeMessage();
+  const { mutate: dismissBirthday, isPending: isDismissingBirthday } =
+    useDismissBirthdayWish();
 
   usePermissionsSync();
 
@@ -77,7 +82,11 @@ export default function MainLayout() {
     superadmin: "Super Admin",
     admin: "Admin",
     manager: "Manager",
-    employee: "Employee",
+    employee:
+      auth?.data?.employee?.employeeType === "Team Lead" ||
+      auth?.data?.employee?.isTeamLead
+        ? "Team Lead"
+        : "Employee",
   };
 
   const getAccount = () => {
@@ -183,7 +192,9 @@ export default function MainLayout() {
         setShowWelcome(false);
       },
       onError: (error) => {
-        toast.error(error?.message || "Couldn't save welcome status. Please try again.");
+        toast.error(
+          error?.message || "Couldn't save welcome status. Please try again.",
+        );
       },
     });
   };
@@ -194,11 +205,15 @@ export default function MainLayout() {
       const year = istParts(new Date()).year;
 
       const roleKey =
-        current.role === "superadmin" ? "superAdmin"
-        : current.role === "admin" ? "user"
-        : current.role === "manager" ? "manager"
-        : current.role === "employee" ? "employee"
-        : null;
+        current.role === "superadmin"
+          ? "superAdmin"
+          : current.role === "admin"
+            ? "user"
+            : current.role === "manager"
+              ? "manager"
+              : current.role === "employee"
+                ? "employee"
+                : null;
 
       if (!roleKey || !current.data[roleKey]) return current;
 
@@ -222,7 +237,9 @@ export default function MainLayout() {
         setShowBirthday(false);
       },
       onError: (error) => {
-        toast.error(error?.message || "Couldn't save birthday status. Please try again.");
+        toast.error(
+          error?.message || "Couldn't save birthday status. Please try again.",
+        );
       },
     });
   };
@@ -246,13 +263,15 @@ export default function MainLayout() {
         <Navbar collapsed={collapsed} setCollapsed={setCollapsed} />
         <StorageLimitBanner role={auth?.role} />
         <div className="p-3 sm:p-6 overflow-auto flex-1 min-h-0 min-w-0">
-  <Outlet />
-</div>
+          <Outlet />
+        </div>
       </div>
 
       <ConvsFrame />
       <GlobalIncomingCall />
-      <GamificationHost enabled={Boolean(auth?.role) && auth.role !== "superadmin"} />
+      <GamificationHost
+        enabled={Boolean(auth?.role) && auth.role !== "superadmin"}
+      />
 
       {showWelcome && (
         <WelcomeModal

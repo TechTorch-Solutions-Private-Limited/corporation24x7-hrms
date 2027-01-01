@@ -1,4 +1,10 @@
+const { processLeaveDeduction } = require("../automatic/calculateleave");
 const usermodel = require("../Models/user.model");
+const { notifyLeaveDecision } = require("../utils/notify.utils");
+const {
+  getActiveTeamLead,
+  withTeamLeadStep,
+} = require("../utils/heirarchy.utils");
 const {
   assertOrgAccess,
   findActiveTalentLicense,
@@ -472,7 +478,9 @@ const applyleave = async (req, res, next) => {
 
   const user = await usermodel
     .findOne({ _id: req.employee._id, organisation_id })
-    .select("gender marital_status Under_manager f_name l_name work_email")
+    .select(
+      "gender marital_status Under_manager teamLeadId f_name l_name work_email",
+    )
     .lean();
   if (!user)
     return next(
@@ -544,6 +552,7 @@ const applyleave = async (req, res, next) => {
     organisation_id,
     status: {
       $nin: [
+        "rejected_team_lead",
         "rejected_manager",
         "rejected_reporting_manager",
         "rejected_admin",
@@ -586,7 +595,12 @@ const applyleave = async (req, res, next) => {
     : user.Under_manager;
   const directTargetModel = customRouting ? "Admin" : "Manager";
 
-  const leave = await Leave.create({
+  // Team Lead step applies only when there is a manager to pass the leave to.
+  const teamLead = user.Under_manager
+    ? await getActiveTeamLead(user.teamLeadId, organisation_id)
+    : null;
+
+  const leaveData = {
     organisation_id,
     employee: req.employee._id,
     manager: user.Under_manager,
@@ -606,11 +620,14 @@ const applyleave = async (req, res, next) => {
     ...(customRouting && {
       approverPool: customRouting.pool,
     }),
-  });
+  };
+  const leave = await Leave.create(withTeamLeadStep(teamLead, leaveData));
 
-  const leaveHandlers = customRouting
-    ? customRouting.pool.map((id) => ({ model: "Admin", id }))
-    : [{ model: "Manager", id: user.Under_manager }];
+  const leaveHandlers = teamLead
+    ? [{ model: "User", id: teamLead._id }]
+    : customRouting
+      ? customRouting.pool.map((id) => ({ model: "Admin", id }))
+      : [{ model: "Manager", id: user.Under_manager }];
   for (const h of leaveHandlers) {
     notifyLeaveApplied({
       requesterName: `${user.f_name} ${user.l_name}`,
@@ -626,9 +643,11 @@ const applyleave = async (req, res, next) => {
 
   res.status(201).json({
     success: true,
-    message: customRouting
-      ? "Leave request submitted for approval"
-      : "Leave request submitted to your manager",
+    message: teamLead
+      ? "Leave request submitted to your Team Lead"
+      : customRouting
+        ? "Leave request submitted for approval"
+        : "Leave request submitted to your manager",
     leave,
   });
 };
@@ -648,7 +667,7 @@ const editleave = async (req, res, next) => {
     return next(
       Object.assign(new Error("Leave not found"), { statusCode: 404 }),
     );
-  if (leave.status !== "pending_manager")
+  if (!["pending_team_lead", "pending_manager"].includes(leave.status))
     return next(
       Object.assign(
         new Error("Cannot edit leave that is already processed or forwarded"),
@@ -748,7 +767,7 @@ const deleteleave = async (req, res, next) => {
     return next(
       Object.assign(new Error("Leave not found"), { statusCode: 404 }),
     );
-  if (leave.status !== "pending_manager")
+  if (!["pending_team_lead", "pending_manager"].includes(leave.status))
     return next(
       Object.assign(
         new Error("Cannot delete leave that is already processed or forwarded"),
@@ -919,7 +938,22 @@ const getme = async (req, res, next) => {
       Object.assign(new Error("User not found"), { statusCode: 404 }),
     );
 
-  res.status(200).json({ success: true, employee, leavebalance, reviews });
+  // Only an active Team Lead from the same organisation is shown.
+  const teamLead = employee.teamLeadId
+    ? await usermodel
+        .findOne({
+          _id: employee.teamLeadId,
+          organisation_id,
+          $or: [{ employeeType: "Team Lead" }, { isTeamLead: true }],
+          working_status: { $nin: ["resigned", "fired", "terminated"] },
+        })
+        .select("f_name l_name work_email designation profile_image")
+        .lean()
+    : null;
+
+  res
+    .status(200)
+    .json({ success: true, employee, leavebalance, reviews, teamLead });
 };
 
 const editprofile = async (req, res, next) => {
@@ -1733,7 +1767,174 @@ const respondToMyReview = async (req, res, next) => {
   }
 };
 
+const teamLeadError = (message, statusCode) =>
+  Object.assign(new Error(message), { statusCode });
+
+// GET /user/team-lead/leaves
+// Same view as the manager: pending requests and the ones this lead already handled.
+const getTeamLeadLeaves = async (req, res) => {
+  const me = req.employee._id;
+  const leaves = await Leave.find({
+    organisation_id: req.employee.organisation_id,
+    employee: { $ne: me },
+    $or: [
+      { directed_to: me, status: "pending_team_lead" },
+      { handlerChain: me },
+      { approvedBy: me },
+      { rejectedBy: me },
+    ],
+  })
+    .populate("employee", "f_name l_name work_email role")
+    .sort({ createdAt: -1 })
+    .lean();
+  res.json({ success: true, leaves });
+};
+
+// POST /user/team-lead/leaves/decide  { leaveId, decision, remarks }
+// decision: approve (final) | reject | forward (send to the next level)
+const decideTeamLeadLeave = async (req, res, next) => {
+  const { leaveId, decision, remarks = "" } = req.body;
+  const organisation_id = req.employee.organisation_id;
+  if (!leaveId || !["approve", "reject", "forward"].includes(decision))
+    return next(
+      teamLeadError(
+        "leaveId and decision (approve/reject/forward) are required",
+        400,
+      ),
+    );
+
+  // Filtering by directed_to means nobody else can act on this leave.
+  const leave = await Leave.findOne({
+    _id: leaveId,
+    organisation_id,
+    directed_to: req.employee._id,
+    status: "pending_team_lead",
+  });
+  if (!leave)
+    return next(teamLeadError("This leave is not in your queue", 404));
+
+  const leadName = `${req.employee.f_name} ${req.employee.l_name || ""}`.trim();
+  const details = {
+    leaveType: leave.leaveType,
+    startDate: leave.startDate,
+    endDate: leave.endDate,
+    days: leave.days,
+  };
+
+  if (decision === "reject") {
+    if (!remarks.trim())
+      return next(teamLeadError("Remarks are required", 400));
+    leave.status = "rejected_team_lead";
+    leave.rejectedBy = req.employee._id;
+    leave.rejectedByModel = "User";
+    leave.remarks = remarks.trim();
+    await leave.save();
+    notifyLeaveDecision({
+      ...details,
+      recipientModel: "User",
+      recipientId: leave.employee,
+      decision: "rejected",
+      decidedByName: leadName,
+      remarks: leave.remarks,
+    });
+    return res.json({ success: true, message: "Leave rejected", leave });
+  }
+
+  if (decision === "approve") {
+    const leaveBalance = await LeaveBalance.findOne({
+      employee: leave.employee,
+      organisation_id,
+    });
+    if (!leaveBalance)
+      return next(teamLeadError("Leave balance not found", 404));
+
+    if (leave.leaveType === "ml") {
+      const start = new Date(leave.startDate);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 181);
+      leaveBalance.mlStartDate = start;
+      leaveBalance.mlEndDate = end;
+      await leaveBalance.save();
+    }
+
+    // Same final status as a manager approval, so attendance, payroll and
+    // revoke treat it the same way. approvedByModel records who approved.
+    leave.status = "approved_manager";
+    leave.approvedBy = req.employee._id;
+    leave.approvedByModel = "User";
+    leave.remarks = `Approved by Team Lead (${req.employee.f_name})`;
+    await leave.save();
+
+    try {
+      await processLeaveDeduction(leave);
+    } catch (deductionError) {
+      console.error(
+        "Leave approved but balance deduction failed:",
+        deductionError.message,
+      );
+    }
+
+    notifyLeaveDecision({
+      ...details,
+      recipientModel: "User",
+      recipientId: leave.employee,
+      decision: "approved",
+      decidedByName: leadName,
+      remarks: leave.remarks,
+    });
+    return res.json({
+      success: true,
+      message: "Leave approved successfully",
+      leave,
+    });
+  }
+
+  // Forward into the normal hierarchy. Balance is NOT deducted here.
+  const employee = await usermodel
+    .findOne({ _id: leave.employee, organisation_id })
+    .select("Under_manager f_name l_name")
+    .lean();
+  const custom = await resolveCustomRouting({
+    organisation_id,
+    module: "leave",
+    requesterRole: "Employee",
+  });
+  if (!custom && !employee?.Under_manager)
+    return next(
+      teamLeadError("Employee has no reporting manager to forward to", 400),
+    );
+
+  leave.handlerChain.push(req.employee._id);
+  leave.status = custom ? custom.status : "pending_manager";
+  leave.directed_to = custom ? custom.primary : employee.Under_manager;
+  leave.directed_to_model = custom ? "Admin" : "Manager";
+  leave.approverPool = custom ? custom.pool : [];
+  leave.manager = employee.Under_manager;
+  leave.handler_assigned_at = new Date();
+  await leave.save();
+
+  const handlers = custom
+    ? custom.pool.map((id) => ({ model: "Admin", id }))
+    : [{ model: "Manager", id: employee.Under_manager }];
+  for (const h of handlers)
+    notifyLeaveApplied({
+      ...details,
+      requesterName: `${employee.f_name} ${employee.l_name || ""}`.trim(),
+      handlerModel: h.model,
+      handlerId: h.id,
+      reason: leave.reason,
+    });
+
+  res.json({
+    success: true,
+    message: "Leave forwarded successfully",
+    leave,
+  });
+};
+
 module.exports = {
+  getTeamLeadLeaves,
+  decideTeamLeadLeave,
   respondToMyReview,
   verifyUserEmail,
   userlogin,

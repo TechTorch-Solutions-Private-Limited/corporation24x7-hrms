@@ -1,6 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import React from "react";
-import { useUpdateProfile, useUpdatePassword, useGetMeUser } from "../../auth/server-state/employee/employeeauth/employeeauth.hook";
+import {
+  useUpdateProfile,
+  useUpdatePassword,
+  useGetMeUser,
+} from "../../auth/server-state/employee/employeeauth/employeeauth.hook";
 import { uploadDocument } from "../../../src/auth/api/employeeapi/other/em.other.api";
 import { prepareUploadFile } from "../../lib/prepareUploadFile";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,8 +17,14 @@ const DEFAULT_COUNTRY_ISO = "IN";
 const ALL_COUNTRIES = Country.getAllCountries();
 
 const AVATAR_STYLES = [
-  "avataaars", "bottts", "personas", "lorelei",
-  "micah", "open-peeps", "big-ears", "croodles",
+  "avataaars",
+  "bottts",
+  "personas",
+  "lorelei",
+  "micah",
+  "open-peeps",
+  "big-ears",
+  "croodles",
 ];
 
 const MARITAL_OPTIONS = ["single", "married", "divorced"];
@@ -39,23 +49,23 @@ const SETTINGS_TABS = [
 ];
 
 const C = {
-  brand:      "#730042",
+  brand: "#730042",
   brandLight: "rgba(115,0,66,0.08)",
-  brandMid:   "rgba(115,0,66,0.15)",
-  green:      "#1D9E75",
-  greenBg:    "#e8f5e9",
-  blue:       "#378ADD",
-  blueBg:     "#e6f1fb",
-  amber:      "#BA7517",
-  amberBg:    "#faeeda",
-  red:        "#E24B4A",
-  redBg:      "#fcebeb",
-  surface:    "#ffffff",
-  page:       "#f9f8f2",
-  border:     "#ede5e0",
-  text:       "#2a1a16",
-  muted:      "#b0948a",
-  mutedMid:   "#c9bab5",
+  brandMid: "rgba(115,0,66,0.15)",
+  green: "#1D9E75",
+  greenBg: "#e8f5e9",
+  blue: "#378ADD",
+  blueBg: "#e6f1fb",
+  amber: "#BA7517",
+  amberBg: "#faeeda",
+  red: "#E24B4A",
+  redBg: "#fcebeb",
+  surface: "#ffffff",
+  page: "#f9f8f2",
+  border: "#ede5e0",
+  text: "#2a1a16",
+  muted: "#b0948a",
+  mutedMid: "#c9bab5",
 };
 
 function getInitials(fName = "", lName = "") {
@@ -75,12 +85,18 @@ function toDateInputValue(date) {
 
 function Badge({ children, color = C.brand, bg = C.brandLight }) {
   return (
-    <span style={{
-      display: "inline-flex", alignItems: "center",
-      padding: "2px 10px", borderRadius: 20,
-      fontSize: 11, fontWeight: 500,
-      color, background: bg,
-    }}>
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "2px 10px",
+        borderRadius: 20,
+        fontSize: 11,
+        fontWeight: 500,
+        color,
+        background: bg,
+      }}
+    >
       {children}
     </span>
   );
@@ -90,7 +106,8 @@ const locationLookupCache = new Map();
 
 function findLocationByCityName(cityName) {
   if (!cityName) return null;
-  if (locationLookupCache.has(cityName)) return locationLookupCache.get(cityName);
+  if (locationLookupCache.has(cityName))
+    return locationLookupCache.get(cityName);
 
   let result = null;
   const countries = Country.getAllCountries();
@@ -98,7 +115,7 @@ function findLocationByCityName(cityName) {
     const states = State.getStatesOfCountry(country.isoCode);
     for (const state of states) {
       const cities = City.getCitiesOfState(country.isoCode, state.isoCode);
-      if (cities.some(c => c.name === cityName)) {
+      if (cities.some((c) => c.name === cityName)) {
         result = { countryIso: country.isoCode, stateIso: state.isoCode };
         break outer;
       }
@@ -111,13 +128,17 @@ function findLocationByCityName(cityName) {
 
 function Spinner({ size = 16, color = "#fff" }) {
   return (
-    <div style={{
-      width: size, height: size, borderRadius: "50%",
-      border: `2px solid ${color}33`,
-      borderTop: `2px solid ${color}`,
-      animation: "spin 0.7s linear infinite",
-      flexShrink: 0,
-    }} />
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        border: `2px solid ${color}33`,
+        borderTop: `2px solid ${color}`,
+        animation: "spin 0.7s linear infinite",
+        flexShrink: 0,
+      }}
+    />
   );
 }
 
@@ -138,65 +159,181 @@ function Toast({ message, type, onClose }) {
         border: `0.5px solid ${isSuccess ? "#a8dfc3" : "#f5c6c6"}`,
       }}
     >
-      <div style={{
-        width: 28, height: 28, borderRadius: "50%",
-        background: isSuccess ? C.greenBg : C.redBg,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        flexShrink: 0,
-      }}>
-        {isSuccess
-          ? <svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 5.5,10.5 12,4" fill="none" stroke={C.green} strokeWidth="2" strokeLinecap="round"/></svg>
-          : <svg width="14" height="14" viewBox="0 0 14 14"><line x1="3" y1="3" x2="11" y2="11" stroke={C.red} strokeWidth="2" strokeLinecap="round"/><line x1="11" y1="3" x2="3" y2="11" stroke={C.red} strokeWidth="2" strokeLinecap="round"/></svg>
-        }
+      <div
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: "50%",
+          background: isSuccess ? C.greenBg : C.redBg,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        {isSuccess ? (
+          <svg width="14" height="14" viewBox="0 0 14 14">
+            <polyline
+              points="2,7 5.5,10.5 12,4"
+              fill="none"
+              stroke={C.green}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 14 14">
+            <line
+              x1="3"
+              y1="3"
+              x2="11"
+              y2="11"
+              stroke={C.red}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="11"
+              y1="3"
+              x2="3"
+              y2="11"
+              stroke={C.red}
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
       </div>
-      <span style={{ fontSize: 13, fontWeight: 500, color: isSuccess ? "#1a5c3a" : "#7a1a1a", flex: 1, minWidth: 0 }}>
+      <span
+        style={{
+          fontSize: 13,
+          fontWeight: 500,
+          color: isSuccess ? "#1a5c3a" : "#7a1a1a",
+          flex: 1,
+          minWidth: 0,
+        }}
+      >
         {message}
       </span>
-      <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 16, lineHeight: 1, padding: 0, flexShrink: 0 }}>×</button>
+      <button
+        onClick={onClose}
+        style={{
+          background: "none",
+          border: "none",
+          cursor: "pointer",
+          color: C.muted,
+          fontSize: 16,
+          lineHeight: 1,
+          padding: 0,
+          flexShrink: 0,
+        }}
+      >
+        ×
+      </button>
     </div>
   );
 }
 
 function SectionCard({ title, subtitle, accent = C.brand, children }) {
   return (
-    <div className="st-section-card" style={{
-      background: C.surface, borderRadius: 16,
-      border: `0.5px solid ${C.border}`,
-      overflow: "hidden", position: "relative",
-      marginBottom: 16, minWidth: 0,
-    }}>
-      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: accent, borderRadius: "16px 16px 0 0" }} />
-      <div className="st-section-head" style={{ padding: "20px 24px 16px", borderBottom: `0.5px solid ${C.border}` }}>
-        <div style={{ fontSize: 14, fontWeight: 500, color: C.text }}>{title}</div>
-        {subtitle && <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>{subtitle}</div>}
+    <div
+      className="st-section-card"
+      style={{
+        background: C.surface,
+        borderRadius: 16,
+        border: `0.5px solid ${C.border}`,
+        overflow: "hidden",
+        position: "relative",
+        marginBottom: 16,
+        minWidth: 0,
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3,
+          background: accent,
+          borderRadius: "16px 16px 0 0",
+        }}
+      />
+      <div
+        className="st-section-head"
+        style={{
+          padding: "20px 24px 16px",
+          borderBottom: `0.5px solid ${C.border}`,
+        }}
+      >
+        <div style={{ fontSize: 14, fontWeight: 500, color: C.text }}>
+          {title}
+        </div>
+        {subtitle && (
+          <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
+            {subtitle}
+          </div>
+        )}
       </div>
-      <div className="st-section-body" style={{ padding: "20px 24px" }}>{children}</div>
+      <div className="st-section-body" style={{ padding: "20px 24px" }}>
+        {children}
+      </div>
     </div>
   );
 }
 
 function FieldLabel({ children }) {
-  return <div style={{ fontSize: 12, fontWeight: 500, color: C.muted, marginBottom: 6, letterSpacing: "0.2px" }}>{children}</div>;
+  return (
+    <div
+      style={{
+        fontSize: 12,
+        fontWeight: 500,
+        color: C.muted,
+        marginBottom: 6,
+        letterSpacing: "0.2px",
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function ReadonlyField({ value, label }) {
   return (
     <div style={{ marginBottom: 16, minWidth: 0 }}>
       <FieldLabel>{label}</FieldLabel>
-      <div style={{
-        padding: "10px 14px", borderRadius: 10,
-        background: "#f9f4f2", border: `0.5px solid ${C.border}`,
-        fontSize: 13, color: C.text, fontWeight: 500,
-        wordBreak: "break-word",
-      }}>
+      <div
+        style={{
+          padding: "10px 14px",
+          borderRadius: 10,
+          background: "#f9f4f2",
+          border: `0.5px solid ${C.border}`,
+          fontSize: 13,
+          color: C.text,
+          fontWeight: 500,
+          wordBreak: "break-word",
+        }}
+      >
         {value || "—"}
       </div>
-      <div style={{ fontSize: 11, color: C.mutedMid, marginTop: 4 }}>Read-only</div>
+      <div style={{ fontSize: 11, color: C.mutedMid, marginTop: 4 }}>
+        Read-only
+      </div>
     </div>
   );
 }
 
-function InputField({ label, value, onChange, type = "text", placeholder, hint, hintColor = C.mutedMid, rightEl, name }) {
+function InputField({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+  hint,
+  hintColor = C.mutedMid,
+  rightEl,
+  name,
+}) {
   return (
     <div style={{ marginBottom: 16, minWidth: 0 }}>
       <FieldLabel>{label}</FieldLabel>
@@ -208,52 +345,98 @@ function InputField({ label, value, onChange, type = "text", placeholder, hint, 
           onChange={onChange}
           placeholder={placeholder}
           style={{
-            width: "100%", padding: "10px 14px",
+            width: "100%",
+            padding: "10px 14px",
             paddingRight: rightEl ? 40 : 14,
-            borderRadius: 10, border: `0.5px solid ${C.border}`,
-            fontSize: 13, color: C.text, background: C.surface,
-            outline: "none", fontFamily: "inherit",
+            borderRadius: 10,
+            border: `0.5px solid ${C.border}`,
+            fontSize: 13,
+            color: C.text,
+            background: C.surface,
+            outline: "none",
+            fontFamily: "inherit",
             transition: "border-color 0.15s",
             boxSizing: "border-box",
           }}
-          onFocus={e => e.target.style.borderColor = C.brand}
-          onBlur={e => e.target.style.borderColor = C.border}
+          onFocus={(e) => (e.target.style.borderColor = C.brand)}
+          onBlur={(e) => (e.target.style.borderColor = C.border)}
         />
         {rightEl && (
-          <div style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)" }}>
+          <div
+            style={{
+              position: "absolute",
+              right: 12,
+              top: "50%",
+              transform: "translateY(-50%)",
+            }}
+          >
             {rightEl}
           </div>
         )}
       </div>
-      {hint && <div style={{ fontSize: 11, color: hintColor, marginTop: 4 }}>{hint}</div>}
+      {hint && (
+        <div style={{ fontSize: 11, color: hintColor, marginTop: 4 }}>
+          {hint}
+        </div>
+      )}
     </div>
   );
 }
 
-function PrimaryButton({ onClick, disabled, loading, children, color = C.brand }) {
+function PrimaryButton({
+  onClick,
+  disabled,
+  loading,
+  children,
+  color = C.brand,
+}) {
   return (
     <button
       onClick={onClick}
       disabled={disabled || loading}
       style={{
-        width: "100%", padding: "11px 0",
+        width: "100%",
+        padding: "11px 0",
         background: disabled || loading ? `${color}99` : color,
-        color: "#fff", border: "none", borderRadius: 10,
-        fontSize: 13, fontWeight: 500, cursor: disabled || loading ? "not-allowed" : "pointer",
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-        transition: "opacity 0.15s", fontFamily: "inherit",
+        color: "#fff",
+        border: "none",
+        borderRadius: 10,
+        fontSize: 13,
+        fontWeight: 500,
+        cursor: disabled || loading ? "not-allowed" : "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        transition: "opacity 0.15s",
+        fontFamily: "inherit",
       }}
     >
-      {loading ? <><Spinner />{children}</> : children}
+      {loading ? (
+        <>
+          <Spinner />
+          {children}
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
 
-function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jpeg,.png" }) {
+function FileUploadField({
+  label,
+  value,
+  onChange,
+  hint,
+  accept = ".pdf,.jpg,.jpeg,.png",
+}) {
   const inputRef = useRef();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
-  const fileName = value ? decodeURIComponent(value.split("/").pop().split("?")[0]) : "";
+  const fileName = value
+    ? decodeURIComponent(value.split("/").pop().split("?")[0])
+    : "";
 
   const handleFileSelect = async (e) => {
     const file = e.target.files?.[0];
@@ -261,7 +444,7 @@ function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jp
     setUploading(true);
     setUploadError("");
     try {
-     const formData = new FormData();
+      const formData = new FormData();
       const prepared = await prepareUploadFile(file);
       formData.append("file", prepared);
       formData.append("title", label);
@@ -277,12 +460,19 @@ function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jp
         res?.data?.document?.fileUrl ||
         res?.data?.fileUrl;
       if (!url) {
-        console.warn("Upload response did not contain a recognizable URL field:", res);
+        console.warn(
+          "Upload response did not contain a recognizable URL field:",
+          res,
+        );
         throw new Error("No URL returned from upload");
       }
       onChange(url);
     } catch (err) {
-      setUploadError(err?.response?.data?.message || err?.message || "Upload failed. Try again.");
+      setUploadError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Upload failed. Try again.",
+      );
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -306,20 +496,62 @@ function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jp
         id={`file-upload-emp-${label}`}
       />
       {value ? (
-        <div style={{
-          display: "flex", alignItems: "center", gap: 8,
-          padding: "10px 14px", borderRadius: 10,
-          border: `0.5px solid ${C.border}`, background: C.page,
-        }}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-            <path d="M4 1.5h6l3 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z" stroke={C.brand} strokeWidth="1.2"/>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 14px",
+            borderRadius: 10,
+            border: `0.5px solid ${C.border}`,
+            background: C.page,
+          }}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            style={{ flexShrink: 0 }}
+          >
+            <path
+              d="M4 1.5h6l3 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z"
+              stroke={C.brand}
+              strokeWidth="1.2"
+            />
           </svg>
-          <a href={value} target="_blank" rel="noopener noreferrer"
-            style={{ fontSize: 13, color: C.brand, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textDecoration: "none", fontWeight: 500 }}>
+          <a
+            href={value}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              fontSize: 13,
+              color: C.brand,
+              flex: 1,
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              textDecoration: "none",
+              fontWeight: 500,
+            }}
+          >
             {fileName || "View file"}
           </a>
-          <button type="button" onClick={handleRemove}
-            style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: 16, lineHeight: 1, padding: 0, flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={handleRemove}
+            style={{
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: C.muted,
+              fontSize: 16,
+              lineHeight: 1,
+              padding: 0,
+              flexShrink: 0,
+            }}
+          >
             ×
           </button>
         </div>
@@ -327,18 +559,34 @@ function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jp
         <label
           htmlFor={`file-upload-emp-${label}`}
           style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-            width: "100%", padding: "10px 14px", borderRadius: 10,
-            border: `1px dashed ${C.border}`, background: C.surface,
-            fontSize: 13, color: C.muted, cursor: uploading ? "not-allowed" : "pointer",
-            opacity: uploading ? 0.6 : 1, fontFamily: "inherit", boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            width: "100%",
+            padding: "10px 14px",
+            borderRadius: 10,
+            border: `1px dashed ${C.border}`,
+            background: C.surface,
+            fontSize: 13,
+            color: C.muted,
+            cursor: uploading ? "not-allowed" : "pointer",
+            opacity: uploading ? 0.6 : 1,
+            fontFamily: "inherit",
+            boxSizing: "border-box",
           }}
         >
           {uploading ? "Uploading…" : "+ Upload file"}
         </label>
       )}
       {(hint || uploadError) && (
-        <div style={{ fontSize: 11, color: uploadError ? C.red : C.mutedMid, marginTop: 4 }}>
+        <div
+          style={{
+            fontSize: 11,
+            color: uploadError ? C.red : C.mutedMid,
+            marginTop: 4,
+          }}
+        >
           {uploadError || hint}
         </div>
       )}
@@ -348,72 +596,327 @@ function FileUploadField({ label, value, onChange, hint, accept = ".pdf,.jpg,.jp
 
 function Sidebar({ tab, setTab, employee, initials }) {
   const tabs = [
-    { key: "profile", label: "Profile", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" strokeWidth="1.4"/><path d="M2 13c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
-    )},
-    { key: "contact", label: "Contact info", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="3" stroke="currentColor" strokeWidth="1.4"/><path d="M5 6h6M5 9h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
-    )},
-    { key: "address", label: "Address", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5C5.515 1.5 3.5 3.515 3.5 6c0 3.75 4.5 8.5 4.5 8.5S12.5 9.75 12.5 6c0-2.485-2.015-4.5-4.5-4.5z" stroke="currentColor" strokeWidth="1.4"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.2"/></svg>
-    )},
-    { key: "identity", label: "Identity", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="2" stroke="currentColor" strokeWidth="1.4"/><circle cx="6" cy="7" r="1.4" stroke="currentColor" strokeWidth="1.2"/><path d="M4.5 11c0-1.1 0.9-1.8 1.5-1.8s1.5 0.7 1.5 1.8M9.5 6.5h3M9.5 9h3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round"/></svg>
-    )},
-    { key: "documents", label: "Documents & Banking", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="1.5" width="10" height="13" rx="1.5" stroke="currentColor" strokeWidth="1.3"/><path d="M5.5 5h5M5.5 7.5h5M5.5 10h3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-    )},
-    { key: "leave", label: "Leave Balance", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-    )},
-    { key: "reviews", label: "Reviews", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="8,1.5 9.9,5.4 14,6 11,9 11.8,13.5 8,11.4 4.2,13.5 5,9 2,6 6.1,5.4" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round"/></svg>
-    )},
-        { key: "assets", label: "My Assets", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="12" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M2 5l1.5-3h9L14 5" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M6 8h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg>
-    )},
-    { key: "password", label: "Password", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="4" y="7" width="8" height="6" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M6 7V5a2 2 0 0 1 4 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
-    )},
-    { key: "avatar", label: "Avatar", icon: (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4"/><circle cx="8" cy="6" r="2" stroke="currentColor" strokeWidth="1.2"/><path d="M4 12.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/></svg>
-    )},
+    {
+      key: "profile",
+      label: "Profile",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="5" r="3" stroke="currentColor" strokeWidth="1.4" />
+          <path
+            d="M2 13c0-3.314 2.686-5 6-5s6 1.686 6 5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "contact",
+      label: "Contact info",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="2"
+            y="2"
+            width="12"
+            height="12"
+            rx="3"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M5 6h6M5 9h4"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "address",
+      label: "Address",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path
+            d="M8 1.5C5.515 1.5 3.5 3.515 3.5 6c0 3.75 4.5 8.5 4.5 8.5S12.5 9.75 12.5 6c0-2.485-2.015-4.5-4.5-4.5z"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx="8"
+            cy="6"
+            r="1.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "identity",
+      label: "Identity",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="2"
+            y="3"
+            width="12"
+            height="10"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx="6"
+            cy="7"
+            r="1.4"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M4.5 11c0-1.1 0.9-1.8 1.5-1.8s1.5 0.7 1.5 1.8M9.5 6.5h3M9.5 9h3"
+            stroke="currentColor"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "documents",
+      label: "Documents & Banking",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="3"
+            y="1.5"
+            width="10"
+            height="13"
+            rx="1.5"
+            stroke="currentColor"
+            strokeWidth="1.3"
+          />
+          <path
+            d="M5.5 5h5M5.5 7.5h5M5.5 10h3"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "leave",
+      label: "Leave Balance",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="2"
+            y="3"
+            width="12"
+            height="11"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "reviews",
+      label: "Reviews",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <polygon
+            points="8,1.5 9.9,5.4 14,6 11,9 11.8,13.5 8,11.4 4.2,13.5 5,9 2,6 6.1,5.4"
+            stroke="currentColor"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "assets",
+      label: "My Assets",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="2"
+            y="5"
+            width="12"
+            height="9"
+            rx="1.5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M2 5l1.5-3h9L14 5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M6 8h4"
+            stroke="currentColor"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "password",
+      label: "Password",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect
+            x="4"
+            y="7"
+            width="8"
+            height="6"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M6 7V5a2 2 0 0 1 4 0v2"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      key: "avatar",
+      label: "Avatar",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4" />
+          <circle cx="8" cy="6" r="2" stroke="currentColor" strokeWidth="1.2" />
+          <path
+            d="M4 12.5c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
   ];
 
   return (
     <div className="settings-sidebar">
-      <div style={{
-        background: C.surface, borderRadius: 16,
-        border: `0.5px solid ${C.border}`,
-        padding: "20px 16px", marginBottom: 12,
-        position: "relative", overflow: "hidden",
-      }}>
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: C.brand, borderRadius: "16px 16px 0 0" }} />
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: "50%",
-            background: employee?.profile_image ? "transparent" : C.brand,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 20, fontWeight: 500, color: "#fff",
-            overflow: "hidden", border: `3px solid ${C.brandLight}`,
-            flexShrink: 0,
-          }}>
-            {employee?.profile_image
-              ? <img src={employee.profile_image} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              : initials
-            }
+      <div
+        style={{
+          background: C.surface,
+          borderRadius: 16,
+          border: `0.5px solid ${C.border}`,
+          padding: "20px 16px",
+          marginBottom: 12,
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            background: C.brand,
+            borderRadius: "16px 16px 0 0",
+          }}
+        />
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <div
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: employee?.profile_image ? "transparent" : C.brand,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 20,
+              fontWeight: 500,
+              color: "#fff",
+              overflow: "hidden",
+              border: `3px solid ${C.brandLight}`,
+              flexShrink: 0,
+            }}
+          >
+            {employee?.profile_image ? (
+              <img
+                src={employee.profile_image}
+                alt="avatar"
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              initials
+            )}
           </div>
           <div style={{ textAlign: "center", minWidth: 0, width: "100%" }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{employee?.f_name} {employee?.l_name}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{employee?.designation || "—"}</div>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: C.text,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {employee?.f_name} {employee?.l_name}
+            </div>
+            <div
+              style={{
+                fontSize: 11,
+                color: C.muted,
+                marginTop: 2,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {employee?.designation || "—"}
+            </div>
             <div style={{ marginTop: 8 }}>
-              <Badge>{employee?.role || "employee"}</Badge>
+              <Badge>
+                {employee?.employeeType === "Team Lead"
+                  ? "Team Lead"
+                  : employee?.role || "employee"}
+              </Badge>
             </div>
           </div>
         </div>
       </div>
 
-      <div style={{ background: C.surface, borderRadius: 16, border: `0.5px solid ${C.border}`, overflow: "hidden" }}>
+      <div
+        style={{
+          background: C.surface,
+          borderRadius: 16,
+          border: `0.5px solid ${C.border}`,
+          overflow: "hidden",
+        }}
+      >
         {tabs.map((t, i) => {
           const active = tab === t.key;
           return (
@@ -421,21 +924,46 @@ function Sidebar({ tab, setTab, employee, initials }) {
               key={t.key}
               onClick={() => setTab(t.key)}
               style={{
-                width: "100%", padding: "13px 16px",
-                display: "flex", alignItems: "center", gap: 10,
+                width: "100%",
+                padding: "13px 16px",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
                 background: active ? C.brandLight : "transparent",
                 color: active ? C.brand : C.muted,
-                border: "none", borderBottom: i < tabs.length - 1 ? `0.5px solid ${C.border}` : "none",
-                cursor: "pointer", fontFamily: "inherit",
-                fontSize: 13, fontWeight: active ? 500 : 400,
+                border: "none",
+                borderBottom:
+                  i < tabs.length - 1 ? `0.5px solid ${C.border}` : "none",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                fontSize: 13,
+                fontWeight: active ? 500 : 400,
                 transition: "all 0.15s",
                 textAlign: "left",
               }}
             >
               {t.icon}
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{t.label}</span>
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  minWidth: 0,
+                }}
+              >
+                {t.label}
+              </span>
               {active && (
-                <div style={{ marginLeft: "auto", width: 5, height: 5, borderRadius: "50%", background: C.brand, flexShrink: 0 }} />
+                <div
+                  style={{
+                    marginLeft: "auto",
+                    width: 5,
+                    height: 5,
+                    borderRadius: "50%",
+                    background: C.brand,
+                    flexShrink: 0,
+                  }}
+                />
               )}
             </button>
           );
@@ -447,9 +975,27 @@ function Sidebar({ tab, setTab, employee, initials }) {
 
 function ProfileTab({ employee }) {
   const joined = employee?.date_of_joining || employee?.createdAt;
-  const joinedFmt = joined ? new Date(joined).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—";
-  const dobFmt = employee?.date_of_birth ? new Date(employee.date_of_birth).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "Not set";
-  const pwUpdated = employee?.passwordupdatedAt ? new Date(employee.passwordupdatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—";
+  const joinedFmt = joined
+    ? new Date(joined).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "—";
+  const dobFmt = employee?.date_of_birth
+    ? new Date(employee.date_of_birth).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not set";
+  const pwUpdated = employee?.passwordupdatedAt
+    ? new Date(employee.passwordupdatedAt).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "—";
 
   const deptMap = {
     OPR: "Operations",
@@ -468,50 +1014,117 @@ function ProfileTab({ employee }) {
 
   return (
     <>
-      <SectionCard title="Personal details" subtitle="Your core information on record" accent={C.brand}>
+      <SectionCard
+        title="Personal details"
+        subtitle="Your core information on record"
+        accent={C.brand}
+      >
         <div className="st-2col">
           <ReadonlyField label="First name" value={employee?.f_name} />
           <ReadonlyField label="Last name" value={employee?.l_name} />
           <ReadonlyField label="Work email" value={employee?.work_email} />
           <ReadonlyField label="Employee ID" value={employee?.empid} />
           <ReadonlyField label="Gender" value={employee?.gender} />
-          <ReadonlyField label="Marital status" value={employee?.marital_status} />
+          <ReadonlyField
+            label="Marital status"
+            value={employee?.marital_status}
+          />
           <ReadonlyField label="Date of birth" value={dobFmt} />
         </div>
       </SectionCard>
 
-      <SectionCard title="Job information" subtitle="Your current role and team" accent={C.blue}>
+      <SectionCard
+        title="Job information"
+        subtitle="Your current role and team"
+        accent={C.blue}
+      >
         <div className="st-2col">
-          <ReadonlyField label="Role" value={employee?.role} />
+          <ReadonlyField
+            label="Role"
+            value={
+              employee?.employeeType === "Team Lead"
+                ? "Team Lead"
+                : employee?.role
+            }
+          />
           <ReadonlyField label="Designation" value={employee?.designation} />
-          <ReadonlyField label="Department" value={deptMap[employee?.department] || employee?.department} />
-          <ReadonlyField label="Office location" value={employee?.office_location} />
+          <ReadonlyField
+            label="Department"
+            value={deptMap[employee?.department] || employee?.department}
+          />
+          <ReadonlyField
+            label="Office location"
+            value={employee?.office_location}
+          />
           <ReadonlyField label="Date of joining" value={joinedFmt} />
           <ReadonlyField label="Account status" value={employee?.status} />
-          <ReadonlyField label="Email verified" value={employee?.isverified ? "✓ Verified" : "Not verified"} />
+          <ReadonlyField
+            label="Email verified"
+            value={employee?.isverified ? "✓ Verified" : "Not verified"}
+          />
           <ReadonlyField label="Password last updated" value={pwUpdated} />
         </div>
       </SectionCard>
 
-      <SectionCard title="Experience" subtitle="Your work background" accent={C.amber}>
+      <SectionCard
+        title="Experience"
+        subtitle="Your work background"
+        accent={C.amber}
+      >
         <div className="st-2col">
-          <ReadonlyField label="Fresher" value={employee?.is_fresher ? "Yes" : "No"} />
-          <ReadonlyField label="Total experience (years)" value={employee?.total_experience !== undefined ? String(employee.total_experience) : "—"} />
+          <ReadonlyField
+            label="Fresher"
+            value={employee?.is_fresher ? "Yes" : "No"}
+          />
+          <ReadonlyField
+            label="Total experience (years)"
+            value={
+              employee?.total_experience !== undefined
+                ? String(employee.total_experience)
+                : "—"
+            }
+          />
           {!employee?.is_fresher && (
             <>
-              <ReadonlyField label="Previous company" value={employee?.previous_company} />
-              <ReadonlyField label="Previous designation" value={employee?.previous_designation} />
+              <ReadonlyField
+                label="Previous company"
+                value={employee?.previous_company}
+              />
+              <ReadonlyField
+                label="Previous designation"
+                value={employee?.previous_designation}
+              />
             </>
           )}
         </div>
       </SectionCard>
 
-      <SectionCard title="Reporting manager" subtitle="Your direct reporting line" accent={C.green}>
+      <SectionCard
+        title="Reporting manager"
+        subtitle="Your direct reporting line"
+        accent={C.green}
+      >
         <div className="st-2col">
-          <ReadonlyField label="Manager name" value={employee?.Under_manager ? `${employee.Under_manager.f_name} ${employee.Under_manager.l_name}` : "—"} />
-          <ReadonlyField label="Manager email" value={employee?.Under_manager?.work_email} />
-          <ReadonlyField label="Manager role" value={employee?.Under_manager?.role} />
-          <ReadonlyField label="Manager designation" value={employee?.Under_manager?.designation} />
+          <ReadonlyField
+            label="Manager name"
+            value={
+              employee?.Under_manager
+                ? `${employee.Under_manager.f_name} ${employee.Under_manager.l_name}`
+                : "—"
+            }
+          />
+          <ReadonlyField
+            label="Manager email"
+            value={employee?.Under_manager?.work_email}
+          />
+          <ReadonlyField
+            label="Manager role"
+            value={employee?.Under_manager?.role}
+          />
+          <ReadonlyField
+            label="Manager designation"
+            value={employee?.Under_manager?.designation}
+          />
         </div>
       </SectionCard>
     </>
@@ -555,7 +1168,9 @@ function ContactTab({ employee, onSuccess, onError }) {
     e_contact: employee?.e_contact || "",
     marital_status: employee?.marital_status || "single",
     gender: employee?.gender || "male",
-    date_of_joining: toDateInputValue(employee?.date_of_joining || employee?.createdAt),
+    date_of_joining: toDateInputValue(
+      employee?.date_of_joining || employee?.createdAt,
+    ),
     date_of_birth: toDateInputValue(employee?.date_of_birth),
     countryIso: DEFAULT_COUNTRY_ISO,
     stateIso: "",
@@ -563,21 +1178,27 @@ function ContactTab({ employee, onSuccess, onError }) {
   });
 
   // AFTER
-const countries = ALL_COUNTRIES;
-const states = useMemo(
-  () => (form.countryIso ? State.getStatesOfCountry(form.countryIso) : []),
-  [form.countryIso]
-);
-const cities = useMemo(
-  () => (form.countryIso && form.stateIso ? City.getCitiesOfState(form.countryIso, form.stateIso) : []),
-  [form.countryIso, form.stateIso]
-);
-const cityOptions = useMemo(
-  () => (form.city && !cities.some(c => c.name === form.city) ? [{ name: form.city }, ...cities] : cities),
-  [form.city, cities]
-);
+  const countries = ALL_COUNTRIES;
+  const states = useMemo(
+    () => (form.countryIso ? State.getStatesOfCountry(form.countryIso) : []),
+    [form.countryIso],
+  );
+  const cities = useMemo(
+    () =>
+      form.countryIso && form.stateIso
+        ? City.getCitiesOfState(form.countryIso, form.stateIso)
+        : [],
+    [form.countryIso, form.stateIso],
+  );
+  const cityOptions = useMemo(
+    () =>
+      form.city && !cities.some((c) => c.name === form.city)
+        ? [{ name: form.city }, ...cities]
+        : cities,
+    [form.city, cities],
+  );
 
- useEffect(() => {
+  useEffect(() => {
     if (!employee) return;
 
     const cityName = employee.office_location || "";
@@ -587,7 +1208,9 @@ const cityOptions = useMemo(
       e_contact: employee.e_contact || "",
       marital_status: employee.marital_status || "single",
       gender: employee.gender || "male",
-      date_of_joining: toDateInputValue(employee.date_of_joining || employee.createdAt),
+      date_of_joining: toDateInputValue(
+        employee.date_of_joining || employee.createdAt,
+      ),
       date_of_birth: toDateInputValue(employee.date_of_birth),
       countryIso: DEFAULT_COUNTRY_ISO,
       stateIso: "",
@@ -604,7 +1227,7 @@ const cityOptions = useMemo(
         stateIso = defaultStates[0]?.isoCode || "";
       }
 
-      setForm(p => ({ ...p, countryIso, stateIso }));
+      setForm((p) => ({ ...p, countryIso, stateIso }));
     }, 0);
 
     return () => clearTimeout(timer);
@@ -614,23 +1237,42 @@ const cityOptions = useMemo(
     const countryIso = e.target.value;
     const firstState = State.getStatesOfCountry(countryIso)[0];
     const stateIso = firstState?.isoCode || "";
-    const firstCity = stateIso ? City.getCitiesOfState(countryIso, stateIso)[0] : null;
-    setForm(p => ({ ...p, countryIso, stateIso, city: firstCity?.name || "" }));
+    const firstCity = stateIso
+      ? City.getCitiesOfState(countryIso, stateIso)[0]
+      : null;
+    setForm((p) => ({
+      ...p,
+      countryIso,
+      stateIso,
+      city: firstCity?.name || "",
+    }));
   };
 
   const setState = (e) => {
     const stateIso = e.target.value;
     const firstCity = City.getCitiesOfState(form.countryIso, stateIso)[0];
-    setForm(p => ({ ...p, stateIso, city: firstCity?.name || "" }));
+    setForm((p) => ({ ...p, stateIso, city: firstCity?.name || "" }));
   };
 
-  const setCity = (e) => setForm(p => ({ ...p, city: e.target.value }));
+  const setCity = (e) => setForm((p) => ({ ...p, city: e.target.value }));
 
-      const handleSave = () => {
-    if (!form.personal_contact) { onError("Personal contact is required"); return; }
-    if (!PHONE_REGEX.test(form.personal_contact)) { onError("Personal contact must be exactly 10 digits"); return; }
-    if (form.e_contact && !PHONE_REGEX.test(form.e_contact)) { onError("Emergency contact must be exactly 10 digits"); return; }
-    if (form.e_contact && form.personal_contact === form.e_contact) { onError("Emergency contact must be different from personal contact"); return; }
+  const handleSave = () => {
+    if (!form.personal_contact) {
+      onError("Personal contact is required");
+      return;
+    }
+    if (!PHONE_REGEX.test(form.personal_contact)) {
+      onError("Personal contact must be exactly 10 digits");
+      return;
+    }
+    if (form.e_contact && !PHONE_REGEX.test(form.e_contact)) {
+      onError("Emergency contact must be exactly 10 digits");
+      return;
+    }
+    if (form.e_contact && form.personal_contact === form.e_contact) {
+      onError("Emergency contact must be different from personal contact");
+      return;
+    }
     if (form.date_of_birth && new Date(form.date_of_birth) > new Date()) {
       onError("Date of birth cannot be in the future");
       return;
@@ -646,7 +1288,11 @@ const cityOptions = useMemo(
     };
     updateProfile.mutate(payload, {
       onSuccess: (data) => {
-        queryClient.setQueryData(["meUser"], old => old ? { ...old, employee: { ...old.employee, ...data.employee } } : old);
+        queryClient.setQueryData(["meUser"], (old) =>
+          old
+            ? { ...old, employee: { ...old.employee, ...data.employee } }
+            : old,
+        );
         queryClient.invalidateQueries({ queryKey: ["meUser"] });
         onSuccess("Contact info updated successfully!");
       },
@@ -662,27 +1308,45 @@ const cityOptions = useMemo(
     "bg-[url('data:image/svg+xml;utf8,<svg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2710%27%20height=%276%27%20viewBox=%270%200%2010%206%27><path%20d=%27M1%201l4%204%204-4%27%20stroke=%27%23b0948a%27%20stroke-width=%271.5%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27/></svg>')]";
 
   return (
-    <SectionCard title="Contact information" subtitle="Fields you can update yourself" accent={C.green}>
-             <InputField
+    <SectionCard
+      title="Contact information"
+      subtitle="Fields you can update yourself"
+      accent={C.green}
+    >
+      <InputField
         label="Personal contact"
         type="tel"
         value={form.personal_contact}
-        onChange={e => setForm(p => ({ ...p, personal_contact: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+        onChange={(e) =>
+          setForm((p) => ({
+            ...p,
+            personal_contact: e.target.value.replace(/\D/g, "").slice(0, 10),
+          }))
+        }
         placeholder="Enter personal phone number"
       />
       <InputField
         label="Emergency contact"
         type="tel"
         value={form.e_contact}
-        onChange={e => setForm(p => ({ ...p, e_contact: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+        onChange={(e) =>
+          setForm((p) => ({
+            ...p,
+            e_contact: e.target.value.replace(/\D/g, "").slice(0, 10),
+          }))
+        }
         placeholder="Enter emergency contact"
         hint={
-          form.personal_contact && form.e_contact && form.personal_contact === form.e_contact
+          form.personal_contact &&
+          form.e_contact &&
+          form.personal_contact === form.e_contact
             ? "Emergency contact must be different from personal contact"
             : "This contact will be reached in case of emergency"
         }
         hintColor={
-          form.personal_contact && form.e_contact && form.personal_contact === form.e_contact
+          form.personal_contact &&
+          form.e_contact &&
+          form.personal_contact === form.e_contact
             ? C.red
             : C.mutedMid
         }
@@ -691,32 +1355,48 @@ const cityOptions = useMemo(
         label="Date of joining"
         type="date"
         value={form.date_of_joining}
-        onChange={e => setForm(p => ({ ...p, date_of_joining: e.target.value }))}
+        onChange={(e) =>
+          setForm((p) => ({ ...p, date_of_joining: e.target.value }))
+        }
         hint="Shown on your dashboard in place of your account creation date"
       />
       <InputField
         label="Date of birth"
         type="date"
         value={form.date_of_birth}
-        onChange={e => setForm(p => ({ ...p, date_of_birth: e.target.value }))}
+        onChange={(e) =>
+          setForm((p) => ({ ...p, date_of_birth: e.target.value }))
+        }
         hint="Used to wish you (and the team) on your birthday"
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-0 sm:gap-x-3 gap-y-0 min-w-0 w-full max-w-full mb-4">
         <div className="min-w-0 mb-4 sm:mb-0">
           <FieldLabel>Country</FieldLabel>
-          <select value={form.countryIso} onChange={setCountry} className={selectClass}>
-            {countries.map(c => (
-              <option key={c.isoCode} value={c.isoCode}>{c.name}</option>
+          <select
+            value={form.countryIso}
+            onChange={setCountry}
+            className={selectClass}
+          >
+            {countries.map((c) => (
+              <option key={c.isoCode} value={c.isoCode}>
+                {c.name}
+              </option>
             ))}
           </select>
         </div>
 
         <div className="min-w-0 mb-4 sm:mb-0">
           <FieldLabel>State</FieldLabel>
-          <select value={form.stateIso} onChange={setState} className={selectClass}>
-            {states.map(s => (
-              <option key={s.isoCode} value={s.isoCode}>{s.name}</option>
+          <select
+            value={form.stateIso}
+            onChange={setState}
+            className={selectClass}
+          >
+            {states.map((s) => (
+              <option key={s.isoCode} value={s.isoCode}>
+                {s.name}
+              </option>
             ))}
           </select>
         </div>
@@ -724,8 +1404,10 @@ const cityOptions = useMemo(
         <div className="min-w-0 mb-4 sm:mb-0">
           <FieldLabel>City</FieldLabel>
           <select value={form.city} onChange={setCity} className={selectClass}>
-            {cityOptions.map(c => (
-              <option key={c.name} value={c.name}>{c.name}</option>
+            {cityOptions.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.name}
+              </option>
             ))}
           </select>
         </div>
@@ -734,20 +1416,25 @@ const cityOptions = useMemo(
       <div style={{ marginBottom: 20 }}>
         <FieldLabel>Gender</FieldLabel>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {["male", "female"].map(opt => {
+          {["male", "female"].map((opt) => {
             const active = form.gender === opt;
             return (
               <button
                 key={opt}
-                onClick={() => setForm(p => ({ ...p, gender: opt }))}
+                onClick={() => setForm((p) => ({ ...p, gender: opt }))}
                 style={{
-                  flex: "1 1 100px", padding: "10px 0",
-                  borderRadius: 10, border: `0.5px solid ${active ? C.brand : C.border}`,
+                  flex: "1 1 100px",
+                  padding: "10px 0",
+                  borderRadius: 10,
+                  border: `0.5px solid ${active ? C.brand : C.border}`,
                   background: active ? C.brandLight : C.surface,
                   color: active ? C.brand : C.muted,
-                  fontSize: 12, fontWeight: active ? 500 : 400,
-                  cursor: "pointer", fontFamily: "inherit",
-                  textTransform: "capitalize", transition: "all 0.15s",
+                  fontSize: 12,
+                  fontWeight: active ? 500 : 400,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  textTransform: "capitalize",
+                  transition: "all 0.15s",
                 }}
               >
                 {opt}
@@ -759,20 +1446,25 @@ const cityOptions = useMemo(
       <div style={{ marginBottom: 20 }}>
         <FieldLabel>Marital status</FieldLabel>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {MARITAL_OPTIONS.map(opt => {
+          {MARITAL_OPTIONS.map((opt) => {
             const active = form.marital_status === opt;
             return (
               <button
                 key={opt}
-                onClick={() => setForm(p => ({ ...p, marital_status: opt }))}
+                onClick={() => setForm((p) => ({ ...p, marital_status: opt }))}
                 style={{
-                  flex: "1 1 100px", padding: "10px 0",
-                  borderRadius: 10, border: `0.5px solid ${active ? C.brand : C.border}`,
+                  flex: "1 1 100px",
+                  padding: "10px 0",
+                  borderRadius: 10,
+                  border: `0.5px solid ${active ? C.brand : C.border}`,
                   background: active ? C.brandLight : C.surface,
                   color: active ? C.brand : C.muted,
-                  fontSize: 12, fontWeight: active ? 500 : 400,
-                  cursor: "pointer", fontFamily: "inherit",
-                  textTransform: "capitalize", transition: "all 0.15s",
+                  fontSize: 12,
+                  fontWeight: active ? 500 : 400,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                  textTransform: "capitalize",
+                  transition: "all 0.15s",
                 }}
               >
                 {opt}
@@ -790,7 +1482,11 @@ const cityOptions = useMemo(
 
 function AddressTab({ employee }) {
   return (
-    <SectionCard title="Address information" subtitle="On record, contact HR to update" accent={C.amber}>
+    <SectionCard
+      title="Address information"
+      subtitle="On record, contact HR to update"
+      accent={C.amber}
+    >
       <ReadonlyField label="Address" value={employee?.address} />
       <div className="st-2col">
         <ReadonlyField label="City" value={employee?.city} />
@@ -806,9 +1502,16 @@ function AddressTab({ employee }) {
 
 function IdentityTab({ employee }) {
   return (
-    <SectionCard title="Identity numbers" subtitle="Government ID records on file" accent={C.brand}>
+    <SectionCard
+      title="Identity numbers"
+      subtitle="Government ID records on file"
+      accent={C.brand}
+    >
       <div className="st-2col">
-        <ReadonlyField label="Aadhaar number" value={employee?.aadhaar_number} />
+        <ReadonlyField
+          label="Aadhaar number"
+          value={employee?.aadhaar_number}
+        />
         <ReadonlyField label="PAN number" value={employee?.pan_number} />
       </div>
     </SectionCard>
@@ -819,8 +1522,14 @@ function DocumentsBankingTab({ employee, onSuccess, onError }) {
   const queryClient = useQueryClient();
   const updateProfile = useUpdateProfile();
   const [form, setForm] = useState({
-    resume: "", aadhaar_card: "", pan_card: "", experience_letter: "",
-    bank_name: "", account_holder_name: "", account_number: "", ifsc_code: "",
+    resume: "",
+    aadhaar_card: "",
+    pan_card: "",
+    experience_letter: "",
+    bank_name: "",
+    account_holder_name: "",
+    account_number: "",
+    ifsc_code: "",
   });
 
   useEffect(() => {
@@ -838,10 +1547,12 @@ function DocumentsBankingTab({ employee, onSuccess, onError }) {
     }
   }, [employee]);
 
-  const set = (key) => (e) => setForm(p => ({ ...p, [key]: e.target.value }));
+  const set = (key) => (e) => setForm((p) => ({ ...p, [key]: e.target.value }));
 
   const onProfileSuccess = (data, msg) => {
-    queryClient.setQueryData(["meUser"], old => old ? { ...old, employee: { ...old.employee, ...data.employee } } : old);
+    queryClient.setQueryData(["meUser"], (old) =>
+      old ? { ...old, employee: { ...old.employee, ...data.employee } } : old,
+    );
     queryClient.invalidateQueries({ queryKey: ["meUser"] });
     onSuccess(msg);
   };
@@ -857,15 +1568,27 @@ function DocumentsBankingTab({ employee, onSuccess, onError }) {
       {
         onSuccess: (data) => onProfileSuccess(data, "Documents updated!"),
         onError: (err) => onError(getErrorMessage(err)),
-      }
+      },
     );
   };
 
   const handleSaveBanking = () => {
-    if (form.bank_name && form.bank_name.length > 100) { onError("Bank name is too long"); return; }
-    if (!form.account_holder_name.trim()) { onError("Account holder name is required"); return; }
-    if (!ACCOUNT_REGEX.test(form.account_number)) { onError("Account number must be 9-18 digits"); return; }
-    if (!IFSC_REGEX.test(form.ifsc_code.toUpperCase())) { onError("Invalid IFSC code"); return; }
+    if (form.bank_name && form.bank_name.length > 100) {
+      onError("Bank name is too long");
+      return;
+    }
+    if (!form.account_holder_name.trim()) {
+      onError("Account holder name is required");
+      return;
+    }
+    if (!ACCOUNT_REGEX.test(form.account_number)) {
+      onError("Account number must be 9-18 digits");
+      return;
+    }
+    if (!IFSC_REGEX.test(form.ifsc_code.toUpperCase())) {
+      onError("Invalid IFSC code");
+      return;
+    }
     updateProfile.mutate(
       {
         bank_name: form.bank_name,
@@ -876,28 +1599,88 @@ function DocumentsBankingTab({ employee, onSuccess, onError }) {
       {
         onSuccess: (data) => onProfileSuccess(data, "Banking details updated!"),
         onError: (err) => onError(getErrorMessage(err)),
-      }
+      },
     );
   };
 
   return (
     <>
-      <SectionCard title="Documents" subtitle="Upload your documents" accent={C.blue}>
-        <FileUploadField label="Resume" value={form.resume} onChange={(url) => setForm(p => ({ ...p, resume: url }))} />
-        <FileUploadField label="Aadhaar card" value={form.aadhaar_card} onChange={(url) => setForm(p => ({ ...p, aadhaar_card: url }))} />
-        <FileUploadField label="PAN card" value={form.pan_card} onChange={(url) => setForm(p => ({ ...p, pan_card: url }))} />
-        <FileUploadField label="Experience letter" value={form.experience_letter} onChange={(url) => setForm(p => ({ ...p, experience_letter: url }))} />
-        <PrimaryButton onClick={handleSaveDocs} loading={updateProfile.isPending}>Save documents</PrimaryButton>
+      <SectionCard
+        title="Documents"
+        subtitle="Upload your documents"
+        accent={C.blue}
+      >
+        <FileUploadField
+          label="Resume"
+          value={form.resume}
+          onChange={(url) => setForm((p) => ({ ...p, resume: url }))}
+        />
+        <FileUploadField
+          label="Aadhaar card"
+          value={form.aadhaar_card}
+          onChange={(url) => setForm((p) => ({ ...p, aadhaar_card: url }))}
+        />
+        <FileUploadField
+          label="PAN card"
+          value={form.pan_card}
+          onChange={(url) => setForm((p) => ({ ...p, pan_card: url }))}
+        />
+        <FileUploadField
+          label="Experience letter"
+          value={form.experience_letter}
+          onChange={(url) => setForm((p) => ({ ...p, experience_letter: url }))}
+        />
+        <PrimaryButton
+          onClick={handleSaveDocs}
+          loading={updateProfile.isPending}
+        >
+          Save documents
+        </PrimaryButton>
       </SectionCard>
 
-      <SectionCard title="Banking details" subtitle="Used for salary disbursement" accent={C.green}>
-        <InputField label="Bank name" value={form.bank_name} onChange={set("bank_name")} placeholder="Bank name" />
-        <InputField label="Account holder name" value={form.account_holder_name} onChange={set("account_holder_name")} placeholder="As per bank records" />
+      <SectionCard
+        title="Banking details"
+        subtitle="Used for salary disbursement"
+        accent={C.green}
+      >
+        <InputField
+          label="Bank name"
+          value={form.bank_name}
+          onChange={set("bank_name")}
+          placeholder="Bank name"
+        />
+        <InputField
+          label="Account holder name"
+          value={form.account_holder_name}
+          onChange={set("account_holder_name")}
+          placeholder="As per bank records"
+        />
         <div className="st-2col">
-          <InputField label="Account number" value={form.account_number} onChange={set("account_number")} placeholder="9-18 digit account number" />
-          <InputField label="IFSC code" value={form.ifsc_code} onChange={(e) => setForm(p => ({ ...p, ifsc_code: e.target.value.toUpperCase() }))} placeholder="ABCD0123456" />
+          <InputField
+            label="Account number"
+            value={form.account_number}
+            onChange={set("account_number")}
+            placeholder="9-18 digit account number"
+          />
+          <InputField
+            label="IFSC code"
+            value={form.ifsc_code}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                ifsc_code: e.target.value.toUpperCase(),
+              }))
+            }
+            placeholder="ABCD0123456"
+          />
         </div>
-        <PrimaryButton onClick={handleSaveBanking} loading={updateProfile.isPending} color={C.brand}>Save banking details</PrimaryButton>
+        <PrimaryButton
+          onClick={handleSaveBanking}
+          loading={updateProfile.isPending}
+          color={C.brand}
+        >
+          Save banking details
+        </PrimaryButton>
       </SectionCard>
     </>
   );
@@ -907,7 +1690,14 @@ function LeaveTab({ leaveBalance }) {
   if (!leaveBalance) {
     return (
       <SectionCard title="Leave Balance" accent={C.green}>
-        <div style={{ textAlign: "center", padding: "32px 0", color: C.muted, fontSize: 13 }}>
+        <div
+          style={{
+            textAlign: "center",
+            padding: "32px 0",
+            color: C.muted,
+            fontSize: 13,
+          }}
+        >
           No leave balance data available.
         </div>
       </SectionCard>
@@ -915,34 +1705,122 @@ function LeaveTab({ leaveBalance }) {
   }
 
   const leaves = [
-    { key: "EL", label: "Earned Leave", color: C.brand, entitled: leaveBalance.EL?.entitled, availed: leaveBalance.EL?.availed, accrued: leaveBalance.EL?.accrued },
-    { key: "SL", label: "Sick Leave", color: C.blue, entitled: leaveBalance.SL?.entitled, availed: leaveBalance.SL?.availed },
-    { key: "ML", label: "Maternity Leave", color: C.amber, entitled: leaveBalance.ML, availed: null },
-    { key: "PL", label: "Paternity Leave", color: C.green, entitled: leaveBalance.PL, availed: null },
+    {
+      key: "EL",
+      label: "Earned Leave",
+      color: C.brand,
+      entitled: leaveBalance.EL?.entitled,
+      availed: leaveBalance.EL?.availed,
+      accrued: leaveBalance.EL?.accrued,
+    },
+    {
+      key: "SL",
+      label: "Sick Leave",
+      color: C.blue,
+      entitled: leaveBalance.SL?.entitled,
+      availed: leaveBalance.SL?.availed,
+    },
+    {
+      key: "ML",
+      label: "Maternity Leave",
+      color: C.amber,
+      entitled: leaveBalance.ML,
+      availed: null,
+    },
+    {
+      key: "PL",
+      label: "Paternity Leave",
+      color: C.green,
+      entitled: leaveBalance.PL,
+      availed: null,
+    },
   ];
 
   return (
-    <SectionCard title="Leave Balance" subtitle="Your current leave entitlements" accent={C.green}>
+    <SectionCard
+      title="Leave Balance"
+      subtitle="Your current leave entitlements"
+      accent={C.green}
+    >
       <div className="st-2col" style={{ gap: 12, marginBottom: 16 }}>
-        {leaves.map(l => {
+        {leaves.map((l) => {
           const entitled = l.entitled ?? 0;
           const availed = l.availed ?? 0;
           const remaining = entitled - availed;
-          const pct = entitled > 0 ? Math.max(0, Math.min(100, (remaining / entitled) * 100)) : 0;
+          const pct =
+            entitled > 0
+              ? Math.max(0, Math.min(100, (remaining / entitled) * 100))
+              : 0;
           return (
-            <div key={l.key} style={{ padding: "14px 16px", borderRadius: 12, border: `0.5px solid ${C.border}`, background: C.surface, minWidth: 0 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{l.label}</span>
-                <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 20, background: `${l.color}15`, color: l.color, whiteSpace: "nowrap" }}>
+            <div
+              key={l.key}
+              style={{
+                padding: "14px 16px",
+                borderRadius: 12,
+                border: `0.5px solid ${C.border}`,
+                background: C.surface,
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 8,
+                  gap: 8,
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>
+                  {l.label}
+                </span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: "2px 8px",
+                    borderRadius: 20,
+                    background: `${l.color}15`,
+                    color: l.color,
+                    whiteSpace: "nowrap",
+                  }}
+                >
                   {remaining} left
                 </span>
               </div>
-              <div style={{ height: 5, borderRadius: 4, background: C.border, marginBottom: 8 }}>
-                <div style={{ height: "100%", width: `${pct}%`, borderRadius: 4, background: l.color, transition: "width 0.4s" }} />
+              <div
+                style={{
+                  height: 5,
+                  borderRadius: 4,
+                  background: C.border,
+                  marginBottom: 8,
+                }}
+              >
+                <div
+                  style={{
+                    height: "100%",
+                    width: `${pct}%`,
+                    borderRadius: 4,
+                    background: l.color,
+                    transition: "width 0.4s",
+                  }}
+                />
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.muted, gap: 6 }}>
-                <span>Entitled: <b style={{ color: C.text }}>{entitled}</b></span>
-                <span>Availed: <b style={{ color: C.text }}>{availed}</b></span>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: 11,
+                  color: C.muted,
+                  gap: 6,
+                }}
+              >
+                <span>
+                  Entitled: <b style={{ color: C.text }}>{entitled}</b>
+                </span>
+                <span>
+                  Availed: <b style={{ color: C.text }}>{availed}</b>
+                </span>
               </div>
               {l.accrued !== undefined && (
                 <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>
@@ -957,10 +1835,24 @@ function LeaveTab({ leaveBalance }) {
         {[
           { label: "LWP (Loss of Pay)", value: leaveBalance.lwp ?? 0 },
           { label: "PBC (Public Holidays)", value: leaveBalance.pbc ?? 0 },
-        ].map(item => (
-          <div key={item.label} style={{ flex: "1 1 140px", minWidth: 140, padding: "12px 14px", borderRadius: 10, border: `0.5px solid ${C.border}`, background: C.surface }}>
-            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>{item.label}</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: C.text }}>{item.value}</div>
+        ].map((item) => (
+          <div
+            key={item.label}
+            style={{
+              flex: "1 1 140px",
+              minWidth: 140,
+              padding: "12px 14px",
+              borderRadius: 10,
+              border: `0.5px solid ${C.border}`,
+              background: C.surface,
+            }}
+          >
+            <div style={{ fontSize: 11, color: C.muted, marginBottom: 4 }}>
+              {item.label}
+            </div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: C.text }}>
+              {item.value}
+            </div>
           </div>
         ))}
       </div>
@@ -972,60 +1864,145 @@ function ReviewsTab({ reviews }) {
   if (!reviews?.length) {
     return (
       <SectionCard title="My Reviews" accent={C.brand}>
-        <div style={{ textAlign: "center", padding: "32px 0", color: C.muted, fontSize: 13 }}>
+        <div
+          style={{
+            textAlign: "center",
+            padding: "32px 0",
+            color: C.muted,
+            fontSize: 13,
+          }}
+        >
           No reviews received yet.
         </div>
       </SectionCard>
     );
   }
 
-  const avg = (reviews.reduce((s, r) => s + (r.overallScore || 0), 0) / reviews.length).toFixed(1);
+  const avg = (
+    reviews.reduce((s, r) => s + (r.overallScore || 0), 0) / reviews.length
+  ).toFixed(1);
 
   const ratingBadgeColor = (rating) => {
-    if (rating === "Excellent" || rating === "Very Good") return C.green || "#1E7A3D";
+    if (rating === "Excellent" || rating === "Very Good")
+      return C.green || "#1E7A3D";
     if (rating === "Good") return C.brand;
     if (rating === "Average") return C.amber || "#B8860B";
     return C.red || "#B0233A";
   };
 
   return (
-    <SectionCard title="My Reviews" subtitle={`${reviews.length} review${reviews.length !== 1 ? "s" : ""} · avg ${avg}/5`} accent={C.brand}>
+    <SectionCard
+      title="My Reviews"
+      subtitle={`${reviews.length} review${reviews.length !== 1 ? "s" : ""} · avg ${avg}/5`}
+      accent={C.brand}
+    >
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {reviews.map((r, i) => (
-          <div key={r._id || i} style={{ padding: "14px 16px", borderRadius: 10, border: `0.5px solid ${C.border}`, background: C.surface, minWidth: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
+          <div
+            key={r._id || i}
+            style={{
+              padding: "14px 16px",
+              borderRadius: 10,
+              border: `0.5px solid ${C.border}`,
+              background: C.surface,
+              minWidth: 0,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                marginBottom: 8,
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>
-                  {r.reviewer?.f_name ? `${r.reviewer.f_name} ${r.reviewer.l_name || ""}` : "Anonymous"}
+                  {r.reviewer?.f_name
+                    ? `${r.reviewer.f_name} ${r.reviewer.l_name || ""}`
+                    : "Anonymous"}
                 </div>
-                <div style={{ fontSize: 11, color: C.muted }}>{r.reviewer?.role || ""} · {r.monthYear || (r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) : "")}</div>
+                <div style={{ fontSize: 11, color: C.muted }}>
+                  {r.reviewer?.role || ""} ·{" "}
+                  {r.monthYear ||
+                    (r.createdAt
+                      ? new Date(r.createdAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "")}
+                </div>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: ratingBadgeColor(r.overallRating) }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: ratingBadgeColor(r.overallRating),
+                  }}
+                >
                   {r.overallScore != null ? r.overallScore.toFixed(1) : "–"}/5
                 </span>
                 {r.overallRating && (
-                  <span style={{ fontSize: 11, color: C.muted }}>· {r.overallRating}</span>
+                  <span style={{ fontSize: 11, color: C.muted }}>
+                    · {r.overallRating}
+                  </span>
                 )}
               </div>
             </div>
 
             {(r.taskSubmission || r.behaviourEthics || r.attendance) && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: r.comment ? 8 : 0, fontSize: 11, color: C.muted }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  marginBottom: r.comment ? 8 : 0,
+                  fontSize: 11,
+                  color: C.muted,
+                }}
+              >
                 {r.taskSubmission && (
-                  <span>Task: {r.taskSubmission.percentage}% ({r.taskSubmission.rating})</span>
+                  <span>
+                    Task: {r.taskSubmission.percentage}% (
+                    {r.taskSubmission.rating})
+                  </span>
                 )}
                 {r.behaviourEthics && (
-                  <span>Behaviour: {r.behaviourEthics.score}/5 ({r.behaviourEthics.rating})</span>
+                  <span>
+                    Behaviour: {r.behaviourEthics.score}/5 (
+                    {r.behaviourEthics.rating})
+                  </span>
                 )}
                 {r.attendance && (
-                  <span>Attendance: {r.attendance.percentage}% ({r.attendance.rating})</span>
+                  <span>
+                    Attendance: {r.attendance.percentage}% (
+                    {r.attendance.rating})
+                  </span>
                 )}
               </div>
             )}
 
             {r.comment && (
-              <div style={{ fontSize: 13, color: C.text, lineHeight: 1.6, fontStyle: "italic", wordBreak: "break-word" }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: C.text,
+                  lineHeight: 1.6,
+                  fontStyle: "italic",
+                  wordBreak: "break-word",
+                }}
+              >
                 "{r.comment}"
               </div>
             )}
@@ -1038,8 +2015,16 @@ function ReviewsTab({ reviews }) {
 
 function AssetsTab() {
   return (
-    <SectionCard title="My Assets" subtitle="Items currently assigned to you by your admin" accent={C.brand}>
-      <MyAssetsWidget useMyAssets={useGetMyAssetsEmployee} title="Assigned to me" accent={C.brand} />
+    <SectionCard
+      title="My Assets"
+      subtitle="Items currently assigned to you by your admin"
+      accent={C.brand}
+    >
+      <MyAssetsWidget
+        useMyAssets={useGetMyAssetsEmployee}
+        title="Assigned to me"
+        accent={C.brand}
+      />
     </SectionCard>
   );
 }
@@ -1047,7 +2032,11 @@ function AssetsTab() {
 function PasswordTab({ onSuccess, onError }) {
   const updatePassword = useUpdatePassword();
   const [show, setShow] = useState(false);
-  const [form, setForm] = useState({ oldpassword: "", newpassword: "", confirm: "" });
+  const [form, setForm] = useState({
+    oldpassword: "",
+    newpassword: "",
+    confirm: "",
+  });
 
   const strength = (pw) => {
     if (!pw) return 0;
@@ -1061,67 +2050,174 @@ function PasswordTab({ onSuccess, onError }) {
   };
 
   const s = strength(form.newpassword);
-  const strengthLabel = ["", "Weak", "Fair", "Good", "Strong", "Very strong"][s];
+  const strengthLabel = ["", "Weak", "Fair", "Good", "Strong", "Very strong"][
+    s
+  ];
   const strengthColor = ["", C.red, C.amber, "#f9a825", C.green, C.green][s];
 
-  const EyeIcon = ({ open }) => open
-    ? <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke={C.muted} strokeWidth="1.3"/><circle cx="8" cy="8" r="2" stroke={C.muted} strokeWidth="1.3"/></svg>
-    : <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z" stroke={C.muted} strokeWidth="1.3"/><line x1="2" y1="2" x2="14" y2="14" stroke={C.muted} strokeWidth="1.3" strokeLinecap="round"/></svg>;
+  const EyeIcon = ({ open }) =>
+    open ? (
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path
+          d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"
+          stroke={C.muted}
+          strokeWidth="1.3"
+        />
+        <circle cx="8" cy="8" r="2" stroke={C.muted} strokeWidth="1.3" />
+      </svg>
+    ) : (
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path
+          d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5z"
+          stroke={C.muted}
+          strokeWidth="1.3"
+        />
+        <line
+          x1="2"
+          y1="2"
+          x2="14"
+          y2="14"
+          stroke={C.muted}
+          strokeWidth="1.3"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
 
   const handleChange = () => {
-    if (!form.oldpassword || !form.newpassword) { onError("All fields are required"); return; }
-    if (form.newpassword !== form.confirm) { onError("Passwords do not match"); return; }
-    if (form.newpassword.length < 6) { onError("Password must be at least 6 characters"); return; }
-    if (form.oldpassword === form.newpassword) { onError("New password must differ from old password"); return; }
+    if (!form.oldpassword || !form.newpassword) {
+      onError("All fields are required");
+      return;
+    }
+    if (form.newpassword !== form.confirm) {
+      onError("Passwords do not match");
+      return;
+    }
+    if (form.newpassword.length < 6) {
+      onError("Password must be at least 6 characters");
+      return;
+    }
+    if (form.oldpassword === form.newpassword) {
+      onError("New password must differ from old password");
+      return;
+    }
     updatePassword.mutate(
       { oldpassword: form.oldpassword, newpassword: form.newpassword },
       {
-        onSuccess: () => { setForm({ oldpassword: "", newpassword: "", confirm: "" }); onSuccess("Password changed successfully!"); },
+        onSuccess: () => {
+          setForm({ oldpassword: "", newpassword: "", confirm: "" });
+          onSuccess("Password changed successfully!");
+        },
         onError: (err) => onError(getErrorMessage(err)),
-      }
+      },
     );
   };
 
   const eyeToggle = (
-    <button type="button" onClick={() => setShow(s => !s)} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", padding: 0 }}>
+    <button
+      type="button"
+      onClick={() => setShow((s) => !s)}
+      style={{
+        background: "none",
+        border: "none",
+        cursor: "pointer",
+        display: "flex",
+        padding: 0,
+      }}
+    >
       <EyeIcon open={show} />
     </button>
   );
 
   return (
-    <SectionCard title="Change password" subtitle="Keep your account secure with a strong password" accent={C.brand}>
+    <SectionCard
+      title="Change password"
+      subtitle="Keep your account secure with a strong password"
+      accent={C.brand}
+    >
       <div style={{ maxWidth: 400, width: "100%" }}>
-        <InputField label="Current password *" type={show ? "text" : "password"} name="oldpassword"
-          value={form.oldpassword} onChange={e => setForm(p => ({ ...p, oldpassword: e.target.value }))}
-          placeholder="Enter current password" rightEl={eyeToggle} />
+        <InputField
+          label="Current password *"
+          type={show ? "text" : "password"}
+          name="oldpassword"
+          value={form.oldpassword}
+          onChange={(e) =>
+            setForm((p) => ({ ...p, oldpassword: e.target.value }))
+          }
+          placeholder="Enter current password"
+          rightEl={eyeToggle}
+        />
 
-        <InputField label="New password *" type={show ? "text" : "password"} name="newpassword"
-          value={form.newpassword} onChange={e => setForm(p => ({ ...p, newpassword: e.target.value }))}
-          placeholder="Enter new password" rightEl={eyeToggle} />
+        <InputField
+          label="New password *"
+          type={show ? "text" : "password"}
+          name="newpassword"
+          value={form.newpassword}
+          onChange={(e) =>
+            setForm((p) => ({ ...p, newpassword: e.target.value }))
+          }
+          placeholder="Enter new password"
+          rightEl={eyeToggle}
+        />
 
         {form.newpassword && (
           <div style={{ marginTop: -8, marginBottom: 16 }}>
             <div style={{ display: "flex", gap: 4, marginBottom: 5 }}>
-              {[1,2,3,4,5].map(i => (
-                <div key={i} style={{ flex: 1, height: 3, borderRadius: 3, background: i <= s ? strengthColor : C.border, transition: "background 0.2s" }} />
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  style={{
+                    flex: 1,
+                    height: 3,
+                    borderRadius: 3,
+                    background: i <= s ? strengthColor : C.border,
+                    transition: "background 0.2s",
+                  }}
+                />
               ))}
             </div>
-            <div style={{ fontSize: 11, color: strengthColor, fontWeight: 500 }}>{strengthLabel}</div>
+            <div
+              style={{ fontSize: 11, color: strengthColor, fontWeight: 500 }}
+            >
+              {strengthLabel}
+            </div>
           </div>
         )}
 
-        <InputField label="Confirm new password *" type={show ? "text" : "password"} name="confirm"
-          value={form.confirm} onChange={e => setForm(p => ({ ...p, confirm: e.target.value }))}
+        <InputField
+          label="Confirm new password *"
+          type={show ? "text" : "password"}
+          name="confirm"
+          value={form.confirm}
+          onChange={(e) => setForm((p) => ({ ...p, confirm: e.target.value }))}
           placeholder="Confirm new password"
-          hint={form.confirm && form.newpassword !== form.confirm ? "Passwords do not match" : ""}
+          hint={
+            form.confirm && form.newpassword !== form.confirm
+              ? "Passwords do not match"
+              : ""
+          }
         />
 
-        <PrimaryButton onClick={handleChange} loading={updatePassword.isPending}>
+        <PrimaryButton
+          onClick={handleChange}
+          loading={updatePassword.isPending}
+        >
           Update password
         </PrimaryButton>
 
-        <div style={{ marginTop: 16, padding: "12px 14px", background: C.brandLight, borderRadius: 10, fontSize: 12, color: C.brand, lineHeight: 1.6 }}>
-          Tips: use 10+ characters, mix uppercase, numbers and symbols for a strong password.
+        <div
+          style={{
+            marginTop: 16,
+            padding: "12px 14px",
+            background: C.brandLight,
+            borderRadius: 10,
+            fontSize: 12,
+            color: C.brand,
+            lineHeight: 1.6,
+          }}
+        >
+          Tips: use 10+ characters, mix uppercase, numbers and symbols for a
+          strong password.
         </div>
       </div>
     </SectionCard>
@@ -1134,7 +2230,9 @@ function AvatarTab({ employee, onSuccess, onError }) {
   const [currentImg, setCurrentImg] = useState(employee?.profile_image || "");
   const [pending, setPending] = useState(null);
 
-  useEffect(() => { setCurrentImg(employee?.profile_image || ""); }, [employee]);
+  useEffect(() => {
+    setCurrentImg(employee?.profile_image || "");
+  }, [employee]);
 
   const initials = getInitials(employee?.f_name, employee?.l_name);
   const seed = initials || "default";
@@ -1146,13 +2244,21 @@ function AvatarTab({ employee, onSuccess, onError }) {
       { profile_image: url },
       {
         onSuccess: (data) => {
-          queryClient.setQueryData(["meUser"], old => old ? { ...old, employee: { ...old.employee, profile_image: url } } : old);
+          queryClient.setQueryData(["meUser"], (old) =>
+            old
+              ? { ...old, employee: { ...old.employee, profile_image: url } }
+              : old,
+          );
           queryClient.invalidateQueries({ queryKey: ["meUser"] });
           onSuccess("Avatar updated!");
           setPending(null);
         },
-        onError: (err) => { setCurrentImg(employee?.profile_image || ""); onError(getErrorMessage(err)); setPending(null); },
-      }
+        onError: (err) => {
+          setCurrentImg(employee?.profile_image || "");
+          onError(getErrorMessage(err));
+          setPending(null);
+        },
+      },
     );
   };
 
@@ -1160,38 +2266,93 @@ function AvatarTab({ employee, onSuccess, onError }) {
 
   const handlePhotoUploaded = (url) => {
     setCurrentImg(url);
-    queryClient.setQueryData(["meUser"], old => old ? { ...old, employee: { ...old.employee, profile_image: url } } : old);
+    queryClient.setQueryData(["meUser"], (old) =>
+      old ? { ...old, employee: { ...old.employee, profile_image: url } } : old,
+    );
     queryClient.invalidateQueries({ queryKey: ["meUser"] });
     queryClient.invalidateQueries({ queryKey: ["auth"] });
     onSuccess("Profile photo updated!");
   };
 
   return (
-    <SectionCard title="Profile avatar" subtitle="Choose an avatar that represents you" accent={C.blue}>
-      <div className="st-avatar-current" style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24, padding: "16px 20px", background: C.page, borderRadius: 12, border: `0.5px solid ${C.border}`, flexWrap: "wrap" }}>
-        <div style={{
-          width: 72, height: 72, borderRadius: "50%",
-          background: currentImg ? "transparent" : C.brand,
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 24, fontWeight: 500, color: "#fff",
-          overflow: "hidden", border: `3px solid ${C.brandLight}`,
-          flexShrink: 0,
-        }}>
-          {currentImg
-            ? <img src={currentImg} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            : initials
-          }
+    <SectionCard
+      title="Profile avatar"
+      subtitle="Choose an avatar that represents you"
+      accent={C.blue}
+    >
+      <div
+        className="st-avatar-current"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 20,
+          marginBottom: 24,
+          padding: "16px 20px",
+          background: C.page,
+          borderRadius: 12,
+          border: `0.5px solid ${C.border}`,
+          flexWrap: "wrap",
+        }}
+      >
+        <div
+          style={{
+            width: 72,
+            height: 72,
+            borderRadius: "50%",
+            background: currentImg ? "transparent" : C.brand,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 24,
+            fontWeight: 500,
+            color: "#fff",
+            overflow: "hidden",
+            border: `3px solid ${C.brandLight}`,
+            flexShrink: 0,
+          }}
+        >
+          {currentImg ? (
+            <img
+              src={currentImg}
+              alt="avatar"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : (
+            initials
+          )}
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 500, color: C.text, marginBottom: 4 }}>Current avatar</div>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 500,
+              color: C.text,
+              marginBottom: 4,
+            }}
+          >
+            Current avatar
+          </div>
           <div style={{ fontSize: 12, color: C.muted, marginBottom: 10 }}>
-            {currentImg ? (currentImg.includes("api.dicebear.com") ? "DiceBear avatar" : "Uploaded profile photo") : "Initials avatar (default)"}
+            {currentImg
+              ? currentImg.includes("api.dicebear.com")
+                ? "DiceBear avatar"
+                : "Uploaded profile photo"
+              : "Initials avatar (default)"}
           </div>
           {currentImg && (
             <button
               onClick={removeAvatar}
               disabled={updateProfile.isPending}
-              style={{ fontSize: 12, color: C.red, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", padding: 0, fontWeight: 500 }}
+              style={{
+                fontSize: 12,
+                color: C.red,
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                padding: 0,
+                fontWeight: 500,
+              }}
             >
               Remove avatar
             </button>
@@ -1199,7 +2360,11 @@ function AvatarTab({ employee, onSuccess, onError }) {
         </div>
       </div>
 
-      <ProfilePhotoUpload role="user" onUploaded={handlePhotoUploaded} onError={onError} />
+      <ProfilePhotoUpload
+        role="user"
+        onUploaded={handlePhotoUploaded}
+        onError={onError}
+      />
       <FieldLabel>Choose a style</FieldLabel>
       <div className="st-avatar-grid">
         {AVATAR_STYLES.map((style) => {
@@ -1212,23 +2377,56 @@ function AvatarTab({ employee, onSuccess, onError }) {
               onClick={() => applyAvatar(url)}
               disabled={updateProfile.isPending}
               style={{
-                padding: "12px 8px", borderRadius: 12,
+                padding: "12px 8px",
+                borderRadius: 12,
                 border: `0.5px solid ${isActive ? C.brand : C.border}`,
                 background: isActive ? C.brandLight : C.surface,
                 cursor: updateProfile.isPending ? "not-allowed" : "pointer",
-                transition: "all 0.15s", position: "relative",
+                transition: "all 0.15s",
+                position: "relative",
                 outline: isActive ? `2px solid ${C.brand}` : "none",
                 outlineOffset: 2,
                 minWidth: 0,
               }}
             >
               {isLoading && (
-                <div style={{ position: "absolute", inset: 0, borderRadius: 12, background: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    borderRadius: 12,
+                    background: "rgba(255,255,255,0.7)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
                   <Spinner size={18} color={C.brand} />
                 </div>
               )}
-              <img src={url} alt={style} style={{ width: "100%", aspectRatio: "1", display: "block", borderRadius: 8 }} />
-              <div style={{ fontSize: 10, color: isActive ? C.brand : C.muted, marginTop: 6, textAlign: "center", fontWeight: isActive ? 500 : 400, textTransform: "capitalize", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <img
+                src={url}
+                alt={style}
+                style={{
+                  width: "100%",
+                  aspectRatio: "1",
+                  display: "block",
+                  borderRadius: 8,
+                }}
+              />
+              <div
+                style={{
+                  fontSize: 10,
+                  color: isActive ? C.brand : C.muted,
+                  marginTop: 6,
+                  textAlign: "center",
+                  fontWeight: isActive ? 500 : 400,
+                  textTransform: "capitalize",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
                 {style}
               </div>
             </button>
@@ -1245,26 +2443,56 @@ export default function EmployeeSettingsPage() {
 
   const { data: meData, isLoading } = useGetMeUser();
   const employee = meData?.employee ?? null;
-  const leaveBalance = Array.isArray(meData?.leavebalance) ? meData.leavebalance[0] : meData?.leavebalance;
+  const leaveBalance = Array.isArray(meData?.leavebalance)
+    ? meData.leavebalance[0]
+    : meData?.leavebalance;
   const reviews = meData?.reviews ?? [];
-  const initials = employee ? getInitials(employee.f_name, employee.l_name) : "—";
+  const initials = employee
+    ? getInitials(employee.f_name, employee.l_name)
+    : "—";
 
   const showSuccess = (msg) => setToast({ message: msg, type: "success" });
-  const showError   = (msg) => setToast({ message: msg, type: "error" });
+  const showError = (msg) => setToast({ message: msg, type: "error" });
 
   if (isLoading) {
     return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: C.page, fontFamily: "'DM Sans','Segoe UI',sans-serif" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: C.page,
+          fontFamily: "'DM Sans','Segoe UI',sans-serif",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 16,
+          }}
+        >
           <Spinner size={36} color={C.brand} />
-          <div style={{ fontSize: 13, color: C.muted }}>Loading your profile...</div>
+          <div style={{ fontSize: 13, color: C.muted }}>
+            Loading your profile...
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="st-page" style={{ fontFamily: "'DM Sans','Segoe UI',sans-serif", background: C.page, minHeight: "100vh", color: C.text }}>
+    <div
+      className="st-page"
+      style={{
+        fontFamily: "'DM Sans','Segoe UI',sans-serif",
+        background: C.page,
+        minHeight: "100vh",
+        color: C.text,
+      }}
+    >
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
@@ -1338,57 +2566,145 @@ export default function EmployeeSettingsPage() {
         }
       `}</style>
 
-      <Toast message={toast.message} type={toast.type} onClose={() => setToast({ message: "", type: "" })} />
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: "", type: "" })}
+      />
 
       <div className="st-content-wrap">
         <div style={{ marginBottom: 28 }}>
-          <h1 style={{ fontSize: 22, fontWeight: 500, margin: 0, letterSpacing: "-0.3px" }}>Settings</h1>
-          <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>Manage your profile, contact info and security</p>
+          <h1
+            style={{
+              fontSize: 22,
+              fontWeight: 500,
+              margin: 0,
+              letterSpacing: "-0.3px",
+            }}
+          >
+            Settings
+          </h1>
+          <p style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>
+            Manage your profile, contact info and security
+          </p>
         </div>
 
         <div className="mobile-profile-bar">
-          <div style={{
-            width: 44, height: 44, borderRadius: "50%",
-            background: employee?.profile_image ? "transparent" : C.brand,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 16, fontWeight: 500, color: "#fff",
-            overflow: "hidden", flexShrink: 0,
-          }}>
-            {employee?.profile_image
-              ? <img src={employee.profile_image} alt="avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              : initials
-            }
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              background: employee?.profile_image ? "transparent" : C.brand,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 16,
+              fontWeight: 500,
+              color: "#fff",
+              overflow: "hidden",
+              flexShrink: 0,
+            }}
+          >
+            {employee?.profile_image ? (
+              <img
+                src={employee.profile_image}
+                alt="avatar"
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            ) : (
+              initials
+            )}
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 500, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{employee?.f_name} {employee?.l_name}</div>
-            <div style={{ fontSize: 11, color: C.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{employee?.designation || employee?.role || "—"}</div>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: C.text,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {employee?.f_name} {employee?.l_name}
+            </div>
+            <div
+              style={{
+                fontSize: 11,
+                color: C.muted,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {employee?.designation || employee?.role || "—"}
+            </div>
           </div>
         </div>
 
         <div className="mobile-tab-select-wrap">
-          <select value={tab} onChange={(e) => setTab(e.target.value)} style={selectStyle()}>
-            {SETTINGS_TABS.map(t => (
-              <option key={t.key} value={t.key}>{t.label}</option>
+          <select
+            value={tab}
+            onChange={(e) => setTab(e.target.value)}
+            style={selectStyle()}
+          >
+            {SETTINGS_TABS.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
+              </option>
             ))}
           </select>
         </div>
 
         <div className="settings-layout">
-          <Sidebar tab={tab} setTab={setTab} employee={employee} initials={initials} />
+          <Sidebar
+            tab={tab}
+            setTab={setTab}
+            employee={employee}
+            initials={initials}
+          />
 
           <div style={{ flex: 1, minWidth: 0, width: "100%" }}>
-            {tab === "profile"   && <ProfileTab   employee={employee} />}
-            {tab === "contact"   && <ContactTab   employee={employee} onSuccess={showSuccess} onError={showError} />}
-            {tab === "address"   && <AddressTab   employee={employee} />}
-            {tab === "identity"  && <IdentityTab  employee={employee} />}
-            {tab === "documents" && <DocumentsBankingTab employee={employee} onSuccess={showSuccess} onError={showError} />}
-            {tab === "leave"     && <LeaveTab     leaveBalance={leaveBalance} />}
-            {tab === "reviews"   && <ReviewsTab   reviews={reviews} />}
-            {tab === "assets"    && <AssetsTab />}
-            {tab === "password"  && <PasswordTab  onSuccess={showSuccess} onError={showError} />}
-            {tab === "avatar"    && <AvatarTab    employee={employee} onSuccess={showSuccess} onError={showError} />}
+            {tab === "profile" && <ProfileTab employee={employee} />}
+            {tab === "contact" && (
+              <ContactTab
+                employee={employee}
+                onSuccess={showSuccess}
+                onError={showError}
+              />
+            )}
+            {tab === "address" && <AddressTab employee={employee} />}
+            {tab === "identity" && <IdentityTab employee={employee} />}
+            {tab === "documents" && (
+              <DocumentsBankingTab
+                employee={employee}
+                onSuccess={showSuccess}
+                onError={showError}
+              />
+            )}
+            {tab === "leave" && <LeaveTab leaveBalance={leaveBalance} />}
+            {tab === "reviews" && <ReviewsTab reviews={reviews} />}
+            {tab === "assets" && <AssetsTab />}
+            {tab === "password" && (
+              <PasswordTab onSuccess={showSuccess} onError={showError} />
+            )}
+            {tab === "avatar" && (
+              <AvatarTab
+                employee={employee}
+                onSuccess={showSuccess}
+                onError={showError}
+              />
+            )}
 
-            <div style={{ textAlign: "center", fontSize: 12, color: C.mutedMid, marginTop: 8 }}>
+            <div
+              style={{
+                textAlign: "center",
+                fontSize: 12,
+                color: C.mutedMid,
+                marginTop: 8,
+              }}
+            >
               Changes are saved to your account automatically
             </div>
           </div>

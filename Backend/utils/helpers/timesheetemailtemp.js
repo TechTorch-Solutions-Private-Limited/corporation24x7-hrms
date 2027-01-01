@@ -9,6 +9,7 @@ const {
 
 const STATUS_LABELS = {
   draft: "Draft",
+  pending_team_lead: "Pending Team Lead review",
   pending_manager: "Pending manager review",
   pending_reporting_manager: "Pending reporting manager review",
   pending_coadmin: "Pending co-admin review",
@@ -48,7 +49,9 @@ function buildTimesheetAlertEmail({
   link,
   linkLabel = "Open timesheet",
 }) {
-  const detailRows = rows.map(([label, value]) => detailRow(label, value)).join("");
+  const detailRows = rows
+    .map(([label, value]) => detailRow(label, value))
+    .join("");
 
   const body = `
     <p style="margin:0 0 16px;color:${BRAND.text};font-size:15px;line-height:1.6;">

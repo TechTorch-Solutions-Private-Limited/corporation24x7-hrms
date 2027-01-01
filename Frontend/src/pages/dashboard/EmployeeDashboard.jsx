@@ -404,18 +404,24 @@ function Calendar({
     cells.push({ day: d, status, isToday, label });
   }
 
-  const calStyle={
-    present:{ bg:"bg-[rgba(115,0,66,0.07)]", text:"text-[#730042] font-medium" },
-    absent:{ bg:"bg-red-50", text:"text-red-700 font-medium" },
-    halfday:{ bg:"bg-amber-50", text:"text-amber-700 font-medium" },
-    late:{ bg:"bg-orange-50", text:"text-orange-700 font-medium" },
-    leave:{ bg:"bg-indigo-50", text:"text-indigo-700 font-semibold" },
-    checkedin:{ bg:"bg-[rgba(29,158,117,0.12)]", text:"text-[#1D9E75] font-semibold" },
-    holiday:{ bg:"bg-orange-50", text:"text-orange-700 font-semibold" },
-    weekoff:{ bg:"bg-slate-100", text:"text-slate-500 font-medium" },
-    future:{ bg:"", text:"text-[#d4c8c4]" },
-    pending:{ bg:"bg-gray-50", text:"text-gray-400 font-medium" },
-    before_joining:{ bg:"", text:"text-[#cfc6c1] opacity-35" },
+  const calStyle = {
+    present: {
+      bg: "bg-[rgba(115,0,66,0.07)]",
+      text: "text-[#730042] font-medium",
+    },
+    absent: { bg: "bg-red-50", text: "text-red-700 font-medium" },
+    halfday: { bg: "bg-amber-50", text: "text-amber-700 font-medium" },
+    late: { bg: "bg-orange-50", text: "text-orange-700 font-medium" },
+    leave: { bg: "bg-indigo-50", text: "text-indigo-700 font-semibold" },
+    checkedin: {
+      bg: "bg-[rgba(29,158,117,0.12)]",
+      text: "text-[#1D9E75] font-semibold",
+    },
+    holiday: { bg: "bg-orange-50", text: "text-orange-700 font-semibold" },
+    weekoff: { bg: "bg-slate-100", text: "text-slate-500 font-medium" },
+    future: { bg: "", text: "text-[#d4c8c4]" },
+    pending: { bg: "bg-gray-50", text: "text-gray-400 font-medium" },
+    before_joining: { bg: "", text: "text-[#cfc6c1] opacity-35" },
   };
 
   return (
@@ -438,8 +444,19 @@ function Calendar({
           return (
             <div
               key={i}
-              title={cell ? ([cell.label ? `Holiday: ${cell.label}` : cell.status.replace(/_/g," "), ...(meetingDays.get(cell.day)||[]).map(m=>`Meeting: ${m.title}`)].join(" · ")) : ""}
-              className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday?"outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]":""}`}
+              title={
+                cell
+                  ? [
+                      cell.label
+                        ? `Holiday: ${cell.label}`
+                        : cell.status.replace(/_/g, " "),
+                      ...(meetingDays.get(cell.day) || []).map(
+                        (m) => `Meeting: ${m.title}`,
+                      ),
+                    ].join(" · ")
+                  : ""
+              }
+              className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday ? "outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]" : ""}`}
             >
               {cell?.day}
               {cell && meetingDays.has(cell.day) && (
@@ -1037,6 +1054,8 @@ export default function EmployeeDashboard() {
     ? getInitials(employee.f_name, employee.l_name)
     : "—";
   const fullName = employee ? `${employee.f_name} ${employee.l_name}` : "—";
+  const teamLead = meData?.teamLead ?? null;
+  const lead = teamLead ?? employee?.Under_manager ?? null;
   const managerName = employee?.Under_manager
     ? `${employee.Under_manager.f_name} ${employee.Under_manager.l_name}`
     : "—";
@@ -1384,7 +1403,7 @@ export default function EmployeeDashboard() {
             <div className="absolute -bottom-2.5 -left-2.5 w-16 h-16 rounded-full bg-white/[.04]" />
             <div className="p-4 pt-5 relative">
               <div className="text-[11px] text-white/60 font-medium tracking-wide mb-3 uppercase font-sans">
-                Reporting manager
+                {teamLead ? "Team lead" : "Reporting manager"}
               </div>
               {meLoading ? (
                 <div className="flex flex-col gap-2">
@@ -1395,14 +1414,9 @@ export default function EmployeeDashboard() {
                 <>
                   <div className="flex items-center gap-2.5 mb-3">
                     <Avatar
-                      src={employee?.Under_manager?.profile_image}
+                      src={lead?.profile_image}
                       initials={
-                        employee?.Under_manager
-                          ? getInitials(
-                              employee.Under_manager.f_name,
-                              employee.Under_manager.l_name,
-                            )
-                          : "—"
+                        lead ? getInitials(lead.f_name, lead.l_name) : "—"
                       }
                       size={42}
                       style={{ background: "rgba(249,248,242,0.15)" }}
@@ -1412,12 +1426,14 @@ export default function EmployeeDashboard() {
                         className="text-[14px] font-semibold text-[#f9f8f2] leading-snug"
                         style={{ fontFamily: "'Lora',serif" }}
                       >
-                        {managerName}
+                        {lead
+                          ? `${lead.f_name} ${lead.l_name}${teamLead ? " (Team Lead)" : ""}`
+                          : "-"}
                       </div>
                       <div className="text-[11px] text-white/60 mt-0.5 font-sans">
-                        {employee?.Under_manager?.designation ??
-                          getRoleFullForm(employee?.Under_manager?.role) ??
-                          "Manager"}
+                        {lead?.designation ??
+                          getRoleFullForm(lead?.role) ??
+                          (teamLead ? "Team Lead" : "Manager")}
                       </div>
                     </div>
                   </div>
@@ -1425,7 +1441,9 @@ export default function EmployeeDashboard() {
                   <div className="flex justify-between text-[11px] font-sans mb-2">
                     <span className="text-white/50">Role</span>
                     <span className="font-medium text-white/70 capitalize">
-                      {getRoleFullForm(employee?.Under_manager?.role) ?? "—"}
+                      {teamLead
+                        ? "Team Lead"
+                        : (getRoleFullForm(lead?.role) ?? "—")}
                     </span>
                   </div>
                   <div>
@@ -1433,7 +1451,7 @@ export default function EmployeeDashboard() {
                       Work email
                     </div>
                     <div className="text-[11px] font-medium text-white/60 break-all font-sans">
-                      {employee?.Under_manager?.work_email ?? "—"}
+                      {lead?.work_email ?? "—"}
                     </div>
                   </div>
                 </>
@@ -1764,4 +1782,4 @@ export default function EmployeeDashboard() {
       </div>
     </div>
   );
-} 
+}
