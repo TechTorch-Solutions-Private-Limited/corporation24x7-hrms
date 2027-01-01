@@ -26,7 +26,7 @@ const { evaluateCheckinWindow } = require("../utils/shift.utils");
 const { computeLateStanding } = require("../utils/Laterule.utils");
 const { recomputeSummaries } = require("./Reconcileattendancesummaryleaveaware");
 
-const DATE = "2026-12-18";
+const DATE = "2026-12-02";
 const CHECK_IN = "10:00";
 const CHECK_OUT = "19:00";
 const DEFAULT_EMPLOYEE_IDS = [
