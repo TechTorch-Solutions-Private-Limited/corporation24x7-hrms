@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+
 import {
   useGetAllPersonalDocumentsSuperAdmin,
   useGetAllExpenseDocumentsSuperAdmin,
@@ -643,6 +644,11 @@ function UploaderTableRow({ group, onClick }) {
 const ROLE_OPTIONS = ["all", "User", "Manager", "Admin", "SeniorAdmin", "Official", "SeniorManager"];
 
 export default function SuperAdminDocuments() {
+  useEffect(() => {
+    const reset = () => window.dispatchEvent(new Event("dpdp:reset-dismiss"));
+    reset();
+    return reset;
+  }, []);
   const [search, setSearch] = useState("");
   const [filterRole, setFilterRole] = useState("all");
   const [selectedDoc, setSelectedDoc] = useState(null);

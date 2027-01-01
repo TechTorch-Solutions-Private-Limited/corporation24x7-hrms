@@ -218,6 +218,58 @@ const notifyBirthdays = async () => {
           }
         }
 
+        // Birthday wish for the WHOLE organisation (day of the birthday only):
+        // every working employee, manager, admin and the super admin - except the
+        // birthday person - gets a bell so everybody can send their wishes.
+        // SuperAdmin + Admins already get the day-of bell further below, so they are skipped here.
+        if (person.daysUntil === 0) {
+          const wishClaim = `wishall:${dedupKey}`;
+          if (await claim(wishClaim)) {
+            try {
+              const [orgUsers, orgManagers, orgAdmins] = await Promise.all([
+                Usermodel.find({ organisation_id: orgId, working_status: "working" }).select("_id").lean(),
+                Managermodel.find({ organisation_id: orgId, working_status: "working" }).select("_id").lean(),
+                AdminModel.find({ organisation_id: orgId, working_status: "working" }).select("_id").lean(),
+              ]);
+              const alertKeys = new Set(alertRoster.map((r) => `${r.recipientModel}:${r.recipientId}`));
+              const toWish = [
+                ...orgUsers.map((u) => ({ recipientId: u._id, recipientModel: "User" })),
+                ...orgManagers.map((m) => ({ recipientId: m._id, recipientModel: "Manager" })),
+                ...orgAdmins.map((a) => ({ recipientId: a._id, recipientModel: "Admin" })),
+              ].filter(
+                (r) =>
+                  !(String(r.recipientId) === String(person.id) && r.recipientModel === person.recipientModel) &&
+                  !alertKeys.has(`${r.recipientModel}:${r.recipientId}`)
+              );
+              if (toWish.length > 0) {
+                const created = await createBulkNotifications({
+                  recipients: toWish,
+                  organisation_id: orgId,
+                  type: "birthday",
+                  title: "🎂 Birthday Today",
+                  message: `It's ${person.name}'s birthday today! Send your wishes and make their day special 🎉`,
+                  priority: "medium",
+                  meta: {
+                    dedupKey: `${dedupKey}:wishall`,
+                    birthdayPersonId: person.id,
+                    birthdayPersonModel: person.recipientModel,
+                    birthdayPersonName: person.name,
+                    birthdayPersonRole: person.roleLabel,
+                    daysUntil: 0,
+                    birthdayDate: person.birthdayKey,
+                    birthdayDateLabel: person.dateLabel,
+                  },
+                });
+                if (created) bellsSent += toWish.length;
+                else await release(wishClaim); // retry on the next hourly run
+              }
+            } catch (err) {
+              console.error("[Birthday Notify] Org-wide wish failed:", err.message);
+              await release(wishClaim);
+            }
+          }
+        }
+
         // Nobody gets a reminder about their own birthday.
         const recipients = alertRoster.filter(
           (r) => !(String(r.recipientId) === String(person.id) && r.recipientModel === person.recipientModel)

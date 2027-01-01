@@ -33,7 +33,6 @@ const { startOfDay } = require("../automatic/weekoffcalendar");
 const generateUID = require("../automatic/uidgeneration");
 const assignDefaultLeave = require("../automatic/bydefaultleaveset");
 const LeavePolicy = require("../Models/Leavepolicy.model");
-const { NOTICE_DEFAULTS, getRules } = require("../utils/approvalFlow.utils");
 const { processLeaveDeduction } = require("../automatic/calculateleave");
 const {
   fillHistoryGaps,
@@ -2231,6 +2230,7 @@ const getallemployee = async (req, res, next) => {
   }
 };
 
+
 const editemployee = async (req, res, next) => {
   try {
     const { uid } = req.params;
@@ -2468,6 +2468,7 @@ const editemployee = async (req, res, next) => {
   }
 };
 
+
 const getperticularemployee = async (req, res, next) => {
   try {
     if (!req.superAdmin) {
@@ -2534,7 +2535,7 @@ const getperticularemployee = async (req, res, next) => {
         teamLeadId: uid,
         organisation_id,
         role: "employee",
-        employeeType: { $ne: "Team Lead" },
+        employeeType: { $ne: "Team Lead"},
       })
         .select(PROFILE_EXCLUDE)
         .lean();
@@ -2797,8 +2798,7 @@ const rejectleavebyadmin = async (req, res, next) => {
   const { id } = req.params;
   const { leaveFor } = req.query;
   const organisation_id = req.superAdmin._id;
-  const { reason: rejectReason, error: reasonError } =
-    parseRejectionReason(req);
+  const { reason: rejectReason, error: reasonError } = parseRejectionReason(req);
   if (reasonError) return next(reasonError);
 
   if (leaveFor === "employee") {
@@ -3065,20 +3065,15 @@ const deleteAnnouncement = async (req, res, next) => {
   const { id } = req.params;
   const organisation_id = req.superAdmin._id;
 
+  // Super Admin can delete ANY announcement of the organisation
+  // (including the ones created by Admins / Managers).
   const announcement = await announcementmodel
     .findOne({ _id: id, organisation_id })
-    .select("createdBy")
+    .select("_id")
     .lean();
   if (!announcement)
     return next(
       Object.assign(new Error("Announcement not found"), { statusCode: 404 }),
-    );
-  if (announcement.createdBy.toString() !== req.superAdmin._id.toString())
-    return next(
-      Object.assign(
-        new Error("You are not allowed to delete this announcement"),
-        { statusCode: 403 },
-      ),
     );
 
   await announcementmodel.findByIdAndDelete(id);
@@ -3128,11 +3123,13 @@ const reviewtoadmin = async (req, res, next) => {
       "You have already reviewed this admin this month.",
     );
 
-    res.status(201).json({
-      success: true,
-      message: "Review submitted successfully",
-      review,
-    });
+    res
+      .status(201)
+      .json({
+        success: true,
+        message: "Review submitted successfully",
+        review,
+      });
   } catch (err) {
     next(err);
   }
@@ -3545,10 +3542,12 @@ const getAttendanceHistory = async (req, res, next) => {
     ]);
     const person = admin || manager || employee;
     if (!person)
-      return res.status(404).json({
-        success: false,
-        message: "Employee not found in your organisation",
-      });
+      return res
+        .status(404)
+        .json({
+          success: false,
+          message: "Employee not found in your organisation",
+        });
 
     const now = new Date();
     let { startDate, endDate } = req.query;
@@ -4779,6 +4778,7 @@ const removeEmployeeFromTeamLead = async (req, res, next) => {
   }
 };
 
+
 const demoteTeamLeadToEmployee = async (req, res, next) => {
   try {
     const organisation_id = req.superAdmin._id;
@@ -4835,6 +4835,7 @@ const demoteTeamLeadToEmployee = async (req, res, next) => {
     next(e);
   }
 };
+
 
 // 4. Get all employees assigned to a Team Lead
 
@@ -4912,6 +4913,7 @@ const getTeamLeadMembers = async (req, res, next) => {
   }
 };
 
+
 const getperticularemanager = async (req, res, next) => {
   try {
     if (!req.superAdmin) {
@@ -4984,40 +4986,7 @@ const getperticularemanager = async (req, res, next) => {
   }
 };
 
-const getNoticeRules = async (req, res) => {
-  const rules = await getRules(req.superAdmin._id);
-  res.status(200).json({ success: true, rules });
-};
-
-const setNoticeRules = async (req, res, next) => {
-  const bad = (message) =>
-    next(Object.assign(new Error(message), { statusCode: 400 }));
-  const update = {};
-  for (const key of Object.keys(NOTICE_DEFAULTS)) {
-    const value = Number(req.body[key]);
-    if (
-      req.body[key] === "" ||
-      !Number.isInteger(value) ||
-      value < 0 ||
-      value > 365
-    )
-      return bad(`${key} must be a whole number from 0 to 365`);
-    update[key] = value;
-  }
-  if (update.elApply && update.elApply < update.elManager)
-    return bad("Apply notice cannot be less than the manager approval limit");
-
-  const rules = await LeavePolicy.findOneAndUpdate(
-    { organisation_id: req.superAdmin._id },
-    { $set: { noticeDays: update } },
-    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
-  ).lean();
-  res.status(200).json({ success: true, rules: rules.noticeDays });
-};
-
 module.exports = {
-  getNoticeRules,
-  setNoticeRules,
   registerSuperAdmin,
   verifySuperAdmin,
   loginSuperAdmin,

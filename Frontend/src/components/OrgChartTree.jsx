@@ -439,6 +439,11 @@ export const TREE_STYLES = `
   .ot-stem { width:0; height:var(--gap); border-left:1.5px solid var(--ot-line); flex-shrink:0; }
   .ot-hexp { display:flex; flex-direction:column; align-items:center; animation:otIn .22s ease; }
   .ot-row { display:flex; justify-content:center; align-items:flex-start; }
+  .ot-row { position:relative; }
+  /* joins the parent's stem to the row when the stem is NOT between the first and last card centres
+     (a last child with many reportees is wide, so the stem lands right of its card) */
+  .ot-rowfix { position:absolute; top:0; height:0; border-top:1.5px solid var(--ot-line); pointer-events:none; }
+  .ot-rowfix.ot-online { border-top-color:var(--ot-pill); }
   .ot-col { position:relative; display:flex; flex-direction:column; align-items:center; padding:var(--gap) 9px 0; }
   .ot-col::before, .ot-col::after { content:""; position:absolute; top:0; height:var(--gap); }
   .ot-col::before { right:50%; width:50%; border-top:1.5px solid var(--ot-line); }
@@ -832,6 +837,62 @@ const isHorizontal = (n, maxH) => {
   return k >= 2 && k <= maxH;
 };
 
+// Horizontal row of reportees. The parent's stem drops at the row centre; if that
+// point is outside [first card centre .. last card centre] the bar would stop short
+// of the stem, so an extra bar segment is measured and drawn to close the gap.
+function HRow({ children, onFirst, onLast }) {
+  const ref = useRef(null);
+  const [fix, setFix] = useState(null);
+
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return undefined;
+    const measure = () => {
+      const cols = Array.from(row.children).filter((el) => el.classList.contains("ot-col"));
+      if (cols.length < 2) return setFix(null);
+      const rr = row.getBoundingClientRect();
+      const centre = (col) => {
+        const card = col.querySelector(".ot-cardwrap");
+        if (!card) return null;
+        const r = card.getBoundingClientRect();
+        return r.left - rr.left + r.width / 2;
+      };
+      const mid = rr.width / 2;
+      const cf = centre(cols[0]);
+      const cl = centre(cols[cols.length - 1]);
+      if (cf == null || cl == null) return setFix(null);
+      let next = null;
+      if (cl < mid - 0.5) next = { left: cl, width: mid - cl, on: onLast };
+      else if (cf > mid + 0.5) next = { left: mid, width: cf - mid, on: onFirst };
+      setFix((prev) =>
+        prev && next && Math.abs(prev.left - next.left) < 0.5 && Math.abs(prev.width - next.width) < 0.5 && prev.on === next.on
+          ? prev
+          : next,
+      );
+    };
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro) {
+      ro.observe(row);
+      Array.from(row.children).forEach((el) => ro.observe(el));
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [children, onFirst, onLast]);
+
+  return (
+    <div className="ot-row" ref={ref}>
+      {fix && fix.width > 0 && (
+        <span className={`ot-rowfix${fix.on ? " ot-online" : ""}`} style={{ left: fix.left, width: fix.width }} />
+      )}
+      {children}
+    </div>
+  );
+}
+
 // parentV: this node hangs off a vertically stacked parent. Its card sits at the
 // left under the spine, so its own reportees must stack too (a side-by-side
 // row would be centred far from the card and the branch line would not reach it).
@@ -851,7 +912,7 @@ function TreeNode({ node, parentV = false }) {
       {showKids && horizontal && (
         <div className="ot-hexp">
           <div className={`ot-stem${lineOn ? " ot-online" : ""}`} />
-          <div className="ot-row">
+          <HRow onFirst={lineOn && onIdx === 0} onLast={lineOn && onIdx === kids.length - 1}>
             {kids.map((child, i) => {
               const childStacked =
                 !isHorizontal(child, c.maxH) &&
@@ -866,7 +927,7 @@ function TreeNode({ node, parentV = false }) {
                 </div>
               );
             })}
-          </div>
+          </HRow>
         </div>
       )}
 

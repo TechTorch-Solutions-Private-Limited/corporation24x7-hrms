@@ -17,18 +17,36 @@ export default function DpdpPinHost() {
   const [err, setErr] = useState("");
   const [, tick] = useState(0);
   const waiters = useRef([]);
+  const dismissed = useRef(false); // true = user ne Cancel kiya hai
 
   useEffect(() => {
-    const onNeed = (e) => { waiters.current.push(e.detail); setPin(""); setErr(""); setOpen(true); };
+    const showPopup = () => { setPin(""); setErr(""); setOpen(true); };
+
+    const onNeed = (e) => {
+      // Cancel ke baad popup dobara mat kholo, request reject kar do
+      if (dismissed.current) {
+        e.detail.reject(new Error("cancelled"));
+        return;
+      }
+      waiters.current.push(e.detail);
+      showPopup();
+    };
+    // Unlock button se manually kholne par hamesha khulega
+    const onOpen = () => { dismissed.current = false; showPopup(); };
+    // Documents page par dobara aane par Cancel bhool jao
+    const onReset = () => { dismissed.current = false; };
     const onChange = () => tick((n) => n + 1);
-    const onOpen = () => { setPin(""); setErr(""); setOpen(true); };
+
     window.addEventListener("dpdp:open-pin", onOpen);
     window.addEventListener("dpdp:pin-required", onNeed);
+    window.addEventListener("dpdp:reset-dismiss", onReset);
     window.addEventListener("dpdp:changed", onChange);
     const iv = setInterval(() => tick((n) => n + 1), 30000);
+
     return () => {
       window.removeEventListener("dpdp:open-pin", onOpen);
       window.removeEventListener("dpdp:pin-required", onNeed);
+      window.removeEventListener("dpdp:reset-dismiss", onReset);
       window.removeEventListener("dpdp:changed", onChange);
       clearInterval(iv);
     };
@@ -41,6 +59,7 @@ export default function DpdpPinHost() {
   }, [status?.canUnlock]);
 
   const close = (ok) => {
+    dismissed.current = !ok; // Cancel = true, Unlock = false
     setOpen(false);
     const w = waiters.current; waiters.current = [];
     w.forEach((x) => (ok ? x.resolve() : x.reject(new Error("cancelled"))));
@@ -59,8 +78,6 @@ export default function DpdpPinHost() {
       onError: (ex) => setErr(ex?.response?.data?.message || "Could not verify PIN"),
     });
   };
-
-
 
   return (
     <>

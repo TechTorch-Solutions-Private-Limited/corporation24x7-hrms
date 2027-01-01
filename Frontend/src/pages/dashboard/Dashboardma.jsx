@@ -27,6 +27,7 @@ import {
 import NotificationBell from "../../components/notifications/NotificationBell";
 import MyAssetsWidget from "../asset/Myassetswidget";
 import { useGetMyAssetsManager } from "../../auth/server-state/manager/managerasset/managerasset.hook";
+import DailyQuote from "../../components/DailyQuote";
 
 const MONTHS = [
   "January",
@@ -1090,6 +1091,7 @@ function TodayBanner({
   checkinGate,
   onCheckIn,
   onRecruitment,
+  userId,
 }) {
   const today = new Date();
   const day = today.toLocaleDateString("en-IN", { weekday: "long" });
@@ -1324,6 +1326,20 @@ function TodayBanner({
           </div>
         )}
       </div>
+
+      <DailyQuote
+        style={{
+          flex: "1 1 220px",
+          textAlign: "center",
+          padding: "0 12px",
+          fontSize: 13,
+          fontStyle: "italic",
+          fontWeight: 500,
+          lineHeight: 1.4,
+          fontFamily: "'Lora',serif",
+          color: isBlocked ? subColor : "rgba(249,248,242,0.88)",
+        }}
+      />
 
       <div
         style={{
@@ -2026,6 +2042,7 @@ export default function ManagerDashboard() {
         isCheckedOut={isCheckedOut}
         myAtt={myAtt}
         checkinGate={checkinGate}
+        userId={manager?._id || manager?.id}
         onCheckIn={() => navigate("/mark-attendance")}
         onRecruitment={() => navigate("/manager/recruitment")}
       />
