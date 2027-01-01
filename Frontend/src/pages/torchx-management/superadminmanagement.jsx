@@ -2015,11 +2015,7 @@ function NoticeRulesSection({ notify }) {
   const saveRules = useSetNoticeRules();
   const [draft, setDraft] = useState({});
   const value = (key) => draft[key] ?? rulesQuery.data?.[key] ?? "";
-
-  // Save stays disabled until a value differs from what is saved.
-  const changed = Object.entries(draft).some(
-    ([key, v]) => String(v) !== String(rulesQuery.data?.[key]),
-  );
+  const locked = !!rulesQuery.data?.locked;
 
   const submit = () => {
     const keys = Object.values(NOTICE_FIELDS)
@@ -2046,9 +2042,36 @@ function NoticeRulesSection({ notify }) {
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : rulesQuery.isError ? (
-        <EmptyRow text="Could not load approval rules." />
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <EmptyRow
+            text={`Could not load approval rules. ${
+              rulesQuery.error?.response
+                ? `Error ${rulesQuery.error.response.status}: ${
+                    rulesQuery.error.response.data?.message ||
+                    rulesQuery.error.response.statusText
+                  }`
+                : rulesQuery.error?.message || ""
+            }`}
+          />
+          <Button
+            onClick={() => rulesQuery.refetch()}
+            disabled={rulesQuery.isFetching}
+          >
+            Try again
+          </Button>
+        </div>
       ) : (
         <>
+          {locked && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 mb-5 text-sm text-amber-700">
+              <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>
+                These rules are locked because they have already been saved, and
+                can no longer be changed.
+              </span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {Object.entries(NOTICE_FIELDS).map(([heading, fields]) => (
               <div key={heading} className="flex flex-col gap-4 min-w-0">
@@ -2063,6 +2086,7 @@ function NoticeRulesSection({ notify }) {
                       max="365"
                       step="1"
                       className={inputCls}
+                      disabled={locked}
                       value={value(key)}
                       onChange={(e) =>
                         setDraft((d) => ({ ...d, [key]: e.target.value }))
@@ -2077,7 +2101,7 @@ function NoticeRulesSection({ notify }) {
           <div className="flex justify-end pt-5">
             <Button
               onClick={submit}
-              disabled={!changed || saveRules.isPending}
+              disabled={saveRules.isPending || locked}
               className="w-full sm:w-auto"
             >
               {saveRules.isPending ? (
