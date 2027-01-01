@@ -6,12 +6,14 @@ const DEFAULT_POLICY = {
   SL: { admin: 12, default: 12 },
 };
 
-const assignDefaultLeave = async (user, isAdmin = false) => {
+const assignDefaultLeave = async (user, isAdmin = false, session = null) => {
   const tier = isAdmin ? "admin" : "default";
 
   let policy = null;
   if (user.organisation_id) {
-    policy = await LeavePolicy.findOne({ organisation_id: user.organisation_id }).lean();
+    const policyQuery = LeavePolicy.findOne({ organisation_id: user.organisation_id });
+    if (session) policyQuery.session(session);
+    policy = await policyQuery.lean();
   }
 
   const yearlyEL = policy?.EL?.[tier] ?? DEFAULT_POLICY.EL[tier];
@@ -21,7 +23,7 @@ const assignDefaultLeave = async (user, isAdmin = false) => {
   const proratedEL = Number(((yearlyEL / 12) * remainingMonths).toFixed(2));
   const proratedSL = Number(((yearlySL / 12) * remainingMonths).toFixed(2));
 
-  const leaveBalance = await LeaveBalance.create({
+  const leaveBalanceData = {
     organisation_id: user.organisation_id,
     employee: user._id,
 
@@ -44,7 +46,11 @@ const assignDefaultLeave = async (user, isAdmin = false) => {
     pbc: 0,
     lwp: 0,
     lastAccrualDate: new Date(),
-  });
+  };
+  const [leaveBalance] = await LeaveBalance.create(
+    [leaveBalanceData],
+    session ? { session } : undefined,
+  );
 
   return leaveBalance;
 };

@@ -25,6 +25,7 @@ require("dotenv").config();
 const { sendEmail } = require("../utils/nodemailer.utils");
 const { revokeSession } = require("../utils/singleSignIn.utils");
 const assignDefaultLeave = require("../automatic/bydefaultleaveset");
+const { preserveRoleTransitionData } = require("../utils/roleTransitionData.utils");
 const LeavePolicy = require("../Models/Leavepolicy.model");
 const PermissionModel = require("../Models/permission.model");
 const Leave = require("../Models/leave.model");
@@ -1452,6 +1453,7 @@ const promoteEmployeeToManager = async (req, res, next) => {
           isVerified: user.isverified,
           status: user.status,
           isFirstLogin: false,
+          date_of_joining: user.date_of_joining,
         },
       ],
       { session },
@@ -1463,10 +1465,21 @@ const promoteEmployeeToManager = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newManager.toObject(), _id: newManager._id },
-      false,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "User",
+      fromId: id,
+      toModel: "Manager",
+      toId: newManager._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newManager.toObject(), _id: newManager._id },
+        false,
+        session,
+      );
+    }
 
     await Promise.all([
       Usermodel.findByIdAndDelete(id, { session }),
@@ -1481,11 +1494,6 @@ const promoteEmployeeToManager = async (req, res, next) => {
         req.admin._id,
         req.actorModel || "Admin",
         session,
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newManager._id } },
-        { session },
       ),
       Ticket.updateMany(
         { submittedBy: id, submitterModel: "User", organisation_id },
@@ -1672,6 +1680,7 @@ const promoteManagerToAdmin = async (req, res, next) => {
           status: manager.status,
           isFirstLogin: false,
           last_login: null,
+          date_of_joining: manager.date_of_joining,
         },
       ],
       { session },
@@ -1683,10 +1692,21 @@ const promoteManagerToAdmin = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newAdmin.toObject(), _id: newAdmin._id },
-      true,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "Manager",
+      fromId: id,
+      toModel: "Admin",
+      toId: newAdmin._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newAdmin.toObject(), _id: newAdmin._id },
+        true,
+        session,
+      );
+    }
 
     await LeavePolicy.findOneAndUpdate(
       { organisation_id: req.admin.organisation_id },
@@ -1720,11 +1740,6 @@ const promoteManagerToAdmin = async (req, res, next) => {
           organisation_id,
         },
         { $set: { reporting_manager: null, reporting_manager_model: null } },
-        { session },
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newAdmin._id } },
         { session },
       ),
       Ticket.updateMany(
@@ -1902,6 +1917,7 @@ const promoteEmployeeToAdmin = async (req, res, next) => {
           status: user.status,
           isFirstLogin: false,
           last_login: null,
+          date_of_joining: user.date_of_joining,
         },
       ],
       { session },
@@ -1913,10 +1929,21 @@ const promoteEmployeeToAdmin = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newAdmin.toObject(), _id: newAdmin._id },
-      true,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "User",
+      fromId: id,
+      toModel: "Admin",
+      toId: newAdmin._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newAdmin.toObject(), _id: newAdmin._id },
+        true,
+        session,
+      );
+    }
 
     await LeavePolicy.findOneAndUpdate(
       { organisation_id: req.admin.organisation_id },
@@ -1937,11 +1964,6 @@ const promoteEmployeeToAdmin = async (req, res, next) => {
         req.admin._id,
         "Admin",
         session,
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newAdmin._id } },
-        { session },
       ),
       Ticket.updateMany(
         { submittedBy: id, submitterModel: "User", organisation_id },
@@ -2105,6 +2127,7 @@ const demoteManagerToEmployee = async (req, res, next) => {
           isverified: manager.isVerified,
           status: manager.status,
           isFirstLogin: false,
+          date_of_joining: manager.date_of_joining,
         },
       ],
       { session },
@@ -2116,10 +2139,21 @@ const demoteManagerToEmployee = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newEmployee.toObject(), _id: newEmployee._id },
-      false,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "Manager",
+      fromId: id,
+      toModel: "User",
+      toId: newEmployee._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newEmployee.toObject(), _id: newEmployee._id },
+        false,
+        session,
+      );
+    }
 
     await Promise.all([
       Managermodel.findByIdAndDelete(id, { session }),
@@ -2147,11 +2181,6 @@ const demoteManagerToEmployee = async (req, res, next) => {
           organisation_id,
         },
         { $set: { reporting_manager: null, reporting_manager_model: null } },
-        { session },
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newEmployee._id } },
         { session },
       ),
       Ticket.updateMany(
@@ -2319,6 +2348,7 @@ const demoteAdminToManager = async (req, res, next) => {
               ? "inactive"
               : adminToDemote.status,
           isFirstLogin: false,
+          date_of_joining: adminToDemote.date_of_joining,
         },
       ],
       { session },
@@ -2330,10 +2360,21 @@ const demoteAdminToManager = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newManager.toObject(), _id: newManager._id },
-      false,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "Admin",
+      fromId: id,
+      toModel: "Manager",
+      toId: newManager._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newManager.toObject(), _id: newManager._id },
+        false,
+        session,
+      );
+    }
 
     await Promise.all([
       Adminmodel.findByIdAndDelete(id, { session }),
@@ -2348,11 +2389,6 @@ const demoteAdminToManager = async (req, res, next) => {
         req.admin._id,
         "Admin",
         session,
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newManager._id } },
-        { session },
       ),
       Ticket.updateMany(
         { submittedBy: id, submitterModel: "Admin", organisation_id },
@@ -2528,6 +2564,7 @@ const demoteAdminToEmployee = async (req, res, next) => {
               ? "inactive"
               : adminToDemote.status,
           isFirstLogin: false,
+          date_of_joining: adminToDemote.date_of_joining,
         },
       ],
       { session },
@@ -2539,10 +2576,21 @@ const demoteAdminToEmployee = async (req, res, next) => {
       { session },
     );
 
-    await assignDefaultLeave(
-      { ...newEmployee.toObject(), _id: newEmployee._id },
-      false,
-    );
+    const { hasLeaveBalance } = await preserveRoleTransitionData({
+      organisation_id,
+      fromModel: "Admin",
+      fromId: id,
+      toModel: "User",
+      toId: newEmployee._id,
+      session,
+    });
+    if (!hasLeaveBalance) {
+      await assignDefaultLeave(
+        { ...newEmployee.toObject(), _id: newEmployee._id },
+        false,
+        session,
+      );
+    }
 
     await Promise.all([
       Adminmodel.findByIdAndDelete(id, { session }),
@@ -2557,11 +2605,6 @@ const demoteAdminToEmployee = async (req, res, next) => {
         req.admin._id,
         "Admin",
         session,
-      ),
-      Document.updateMany(
-        { employee: id, organisation_id },
-        { $set: { employee: newEmployee._id } },
-        { session },
       ),
       Ticket.updateMany(
         { submittedBy: id, submitterModel: "Admin", organisation_id },
