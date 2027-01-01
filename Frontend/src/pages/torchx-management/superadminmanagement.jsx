@@ -986,8 +986,9 @@ function daysInMonth(year, month) {
 }
 
 function dateRangeInclusive(startStr, endStr) {
-  const start = new Date(startStr);
-  const end = new Date(endStr);
+  // "T00:00:00" makes these local dates; a bare YYYY-MM-DD is read as UTC
+  const start = new Date(`${startStr}T00:00:00`);
+  const end = new Date(`${endStr}T00:00:00`);
   const [lo, hi] = start <= end ? [start, end] : [end, start];
   const out = [];
   const cur = new Date(lo);
@@ -2021,6 +2022,17 @@ function NoticeRulesSection({ notify }) {
     const keys = Object.values(NOTICE_FIELDS)
       .flat()
       .map(([key]) => key);
+    if (keys.some((key) => String(value(key)).trim() === "")) {
+      notify("error", "Fill in every field (enter 0 to turn a rule off)");
+      return;
+    }
+    if (
+      !window.confirm(
+        "These rules cannot be changed after saving. Save them now?",
+      )
+    ) {
+      return;
+    }
     saveRules.mutate(Object.fromEntries(keys.map((key) => [key, value(key)])), {
       onSuccess: () => {
         setDraft({});
@@ -2167,6 +2179,7 @@ function LeavePolicyPanel({ notify }) {
         },
       },
       {
+        onSuccess: () => notify("success", "Leave policy saved"),
         onError: (e) =>
           notify("error", errMsg(e, "Could not update leave policy")),
       },
