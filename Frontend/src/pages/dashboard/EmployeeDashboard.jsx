@@ -1,4 +1,8 @@
 import {
+  FestivalMark,
+  FestivalList,
+} from "../../components/calendar/Festivals";
+import {
   leaveDayText,
   WEEK_DAYS_LETTER,
   mondayOffset,
@@ -26,7 +30,6 @@ import {
 import NotificationBell from "../../components/notifications/NotificationBell";
 import MyAssetsWidget from "../asset/Myassetswidget";
 import { useGetMyAssetsEmployee } from "../../auth/server-state/employee/employeeasset/employeeasset.hook";
-import DailyQuote from "../../components/DailyQuote";
 
 const MONTHS = [
   "January",
@@ -460,6 +463,12 @@ function Calendar({
               className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday ? "outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]" : ""}`}
             >
               {cell?.day}
+              <FestivalMark
+                day={cell?.day}
+                month={month}
+                year={year}
+                holidays={holidays}
+              />
               {cell && meetingDays.has(cell.day) && (
                 <span
                   className={`absolute bottom-0.5 h-1 w-1 rounded-full ${cell.status === "holiday" ? "bg-white" : "bg-[#730042]"}`}
@@ -469,6 +478,7 @@ function Calendar({
           );
         })}
       </div>
+      <FestivalList month={month} year={year} holidays={holidays} />
     </div>
   );
 }
@@ -573,7 +583,6 @@ function TodayBanner({
   myAtt,
   checkinGate,
   onCheckIn,
-  userId,
 }) {
   const today = new Date();
   const day = today.toLocaleDateString("en-IN", { weekday: "long" });
@@ -755,10 +764,6 @@ function TodayBanner({
           </div>
         )}
       </div>
-      <DailyQuote
-        className={`order-last w-full text-center text-[12.5px] sm:text-[13px] italic font-medium leading-snug px-2 md:order-none md:w-auto md:flex-1 md:px-4 ${active ? active.sub : "text-white/85"}`}
-        style={{ fontFamily: "'Lora',serif" }}
-      />
       <button
         disabled={buttonDisabled}
         onClick={onCheckIn}
@@ -1265,7 +1270,6 @@ export default function EmployeeDashboard() {
             isCheckedOut={isCheckedOut}
             myAtt={myAtt}
             checkinGate={checkinGate}
-            userId={employee?._id || employee?.id}
             onCheckIn={() => navigate("/mark-attendance")}
           />
         )}
@@ -1584,7 +1588,9 @@ export default function EmployeeDashboard() {
                 Employee profile
               </span>
               <Badge variant="brand">
-                {getRoleFullForm(employee?.role) ?? "Employee"}
+                {employee?.employeeType === "Team Lead"
+                  ? "Team Lead"
+                  : (getRoleFullForm(employee?.role) ?? "Employee")}
               </Badge>
             </div>
             <div className="px-4 sm:px-5 py-3.5 flex items-center gap-3.5 border-b border-[#ede5e0]">
@@ -1786,7 +1792,7 @@ export default function EmployeeDashboard() {
             accent="#730042"
           />
         </div>
-      </div>  
+      </div>
     </div>
   );
-} 
+}

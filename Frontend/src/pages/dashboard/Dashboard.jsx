@@ -1,3 +1,4 @@
+import { FestivalMark, FestivalList } from "../../components/calendar/Festivals";
 import {
   leaveDayText,
   WEEK_DAYS_LETTER,
@@ -39,7 +40,6 @@ import {
 import NotificationBell from "../../components/notifications/NotificationBell";
 import MyAssetsWidget from "../asset/Myassetswidget";
 import { useGetMyAssetsAdmin } from "../../auth/server-state/adminasset/adminasset.hook";
-import DailyQuote from "../../components/DailyQuote";
 import AnalyticsDashboard from "./AnalyticsDashboard";
 import { FaChartBar, FaHome } from "react-icons/fa";
 
@@ -490,6 +490,7 @@ function Calendar({
               className={`relative aspect-square flex items-center justify-center rounded text-[10px] font-sans transition-transform hover:scale-110 cursor-default ${s.bg} ${s.text} ${cell?.isToday ? "outline outline-[1.5px] outline-[#730042] outline-offset-[-1.5px]" : ""}`}
             >
               {cell?.day}
+              <FestivalMark day={cell?.day} month={month} year={year} holidays={holidays} />
               {cell && meetingDays.has(cell.day) && (
                 <span
                   className={`absolute bottom-0.5 h-1 w-1 rounded-full ${cell.status === "holiday" ? "bg-white" : "bg-[#730042]"}`}
@@ -499,6 +500,7 @@ function Calendar({
           );
         })}
       </div>
+      <FestivalList month={month} year={year} holidays={holidays} />
     </div>
   );
 }
@@ -603,7 +605,6 @@ function TodayBanner({
   myAtt,
   checkinGate,
   onOpenAttendance,
-  userId,
 }) {
   const today = new Date();
   const day = today.toLocaleDateString("en-IN", { weekday: "long" });
@@ -772,11 +773,6 @@ function TodayBanner({
           </div>
         )}
       </div>
-      <DailyQuote
-        userId={userId}
-        className={`order-last w-full text-center text-[12.5px] sm:text-[13px] italic font-medium leading-snug px-2 md:order-none md:w-auto md:flex-1 md:px-4 ${active ? active.sub : "text-white/85"}`}
-        style={{ fontFamily: "'Lora',serif" }}
-      />
       <button
         disabled={buttonDisabled}
         onClick={onOpenAttendance}
@@ -1682,7 +1678,6 @@ export default function Dashboard() {
           isCheckedOut={isCheckedOut}
           myAtt={myAtt}
           checkinGate={checkinGate}
-          userId={employee?._id || employee?.id}
           onOpenAttendance={() => setShowAttendanceModal(true)}
         />
 
