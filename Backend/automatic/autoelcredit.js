@@ -15,14 +15,15 @@ const runMonthlyLeaveCredit = async () => {
 
     const balances = await LeaveBalance.find().lean();
     let accrualsPrepared = 0;
+    let carryForwardDaysPrepared = 0;
     const ops = balances.map((balance) => {
       const $set = {};
 
       const lastAccrualDate = balance.lastAccrualDate ? new Date(balance.lastAccrualDate) : null;
       const needsMonthlyAccrual = !lastAccrualDate || lastAccrualDate < monthStart;
 
-      // Process each balance only once per month, even after a restart or on
-      // multiple instances. lastAccrualDate is also initialized on new balances.
+      // Process each balance once per month, even after a restart or on
+      // multiple instances. This also lets January catch up a missed run.
       if (!needsMonthlyAccrual) return null;
 
       if (
@@ -49,42 +50,39 @@ const runMonthlyLeaveCredit = async () => {
         return null;
       }
 
+      const elMonthlyCredit = Number((elYearly / 12).toFixed(2));
+      let carryForwardDays = 0;
       if (isJanuary) {
-        elAccrued = Number(((elAccrued - Number(el.availed || 0)) * 0.5).toFixed(2));
+        carryForwardDays = Math.max(0, Number(((elAccrued - Number(el.availed || 0)) * 0.5).toFixed(2)));
+        carryForwardDaysPrepared += carryForwardDays;
         elEntitled = elYearly;
+        elAccrued = carryForwardDays;
         $set["EL.availed"] = 0;
         $set["EL.entitled"] = elEntitled;
-      }
 
-      if (Number.isFinite(elYearly) && Number.isFinite(elEntitled) && elAccrued < elEntitled) {
-        elAccrued = Math.min(
-          Number((elAccrued + elYearly / 12).toFixed(2)),
-          elEntitled
-        );
-        accrualsPrepared += 1;
-      }
-      if (Number.isFinite(elAccrued)) $set["EL.accrued"] = elAccrued;
-
-      if (isJanuary) {
-        const slYearly = sl.yearlyEntitled ?? sl.entitled;
-        if (Number.isFinite(Number(slYearly))) {
-          $set["SL.entitled"] = Number(slYearly);
+        const slYearly = Number(sl.yearlyEntitled ?? sl.entitled);
+        if (Number.isFinite(slYearly)) {
+          $set["SL.entitled"] = slYearly;
           $set["SL.availed"] = 0;
         }
       }
 
+      if (elAccrued < elEntitled) {
+        elAccrued = Math.min(Number((elAccrued + elMonthlyCredit).toFixed(2)), elEntitled);
+        accrualsPrepared += 1;
+      }
+      if (Number.isFinite(elAccrued)) $set["EL.accrued"] = elAccrued;
       $set.lastAccrualDate = today;
+
+      const filter = { _id: balance._id };
+      filter.$or = [
+        { lastAccrualDate: { $lt: monthStart } },
+        { lastAccrualDate: null },
+      ];
       return {
         updateOne: {
-          // Atomic period guard: concurrent startup/cron runs can only credit
-          // a balance once for this month.
-          filter: {
-            _id: balance._id,
-            $or: [
-              { lastAccrualDate: { $lt: monthStart } },
-              { lastAccrualDate: null },
-            ],
-          },
+          // Atomic monthly guard prevents duplicate accrual after restarts.
+          filter,
           update: { $set },
         },
       };
@@ -92,7 +90,7 @@ const runMonthlyLeaveCredit = async () => {
 
     const writes = ops.filter(Boolean);
     const result = writes.length ? await LeaveBalance.bulkWrite(writes, { ordered: false }) : null;
-    console.log(`[AutoEL] monthly maintenance done: ${result?.modifiedCount || 0} balance(s) updated, ${accrualsPrepared} EL accrual(s) due`);
+    console.log(`[AutoEL] monthly maintenance done: ${result?.modifiedCount || 0} balance(s) updated, ${accrualsPrepared} EL accrual(s) due${isJanuary ? `, ${Number(carryForwardDaysPrepared.toFixed(2))} EL carry-forward days to EL` : ""}`);
   } catch (error) {
     console.error("[AutoEL] monthly cron error:", error.message);
   }
