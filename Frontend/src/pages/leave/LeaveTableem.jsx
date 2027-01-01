@@ -1554,6 +1554,29 @@ const WFHTab = ({ showToast }) => {
                           {wfh.reason}
                         </div>
                       )}
+                      {wfh.decidedBy?.name && (
+                        <div
+                          style={{
+                            marginTop: 8,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: 5,
+                            padding: "5px 10px",
+                            borderRadius: 10,
+                            fontSize: 11.5,
+                            fontFamily: "'DM Sans',sans-serif",
+                            background: wfh.decidedBy.action === "approved" ? "#F0FDF4" : "#FFF1F2",
+                            color: wfh.decidedBy.action === "approved" ? "#14803D" : "#991B1B",
+                          }}
+                        >
+                          <b>{wfh.decidedBy.action === "approved" ? "Approved by" : "Rejected by"}</b>
+                          <span style={{ fontWeight: 600 }}>{wfh.decidedBy.name}</span>
+                          <span style={{ opacity: 0.8 }}>
+                            · {wfh.decidedBy.role}{wfh.decidedBy.designation ? ` (${wfh.decidedBy.designation})` : ""}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-row sm:flex-col items-center sm:items-end gap-2 shrink-0 w-full sm:w-auto justify-between sm:justify-start">
                       {canEdit && (

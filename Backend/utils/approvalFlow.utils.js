@@ -243,61 +243,59 @@ const overWfhLimit = async ({
 };
 
 // Blocks applying (or moving dates) with too little notice.
-const applyGate =
-  (kind, who = "employee") =>
-  async (req, res, next) => {
-    try {
-      let { startDate, leaveType } = req.body;
+const applyGate = (kind) => async (req, res, next) => {
+  try {
+    let { startDate, leaveType } = req.body;
 
-      if (kind === "wfh" && startDate && req.body.endDate) {
-        const me = req.employee || req.manager || req.admin;
-        const over = await overWfhLimit({
-          organisation_id: orgOf(req),
-          requester: me._id,
-          start: startDate,
-          end: req.body.endDate,
-          excludeId: req.params.id,
-        });
-        if (over)
-          return noticeFail(next, "Monthly Work From Home limit reached.");
-      }
-
-      if (req.params.id) {
-        const Model = kind === "wfh" ? wfhModel() : leaveModel(who);
-        const doc = await Model.findOne({
-          _id: req.params.id,
-          organisation_id: orgOf(req),
-        }).lean();
-        if (!doc) return next();
-        const newStart = req.body.endDate && startDate ? startDate : null;
-        const sameDates =
-          !newStart ||
-          String(newStart).slice(0, 10) ===
-            doc.startDate.toLocaleDateString("en-CA", {
-              timeZone: "Asia/Kolkata",
-            });
-        if (sameDates && (!leaveType || leaveType === doc.leaveType))
-          return next();
-        startDate = newStart || doc.startDate;
-        leaveType = leaveType || doc.leaveType;
-      }
-      if (!startDate) return next();
-
-      const need = requiredDays(await getRules(orgOf(req)), {
-        kind,
-        leaveType,
-        role: "apply",
+    if (kind === "wfh" && startDate && req.body.endDate) {
+      const me = req.employee || req.manager || req.admin;
+      const over = await overWfhLimit({
+        organisation_id: orgOf(req),
+        requester: me._id,
+        start: startDate,
+        end: req.body.endDate,
+        excludeId: req.params.id,
       });
-      if (isTooLate(need, startDate))
-        return noticeFail(
-          next,
-          `${kind === "wfh" ? "Work From Home" : "Earned Leave"} must be applied at least ${need} day(s) before the start date.`,
-        );
-      next();
-    } catch (err) {
-      next(err);
+      if (over)
+        return noticeFail(next, "Monthly Work From Home limit reached.");
     }
-  };
+
+    if (req.params.id) {
+      const Model = kind === "wfh" ? wfhModel() : leaveModel("employee");
+      const doc = await Model.findOne({
+        _id: req.params.id,
+        organisation_id: orgOf(req),
+      }).lean();
+      if (!doc) return next();
+      const newStart = req.body.endDate && startDate ? startDate : null;
+      const sameDates =
+        !newStart ||
+        String(newStart).slice(0, 10) ===
+          doc.startDate.toLocaleDateString("en-CA", {
+            timeZone: "Asia/Kolkata",
+          });
+      if (sameDates && (!leaveType || leaveType === doc.leaveType))
+        return next();
+      startDate = newStart || doc.startDate;
+      leaveType = leaveType || doc.leaveType;
+    }
+    if (!startDate) return next();
+
+    const need = requiredDays(await getRules(orgOf(req)), {
+      kind,
+      leaveType,
+      role: "apply",
+    });
+    if (isTooLate(need, startDate))
+      return noticeFail(
+        next,
+        `${kind === "wfh" ? "Work From Home" : "Earned Leave"} must be applied at least ${need} day(s) before the start date.`,
+      );
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
 
 module.exports = {
   NOTICE_DEFAULTS: DEFAULTS,

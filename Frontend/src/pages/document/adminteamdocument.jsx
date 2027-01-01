@@ -625,6 +625,12 @@ function UploaderTableRow({ group, onClick }) {
 export default function ManagerTeamDocument() {
   useNoPageXScroll();
 
+  useEffect(() => {
+    const reset = () => window.dispatchEvent(new Event("dpdp:reset-dismiss"));
+    reset();
+    return reset;
+  }, []);
+
   const can = usePermissionStore((s) => s.can);
   const canView = can("documents.can_view_all_documents");
 
